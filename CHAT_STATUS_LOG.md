@@ -107,3 +107,25 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
 - **Milestone Gate:** ALL GREEN before commit/tag (`build:vercel` 6/6 + Next.js 9/9 routes in `1.5s`; `typecheck` 6/6 `0` errors; `npm run test` **48/48 PASS**; `scripts/verify/run_all.py` **8/8 PASS**; secret scan **348 files, 0 hits**; `.gitignore` excludes `.dev/`, `.env*`, keys, DBs, binaries/zips while tracking `src/package-lock.json`, `src/.env.example`, and `CHAT_STATUS_LOG.md`).
 - **Git Config:** Local repo initialized on branch `main`, zero remote, zero push; annotated tag `known-good-2026-12-15` created for rollback.
 - **Policy Added (`GEMINI.md`):** Every all-tests-pass milestone gets a local commit + annotated tag + `CHAT_STATUS_LOG.md` entry; never tag red.
+
+---
+
+## [2026-12-15 16:34:40 EST] UI/UX & WCAG 2.2 AA Polish Milestone — `known-good-2026-12-15-ux`
+
+- **Rollback Tag:** `known-good-2026-12-15` (`bbecc0e`) remains intact for instant rollback (`git checkout known-good-2026-12-15`).
+- **Agents Used (verifier != builder):** Checked installed plugins/Marketplace (no installed UI/UX agent; `Mobbin` is an uninstalled Marketplace partner plugin). Spawned custom **`ui-ux-designer`** (builder) + **`ux-accessibility-checker`** (independent read-only WCAG 2.2 AA verifier) + **`browser`** (`1280x800` desktop & `390x844` mobile verification).
+- **Cited Research Sources (applied conceptually — zero proprietary code/assets copied):**
+  - Nielsen Norman Group (NN/g) — Progressive Disclosure & Complex Form Chunking: https://www.nngroup.com/articles/progressive-disclosure/
+  - Baymard Institute — Travel & E-Commerce Comparison Card Scannability, Inline Validation, & Mobile Checkout UX: https://baymard.com/research
+  - Smashing Magazine — Mobile-First Sticky Summary Bar & Smart Interface Design Patterns: https://www.smashingmagazine.com/category/ux-design
+  - W3C WAI — WCAG 2.2 AA (`SC 1.4.3` Contrast 4.5:1, `SC 1.4.11` Non-text Contrast 3:1, `SC 2.4.1` Bypass Blocks, `SC 2.4.11` Focus Not Obscured, `SC 2.5.8` Target Size, `SC 2.3.3` Animation from Interactions): https://www.w3.org/TR/WCAG22/
+  - MDN Web Docs — `:focus-visible`, `prefers-reduced-motion`, & ARIA Live Regions (`aria-live`, `aria-atomic`, `aria-invalid`, `aria-describedby`): https://developer.mozilla.org/en-US/docs/Web/Accessibility
+- **Key Polish Changes (100% truth labels, data, and functionality preserved):**
+  - **CSS Token Isolation (`robbie.css` vs `five-cities.css`):** Scoped Robbie tokens strictly to `.robbie-shell, body.robbie-page`, eliminating `:root` bleed into Five Cities / Dream Flow (`#FAF7F2` / `#1A1A1A` / sole teal `#0E7C66` hairline).
+  - **WCAG 2.2 AA Contrast (Light & Dark verified):** Robbie Light accent `#a93764` (`6.14:1` on card, `5.45:1` on soft rose), muted `#4c5e67` (`6.21:1`), warn `#8a5404` (`5.69:1`); Robbie Dark `--accent-ink: #180a10` (`8.28:1`, fixing prior `2.33:1` white-on-pink); Five Cities teal `#0E7C66` (`4.80:1` on bg, `4.53:1` on soft teal; dark `7.87:1`); interactive control borders `--control-border` (`3.23–4.00:1`).
+  - **Keyboard, Focus & Reduced Motion:** Added Skip-to-main-content link (`#main-content`) + `PrimaryNav` (`aria-current="page"`, 44px targets), `3px` `:focus-visible` rings, `scroll-padding-top: 76px` (`120px` at `<=640px` for 2-row wrapped mobile nav) + `scroll-padding-bottom: 112px`, `44px` range slider targets, `prefers-reduced-motion: reduce`, and City Detail Sheet `Escape` close + focus restoration.
+  - **Empty / Loading / Error States & Live Regions:** `DreamFlowWizard` pre-solve 3-output empty preview (blank slate, no default city), inline validation (`aria-invalid` + `aria-describedby` + non-color warning cue), `aria-busy` skeleton, `role="alert"` retry/reset banner; `RobbieTripView` `aria-live="polite"` sticky total + clearer Gross/Credit/Net hierarchy; `DestinationsGridView` `aria-live="polite"` count + empty-filter `"Reset all filters"` CTA; synced `static-html.ts` (fixed `eraserApplied` in offline CSV) & `build_static_demos.py` (`robbie-demo.html` 72 KB, `destinations-110-demo.html` 98 KB).
+- **Verification Evidence (ALL GREEN, `EXIT=0`):**
+  - Independent `ux-accessibility-checker`: **PASS** (`0 CRITICAL`; all 4 minor warnings fixed in follow-up pass before tagging).
+  - Live `browser` verification (`http://127.0.0.1:3000`, `1280x800` desktop & `390x844` mobile, `0` console errors): `/` blank slate + inline validation + 4 distinct `Classic` & `Reveal` Pareto itineraries (`Lisbon+Madrid+Athens`, `Porto+Lisbon+Athens`, `Lisbon+Athens` Reveal, `Lisbon+Athens+Santorini`); `/trips/demo` live recalc `$2,342 -> $3,772 -> $3,936` + `"no Edit credit"` + named gaps + `390px` zero overflow; `/explore` `17/110` aligned + empty-filter reset + City Detail `Escape` close + `390px` zero overflow. Host-verified mobile screenshot inspected cleanly (`final_step_20.png`).
+  - `python scripts/build_static_demos.py` -> `0`; `npm.cmd run build:vercel` -> `0` (6/6 workspaces, Next.js 9/9 routes in `3.0s`); `npm.cmd run typecheck` -> `0`; `npm.cmd run test` -> **48/48 PASS**; `python scripts/verify/run_all.py` -> **8/8 PASS**.

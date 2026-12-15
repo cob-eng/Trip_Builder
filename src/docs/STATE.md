@@ -14,6 +14,7 @@ Updated: 2026-12-15 | Priority: truth > parity > interfaces > speed > features |
 - All **8/8** deterministic Python gates PASS (`scripts/verify/run_all.py`) + offline demos generated in `src/dist/{robbie-demo.html,destinations-110-demo.html}`.
 - Live UI verified via `browser` subagent at `http://127.0.0.1:3000` (desktop + `390x844` mobile, 0 console errors): Dream Flow blank slate + Pareto solve, Robbie live preset/excursion recalculation (`$2,342 -> $3,772 -> $3,936`) + `"no Edit credit"` + named gaps + zero overflow, 110 Destinations `17/110` aligned + `7n/10n` extrapolation notes + zero overflow, `/dev/verify` returns `404`.
 - Vercel readiness (no deploy/account/payment): `src/apps/web/vercel.json`, `build:vercel` topological script (`Node 22.x`), names-only `src/.env.example`, Neon pooled/direct `createMigrationPool()` (`max: 3` on `VERCEL`), and `src/docs/VERCEL_DEPLOY.md`.
+- Local git initialized (`main`, no remote): baseline tag `known-good-2026-12-15` (`bbecc0e`), plus UI/UX & WCAG 2.2 AA polish milestone `known-good-2026-12-15-ux` (token isolation, AA light/dark contrast, skip link/`PrimaryNav`/`scroll-padding`/`prefers-reduced-motion`/states/44px controls, verified by independent `ux-accessibility-checker` + desktop/390px `browser` + 48/48 Node tests + 8/8 Python gates).
 
 ## DOING
 - None (Phase 1 build, tests, Postgres migrations, and live UI preview complete).

@@ -210,7 +210,7 @@ export function RobbieTripView({
 
   return (
     <div className="robbie-shell">
-      <main className="robbie-main">
+      <main id="main-content" tabIndex={-1} className="robbie-main">
         {/* 1. Hero + route pills + freshness banner + section nav */}
         <header className="hero" id="top">
           <div className="eyebrow">
@@ -374,18 +374,36 @@ export function RobbieTripView({
                             </div>
                           </div>
                           <div className="hprice">
-                            <div className="gross">
-                              {verified
-                                ? formatUsd(gross)
-                                : `${hotel.provenance.truthLabel.toUpperCase()} (excluded)`}
-                            </div>
-                            <div className="net">
-                              {net !== null
-                                ? cappedCredit > 0
-                                  ? `Net ${formatUsd(net)} (−${formatUsd(cappedCredit)})`
-                                  : `Net ${formatUsd(net)}`
-                                : 'Not in total'}
-                            </div>
+                            {verified ? (
+                              <>
+                                <div
+                                  className={
+                                    cappedCredit > 0
+                                      ? 'gross'
+                                      : 'gross no-credit'
+                                  }
+                                >
+                                  {cappedCredit > 0
+                                    ? `Gross ${formatUsd(gross)}`
+                                    : formatUsd(gross)}
+                                </div>
+                                {cappedCredit > 0 ? (
+                                  <div className="credit-line">
+                                    Credit −{formatUsd(cappedCredit)}
+                                  </div>
+                                ) : null}
+                                <div className="net">
+                                  Net {formatUsd(net as number)}
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                <div className="gross">
+                                  {`${hotel.provenance.truthLabel.toUpperCase()} (excluded)`}
+                                </div>
+                                <div className="net excluded">Not in total</div>
+                              </>
+                            )}
                           </div>
                         </label>
                       );
@@ -967,8 +985,10 @@ export function RobbieTripView({
       {/* Sticky Total Bar */}
       <aside className="totalbar" aria-label="Selected total bar">
         <div className="inner">
-          <div className="label">{totals.totalLabel}</div>
-          <div className="amount">{formatUsd(totals.verifiedNetUsd)}</div>
+          <div className="total-live" aria-live="polite" aria-atomic="true">
+            <div className="label">{totals.totalLabel}</div>
+            <div className="amount">{formatUsd(totals.verifiedNetUsd)}</div>
+          </div>
           <a href="#breakdown">Ledger ↓</a>
         </div>
       </aside>

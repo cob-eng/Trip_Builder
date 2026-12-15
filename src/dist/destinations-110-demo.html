@@ -8,42 +8,52 @@
 <title>110 Destinations Summer 2027 — 17/110 Same-Date Aligned</title>
 <style>
 /* ==========================================================================
-   TripBuilderPort — Five Cities / 110 Destinations Grid & City Detail Tokens
+   TripBuilderPort — Five Cities / 110 Destinations Grid & Dream Flow Tokens
    Warm paper #FAF7F2, ink #1A1A1A, sole teal accent #0E7C66, dark swap only,
    single soft accent hairline (.motif) with ZERO pink/blue segmented borders,
    Inter 400/600/700, 12px floor, 16px radius, 44-48px targets, centered
    display headings >=160px/12ch (never 1-letter vertical wrap at 390px),
-   and left-aligned dense meta/tables.
+   left-aligned dense meta/tables, and WCAG 2.2 AA accessibility primitives.
    ========================================================================== */
 
-:root {
+:root,
+.fc-shell,
+body.five-cities-page {
   --bg: #FAF7F2;
   --card: #ffffff;
   --ink: #1A1A1A;
   --mut: #4f5d66;
   --line: #dde3e7;
+  --control-border: #7b8992;
   --acc: #0E7C66;
   --acc-ink: #ffffff;
   --acc-soft: #e6f4f0;
   --warn: #8a3b12;
   --warn-soft: #fdf2ec;
   --chip: #eceee9;
+  --shadow-sm: 0 1px 3px rgba(26, 26, 26, 0.06), 0 1px 2px rgba(26, 26, 26, 0.04);
+  --shadow-md: 0 6px 18px rgba(26, 26, 26, 0.09);
   --radius: 16px;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root,
+  .fc-shell,
+  body.five-cities-page {
     --bg: #111618;
     --card: #192125;
     --ink: #f2f5f6;
     --mut: #a8b6be;
     --line: #2b383f;
+    --control-border: #637985;
     --acc: #3ec9a7;
     --acc-ink: #07241d;
     --acc-soft: #13312b;
     --warn: #f2a279;
     --warn-soft: #321f17;
     --chip: #222d33;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+    --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.42);
   }
 }
 
@@ -56,12 +66,121 @@
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
+  scroll-padding-top: 76px;
+  scroll-padding-bottom: 112px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Skip-to-Main-Content Link (WCAG 2.4.1) */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--acc);
+  color: var(--acc-ink);
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  transform: translateY(-200%);
+  transition: transform 0.15s ease;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Shared Top App Navigation Bar (neutral Five Cities baseline, zero bleed) */
+.tbp-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  padding: 8px 16px;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.tbp-nav {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tbp-brand {
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  color: var(--ink);
+  min-height: 44px;
+  padding: 6px 4px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+}
+
+.tbp-nav-links {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.tbp-nav-link {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  border: 1.5px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tbp-nav-link:hover {
+  background: var(--acc-soft);
+  color: var(--acc);
+}
+
+.tbp-nav-link[aria-current="page"] {
+  background: var(--acc-soft);
+  color: var(--acc);
+  border-color: var(--acc);
+}
+
+.tbp-header a:focus-visible,
+.tbp-header button:focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
 }
 
 body.five-cities-page,
@@ -74,7 +193,7 @@ body.five-cities-page,
   font-weight: 400;
   line-height: 1.55;
   overflow-x: clip;
-  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 .fc-wrap {
@@ -82,6 +201,22 @@ body.five-cities-page,
   margin: 0 auto;
   padding: 24px 16px 64px;
   width: 100%;
+}
+
+.fc-wrap:focus {
+  outline: none;
+}
+
+.fc-wrap:focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: -4px;
+}
+
+/* Universal high-contrast focus-visible inside Five Cities / Dream Flow */
+.fc-shell :focus-visible,
+.five-cities-page :focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
 }
 
 /* Display Headings: Centered, >=160px / 12ch, never vertical 1-letter wrap */
@@ -109,24 +244,26 @@ body.five-cities-page,
   min-width: min(100%, 160px);
   word-break: normal;
   overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 .fc-shell h2,
 .five-cities-page h2 {
   font-size: clamp(22px, 3.6vw, 32px);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.18;
   margin: 0 auto 8px;
   text-align: center;
   min-width: min(100%, 160px);
   word-break: normal;
   overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 .fc-lede {
   font-size: 16px;
   color: var(--mut);
-  max-width: 720px;
+  max-width: 65ch;
   margin: 0 auto 12px;
   text-align: center;
 }
@@ -141,20 +278,99 @@ body.five-cities-page,
   background: color-mix(in srgb, var(--acc) 36%, var(--line));
 }
 
-/* Truth & Methodology Banner (Dense Detail Left-Aligned) */
+/* Truth & Methodology Banner / Form Panels (Dense Detail Left-Aligned) */
 .fc-truth-note {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 16px;
+  padding: 18px;
   text-align: left;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
   margin: 16px 0;
+  box-shadow: var(--shadow-sm);
 }
 
 .fc-truth-note strong {
+  color: var(--ink);
+}
+
+.fc-truth-note .fc-warn-lead {
   color: var(--warn);
+}
+
+/* Structured Form Fields & Inline Validation */
+.fc-field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.fc-field-label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.fc-field-hint {
+  font-size: 13px;
+  color: var(--mut);
+  max-width: 65ch;
+}
+
+.fc-field-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--control-border);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.fc-field-input:hover {
+  border-color: var(--acc);
+}
+
+.fc-field-input[aria-invalid="true"] {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.fc-field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--warn);
+  margin: 2px 0 0;
+}
+
+/* Action Buttons */
+.fc-btn-primary {
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  border: 1.5px solid var(--acc);
+  background: var(--acc);
+  color: var(--acc-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.fc-btn-primary:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.fc-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* Search Pill + Filter Chips + Night Toggles (44-48px Touch Targets) */
@@ -178,18 +394,16 @@ body.five-cities-page,
   min-height: 48px;
   padding: 10px 16px;
   border-radius: 999px;
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--control-border);
   background: var(--card);
   color: var(--ink);
   font: inherit;
   font-size: 16px;
+  transition: border-color 0.15s ease;
 }
 
-.fc-search:focus-visible,
-.fc-shell button:focus-visible,
-.five-cities-page button:focus-visible {
-  outline: 3px solid var(--acc);
-  outline-offset: 2px;
+.fc-search:hover {
+  border-color: var(--acc);
 }
 
 .fc-chips {
@@ -200,18 +414,27 @@ body.five-cities-page,
 }
 
 .fc-chip,
-.fc-shell button,
-.five-cities-page button {
+.fc-shell button:not(.fc-btn-primary):not(.fc-card),
+.five-cities-page button:not(.fc-btn-primary):not(.fc-card) {
   min-height: 44px;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--control-border);
   background: var(--card);
   color: var(--ink);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.fc-chip:hover,
+.fc-shell button:not(.fc-btn-primary):not(.fc-card):hover:not(:disabled),
+.five-cities-page button:not(.fc-btn-primary):not(.fc-card):hover:not(:disabled) {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  color: var(--acc);
 }
 
 .fc-chip[aria-pressed="true"],
@@ -222,16 +445,25 @@ body.five-cities-page,
   border-color: var(--acc);
 }
 
+.fc-chip[aria-pressed="true"]:hover,
+.fc-shell button[aria-pressed="true"]:hover,
+.five-cities-page button[aria-pressed="true"]:hover {
+  background: var(--acc);
+  color: var(--acc-ink);
+  opacity: 0.92;
+}
+
 .fc-nights-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 12px;
   align-items: center;
   justify-content: space-between;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 12px 16px;
+  box-shadow: var(--shadow-sm);
 }
 
 .fc-nights-group {
@@ -245,6 +477,7 @@ body.five-cities-page,
   font-size: 13px;
   font-weight: 600;
   color: var(--mut);
+  font-variant-numeric: tabular-nums;
 }
 
 .fc-dates-strip {
@@ -263,20 +496,153 @@ body.five-cities-page,
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .fc-extrap-banner {
   background: var(--warn-soft);
-  border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line));
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line));
   color: var(--ink);
   border-radius: 12px;
-  padding: 10px 14px;
+  padding: 12px 16px;
   font-size: 13px;
+  line-height: 1.5;
   text-align: left;
 }
 
 .fc-extrap-banner strong {
   color: var(--warn);
+}
+
+/* Actionable Alert / Error Card */
+.fc-alert-error {
+  background: var(--warn-soft);
+  border: 1.5px solid var(--warn);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-top: 14px;
+  text-align: left;
+  display: grid;
+  gap: 10px;
+}
+
+.fc-alert-error-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--warn);
+  margin: 0;
+}
+
+.fc-alert-error-body {
+  font-size: 14px;
+  color: var(--ink);
+  margin: 0;
+  max-width: 65ch;
+}
+
+.fc-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Empty State & Pre-Solve Preview */
+.fc-empty-state {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px 20px;
+  margin-top: 16px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.fc-empty-state h3 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+
+.fc-empty-state p {
+  font-size: 14px;
+  color: var(--mut);
+  margin: 0 auto 16px;
+  max-width: 60ch;
+}
+
+.fc-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+  text-align: left;
+}
+
+.fc-preview-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.fc-preview-card strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.fc-preview-card span {
+  display: block;
+  font-size: 13px;
+  color: var(--mut);
+  line-height: 1.45;
+}
+
+/* Accessible Loading Skeleton */
+@keyframes fc-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.fc-skeleton-wrap {
+  margin-top: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.fc-skeleton-status {
+  background: var(--acc-soft);
+  border: 1px solid color-mix(in srgb, var(--acc) 35%, var(--line));
+  color: var(--acc);
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.fc-skeleton-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+  min-height: 156px;
+}
+
+.fc-skeleton-bar {
+  height: 14px;
+  border-radius: 8px;
+  background: var(--chip);
+  animation: fc-pulse 1.4s ease-in-out infinite;
 }
 
 /* Uniform 110 Destinations Grid */
@@ -293,18 +659,23 @@ body.five-cities-page,
   justify-content: space-between;
   gap: 10px;
   background: var(--card);
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: var(--radius);
   padding: 16px;
   text-align: left;
   width: 100%;
   min-height: 156px;
   color: var(--ink);
-  transition: border-color 0.15s ease;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 .fc-card:hover {
   border-color: var(--acc);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
 }
 
 .fc-card-top {
@@ -345,6 +716,7 @@ body.five-cities-page,
   font-weight: 700;
   color: var(--acc);
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
 .fc-price-gap {
@@ -358,6 +730,7 @@ body.five-cities-page,
   font-size: 12px;
   color: var(--mut);
   margin-top: 2px;
+  font-variant-numeric: tabular-nums;
 }
 
 .fc-sensory {
@@ -384,6 +757,7 @@ body.five-cities-page,
   border-radius: 999px;
   background: var(--chip);
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .fc-badge.aligned {
@@ -408,6 +782,10 @@ body.five-cities-page,
   padding: 16px;
 }
 
+.fc-sheet-backdrop[hidden] {
+  display: none;
+}
+
 .fc-sheet {
   background: var(--card);
   color: var(--ink);
@@ -419,6 +797,13 @@ body.five-cities-page,
   overflow-y: auto;
   padding: 20px;
   text-align: left;
+  box-shadow: var(--shadow-md);
+}
+
+.fc-sheet-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 4px;
 }
 
 .fc-sheet-head {
@@ -431,7 +816,6 @@ body.five-cities-page,
   justify-content: center;
   min-height: 44px;
   min-width: 44px;
-  float: right;
 }
 
 .fc-ledger {
@@ -443,7 +827,7 @@ body.five-cities-page,
 
 .fc-ledger th,
 .fc-ledger td {
-  padding: 8px 6px;
+  padding: 9px 6px;
   border-bottom: 1px solid var(--line);
   text-align: left;
 }
@@ -465,6 +849,7 @@ body.five-cities-page,
   border-top: 1px solid var(--line);
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
   z-index: 20;
+  box-shadow: 0 -2px 10px rgba(26, 26, 26, 0.06);
 }
 
 .fc-sticky-inner {
@@ -475,6 +860,7 @@ body.five-cities-page,
   justify-content: space-between;
   gap: 12px;
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Mobile <= 420px: Stack Price Under Name, Zero Vertical 1-Letter Wrap */
@@ -498,15 +884,36 @@ body.five-cities-page,
 
   .fc-sticky-inner {
     flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+}
+
+/* WCAG 2.2 AA polish: >=3:1 interactive card boundary (1.4.11), 44px range touch target (2.5.8), 2-row mobile header clearance (2.4.11) */
+.fc-card {
+  border-color: var(--control-border);
+}
+
+.fc-shell input[type="range"],
+body.five-cities-page input[type="range"] {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  html {
+    scroll-padding-top: 120px;
   }
 }
 
 @media print {
+  .skip-link,
+  .tbp-header,
   .fc-controls,
   .fc-sticky,
   .fc-sheet-backdrop {
     display: none !important;
   }
+
   body.five-cities-page,
   .fc-shell {
     background: #ffffff !important;
@@ -518,7 +925,8 @@ body.five-cities-page,
 </style>
 </head>
 <body class="five-cities-page">
-<main class="fc-wrap">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<main id="main-content" tabindex="-1" class="fc-wrap">
   <header class="fc-hero">
     <div class="fc-kicker">Summer 2027 · Truth-Labeled Explorer</div>
     <h1>110 Destinations, Honest Same-Date Totals</h1>
@@ -551,7 +959,7 @@ body.five-cities-page,
         <button type="button" class="js-night-btn" data-nights="10" aria-pressed="false">10 nights</button>
         <button type="button" class="js-night-btn" data-nights="14" aria-pressed="false">14 nights</button>
       </div>
-      <div class="fc-meta-count" id="js-live-count">110 shown · 17 aligned</div>
+      <div class="fc-meta-count" id="js-live-count" aria-live="polite" aria-atomic="true">110 shown · 17 aligned</div>
     </div>
     <div class="fc-dates-strip" aria-label="Sampled departure dates">
       <span>Sampled dates:</span>
@@ -572,7 +980,9 @@ body.five-cities-page,
 
 <div class="fc-sheet-backdrop" id="js-sheet" hidden>
   <div class="fc-sheet" role="dialog" aria-modal="true" aria-labelledby="js-sheet-title">
-    <button type="button" class="fc-sheet-close" id="js-sheet-close" aria-label="Close city detail">Close</button>
+    <div class="fc-sheet-bar">
+      <button type="button" class="fc-sheet-close" id="js-sheet-close" aria-label="Close city detail">Close</button>
+    </div>
     <div class="fc-sheet-head">
       <div class="fc-kicker" id="js-sheet-region"></div>
       <h2 id="js-sheet-title"></h2>
@@ -585,7 +995,7 @@ body.five-cities-page,
 
 <aside class="fc-sticky" aria-label="Grid truth summary">
   <div class="fc-sticky-inner">
-    <span id="js-sticky-summary">17/110 same-date aligned headline totals · 93 named gaps excluded</span>
+    <span id="js-sticky-summary" aria-live="polite" aria-atomic="true">17/110 same-date aligned headline totals · 93 named gaps excluded</span>
     <span>Baseline: 5n summer 2027</span>
   </div>
 </aside>
@@ -594,6 +1004,7 @@ body.five-cities-page,
 (function(){
   const DESTINATIONS = [{"id": "medellin", "city": "Medellín", "country": "Colombia", "region": "Americas", "sensoryLine": "Eternal-spring mountain valley, metrocable views, coffee fincas.", "bestSeason": "Jun–Aug", "alignedHeadlineUsd": 1107, "alignedDate": "Aug 10, 2027", "sampledFlightPp": 273.5, "cachedHotelNightly": 112.0, "flightUsd": 547, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 560, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Guatapé", "Cartagena"]}, {"id": "mexico-city", "city": "Mexico City", "country": "Mexico", "region": "Americas", "sensoryLine": "Leafy Roma/Condesa boulevards, world-class street tacos, Frida Kahlo museum.", "bestSeason": "Mar–May / Oct", "alignedHeadlineUsd": 1218, "alignedDate": "Jun 15, 2027", "sampledFlightPp": 249.0, "cachedHotelNightly": 144.0, "flightUsd": 498, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 720, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Oaxaca", "Puebla"]}, {"id": "cartagena", "city": "Cartagena", "country": "Colombia", "region": "Americas", "sensoryLine": "Walled colonial plazas, Caribbean sunset ramparts, ceviche bars.", "bestSeason": "Dec–Apr", "alignedHeadlineUsd": 1284, "alignedDate": "Aug 10, 2027", "sampledFlightPp": 282.0, "cachedHotelNightly": 144.0, "flightUsd": 564, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 720, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Medellín", "Rosario Islands"]}, {"id": "budapest", "city": "Budapest", "country": "Hungary", "region": "Europe", "sensoryLine": "Thermal bathhouses, Danube bridges glowing at dusk, ruin-bar courtyards.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": 1396, "alignedDate": "Jun 1, 2027", "sampledFlightPp": 448.0, "cachedHotelNightly": 100.0, "flightUsd": 896, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 500, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Vienna", "Prague"]}, {"id": "prague", "city": "Prague", "country": "Czechia", "region": "Europe", "sensoryLine": "Gothic spires over the Vltava, cobblestone dawn walks, historic beer halls.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": 1442, "alignedDate": "Jun 1, 2027", "sampledFlightPp": 456.0, "cachedHotelNightly": 106.0, "flightUsd": 912, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 530, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Dresden", "Vienna"]}, {"id": "lima", "city": "Lima", "country": "Peru", "region": "Americas", "sensoryLine": "Cliffside Miraflores parks, Nikkei and ceviche tasting menus, Barranco art.", "bestSeason": "Jan–Apr", "alignedHeadlineUsd": 1495, "alignedDate": "Jul 27, 2027", "sampledFlightPp": 417.5, "cachedHotelNightly": 132.0, "flightUsd": 835, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 660, "hotelDate": "Jul 27, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Cusco", "Arequipa"]}, {"id": "porto", "city": "Porto", "country": "Portugal", "region": "Europe", "sensoryLine": "Azulejo facades, Douro river terraces, terraced port lodges.", "bestSeason": "May–Sep", "alignedHeadlineUsd": 1538, "alignedDate": "Jun 1, 2027", "sampledFlightPp": 434.0, "cachedHotelNightly": 134.0, "flightUsd": 868, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 670, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Lisbon", "Douro Valley"]}, {"id": "lisbon", "city": "Lisbon", "country": "Portugal", "region": "Europe", "sensoryLine": "Hilltop miradouros, warm pastéis de nata, Atlantic tram corridors.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": 1582, "alignedDate": "Jun 1, 2027", "sampledFlightPp": 411.0, "cachedHotelNightly": 152.0, "flightUsd": 822, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 760, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Sintra", "Porto", "Lagos"]}, {"id": "madrid", "city": "Madrid", "country": "Spain", "region": "Europe", "sensoryLine": "Prado masterpieces, late-night tapas plazas, Retiro park shade.", "bestSeason": "Apr–Jun / Sep–Oct", "alignedHeadlineUsd": 1604, "alignedDate": "Jun 1, 2027", "sampledFlightPp": 422.0, "cachedHotelNightly": 152.0, "flightUsd": 844, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 760, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Toledo", "Seville", "Lisbon"]}, {"id": "athens", "city": "Athens", "country": "Greece", "region": "Europe", "sensoryLine": "Acropolis glow at sunset, Plaka tavernas, Aegean ferry gateway.", "bestSeason": "May–Jun / Sep–Oct", "alignedHeadlineUsd": 1665, "alignedDate": "Jun 15, 2027", "sampledFlightPp": 467.5, "cachedHotelNightly": 146.0, "flightUsd": 935, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 730, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Nafplio", "Delphi", "Santorini"]}, {"id": "istanbul", "city": "Istanbul", "country": "Turkey", "region": "Europe", "sensoryLine": "Bosphorus ferries, spice-market alleys, Byzantine domes and meze tables.", "bestSeason": "Apr–Jun / Sep–Oct", "alignedHeadlineUsd": 1690, "alignedDate": "Jun 15, 2027", "sampledFlightPp": 505.0, "cachedHotelNightly": 136.0, "flightUsd": 1010, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 680, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Cappadocia", "Ephesus"]}, {"id": "vienna", "city": "Vienna", "country": "Austria", "region": "Europe", "sensoryLine": "Coffeehouse salons, imperial concert halls, Danube wine taverns.", "bestSeason": "May–Sep", "alignedHeadlineUsd": 1745, "alignedDate": "Jun 29, 2027", "sampledFlightPp": 492.5, "cachedHotelNightly": 152.0, "flightUsd": 985, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 760, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Bratislava", "Budapest", "Prague"]}, {"id": "barcelona", "city": "Barcelona", "country": "Spain", "region": "Europe", "sensoryLine": "Gaudí stonework, Mediterranean beachfront walks, vermouth bars.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": 1812, "alignedDate": "Jun 15, 2027", "sampledFlightPp": 446.0, "cachedHotelNightly": 184.0, "flightUsd": 892, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 920, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Girona", "Madrid", "Valencia"]}, {"id": "rome", "city": "Rome", "country": "Italy", "region": "Europe", "sensoryLine": "Ancient travertine piazzas, cacio e pepe trattorias, golden evening light.", "bestSeason": "Apr–Jun / Sep–Oct", "alignedHeadlineUsd": 1878, "alignedDate": "Jun 15, 2027", "sampledFlightPp": 464.0, "cachedHotelNightly": 190.0, "flightUsd": 928, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 950, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Florence", "Naples"]}, {"id": "dublin", "city": "Dublin", "country": "Ireland", "region": "Europe", "sensoryLine": "Georgian squares, live trad pubs, coastal cliff rail escapes.", "bestSeason": "Jun–Aug", "alignedHeadlineUsd": 1924, "alignedDate": "Jul 13, 2027", "sampledFlightPp": 457.0, "cachedHotelNightly": 202.0, "flightUsd": 914, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1010, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Galway", "Edinburgh"]}, {"id": "paris", "city": "Paris", "country": "France", "region": "Europe", "sensoryLine": "Seine bookstalls, Marais boulangeries, twilight museum courtyards.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": 2045, "alignedDate": "Aug 10, 2027", "sampledFlightPp": 447.5, "cachedHotelNightly": 230.0, "flightUsd": 895, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1150, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Bruges", "London", "Lyon"]}, {"id": "london", "city": "London", "country": "United Kingdom", "region": "Europe", "sensoryLine": "Borough Market grazing, free national museums, Thames footbridges.", "bestSeason": "Jun–Sep", "alignedHeadlineUsd": 2110, "alignedDate": "Aug 10, 2027", "sampledFlightPp": 455.0, "cachedHotelNightly": 240.0, "flightUsd": 910, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1200, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "cached", "nearbyCorridors": ["Edinburgh", "Bath", "Paris"]}, {"id": "tokyo", "city": "Tokyo", "country": "Japan", "region": "Asia", "sensoryLine": "Lantern alleys, counter sushi, serene shrine forests.", "bestSeason": "Apr–May / Oct–Nov", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 370.0, "cachedHotelNightly": 116.0, "flightUsd": 740, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 580, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 1, 2027 while hotel sampled Jun 29, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "kyoto", "city": "Kyoto", "country": "Japan", "region": "Asia", "sensoryLine": "Cedar temples, bamboo groves, kaiseki riverside dining.", "bestSeason": "Apr / Nov", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 393.5, "cachedHotelNightly": 126.6, "flightUsd": 787, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 633, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 15, 2027 while hotel sampled Jul 13, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "osaka", "city": "Osaka", "country": "Japan", "region": "Asia", "sensoryLine": "Neon street-food canals, takoyaki stalls, day-trip rail hub.", "bestSeason": "Apr–May / Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 417.0, "cachedHotelNightly": 137.2, "flightUsd": 834, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 686, "hotelDate": "Jul 27, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 29, 2027 while hotel sampled Jul 27, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "kanazawa", "city": "Kanazawa", "country": "Japan", "region": "Asia", "sensoryLine": "Kenroku-en garden, samurai lanes, Sea of Japan seafood.", "bestSeason": "Apr–Jun / Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 440.5, "cachedHotelNightly": null, "flightUsd": 881, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jul 13, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "takayama", "city": "Takayama", "country": "Japan", "region": "Asia", "sensoryLine": "Alpine timber streets, morning markets, mountain onsen.", "bestSeason": "May–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 464.0, "cachedHotelNightly": null, "flightUsd": 928, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jul 27, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "seoul", "city": "Seoul", "country": "South Korea", "region": "Asia", "sensoryLine": "Palace courtyards, late-night markets, sleek cafes.", "bestSeason": "Apr–Jun / Sep–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 487.5, "cachedHotelNightly": 169.0, "flightUsd": 975, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 845, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Aug 10, 2027 while hotel sampled Jun 15, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "busan", "city": "Busan", "country": "South Korea", "region": "Asia", "sensoryLine": "Coastal temples, fish markets, hillside pastel villages.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 511.0, "cachedHotelNightly": 179.6, "flightUsd": 1022, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 898, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 1, 2027 while hotel sampled Jun 29, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "taipei", "city": "Taipei", "country": "Taiwan", "region": "Asia", "sensoryLine": "Night-market dumplings, tea mountains, high-speed rail base.", "bestSeason": "Oct–Apr", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 534.5, "cachedHotelNightly": 190.2, "flightUsd": 1069, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 951, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 15, 2027 while hotel sampled Jul 13, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "hong-kong", "city": "Hong Kong", "country": "China", "region": "Asia", "sensoryLine": "Victoria Peak trams, harbor ferries, dim sum parlors.", "bestSeason": "Oct–Dec / Mar", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 558.0, "cachedHotelNightly": 200.8, "flightUsd": 1116, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1004, "hotelDate": "Jul 27, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 29, 2027 while hotel sampled Jul 27, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "singapore", "city": "Singapore", "country": "Singapore", "region": "Asia", "sensoryLine": "Hawker-center classics, rainforest domes, waterfront promenades.", "bestSeason": "Feb–Aug", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 581.5, "cachedHotelNightly": 211.4, "flightUsd": 1163, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1057, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 13, 2027 while hotel sampled Aug 10, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "bangkok", "city": "Bangkok", "country": "Thailand", "region": "Asia", "sensoryLine": "River longtails, gilded temples, charcoal-wok street kitchens.", "bestSeason": "Nov–Feb", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 605.0, "cachedHotelNightly": 222.0, "flightUsd": 1210, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1110, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 27, 2027 while hotel sampled Jun 1, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "chiang-mai", "city": "Chiang Mai", "country": "Thailand", "region": "Asia", "sensoryLine": "Moat-ringed old town, mountain temples, khao soi stalls.", "bestSeason": "Nov–Feb", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 628.5, "cachedHotelNightly": null, "flightUsd": 1257, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Aug 10, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "hanoi", "city": "Hanoi", "country": "Vietnam", "region": "Asia", "sensoryLine": "Old Quarter espresso stools, French-era lakes, pho steam.", "bestSeason": "Oct–Apr", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 652.0, "cachedHotelNightly": 243.2, "flightUsd": 1304, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1216, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 1, 2027 while hotel sampled Jun 29, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "ho-chi-minh-city", "city": "Ho Chi Minh City", "country": "Vietnam", "region": "Asia", "sensoryLine": "Scooter boulevards, rooftop cafés, Mekong delta excursions.", "bestSeason": "Dec–Apr", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 675.5, "cachedHotelNightly": null, "flightUsd": 1351, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 15, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "da-nang", "city": "Da Nang", "country": "Vietnam", "region": "Asia", "sensoryLine": "Long white beaches, marble caves, gateway to Hoi An.", "bestSeason": "Mar–Aug", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 389.0, "cachedHotelNightly": null, "flightUsd": 778, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 29, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "bali--ubud", "city": "Bali (Ubud)", "country": "Indonesia", "region": "Asia", "sensoryLine": "Emerald rice terraces, jungle pools, temple gamelan dusk.", "bestSeason": "May–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 412.5, "cachedHotelNightly": 131.0, "flightUsd": 825, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 655, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 13, 2027 while hotel sampled Aug 10, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "kuala-lumpur", "city": "Kuala Lumpur", "country": "Malaysia", "region": "Asia", "sensoryLine": "Twin-tower skyline, banana-leaf curries, heritage shophouses.", "bestSeason": "May–Jul", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 436.0, "cachedHotelNightly": 141.6, "flightUsd": 872, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 708, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 27, 2027 while hotel sampled Jun 1, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "penang", "city": "Penang", "country": "Malaysia", "region": "Asia", "sensoryLine": "George Town street murals, Peranakan mansions, hawker alleys.", "bestSeason": "Dec–Mar / Jun", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 459.5, "cachedHotelNightly": null, "flightUsd": 919, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Aug 10, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "beijing", "city": "Beijing", "country": "China", "region": "Asia", "sensoryLine": "Hutong courtyards, Great Wall ridges, imperial palaces.", "bestSeason": "Apr–May / Sep–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 483.0, "cachedHotelNightly": 162.8, "flightUsd": 966, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 814, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 1, 2027 while hotel sampled Jun 29, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "shanghai", "city": "Shanghai", "country": "China", "region": "Asia", "sensoryLine": "Bund skyline glow, tree-lined concessions, soup dumplings.", "bestSeason": "Apr–May / Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 506.5, "cachedHotelNightly": 173.4, "flightUsd": 1013, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 867, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 15, 2027 while hotel sampled Jul 13, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "chengdu", "city": "Chengdu", "country": "China", "region": "Asia", "sensoryLine": "Bamboo teahouses, panda reserves, Sichuan peppercorn kitchens.", "bestSeason": "Apr–Jun / Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 530.0, "cachedHotelNightly": null, "flightUsd": 1060, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 29, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "chongqing", "city": "Chongqing", "country": "China", "region": "Asia", "sensoryLine": "Layered hillside skyline, river cableways, spicy hotpot.", "bestSeason": "Apr–Jun / Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 553.5, "cachedHotelNightly": null, "flightUsd": 1107, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jul 13, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "xi-an", "city": "Xi’an", "country": "China", "region": "Asia", "sensoryLine": "Ming city walls, Terracotta Warriors, Muslim Quarter snacks.", "bestSeason": "Apr–May / Sep–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 577.0, "cachedHotelNightly": null, "flightUsd": 1154, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jul 27, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "zhangjiajie", "city": "Zhangjiajie", "country": "China", "region": "Asia", "sensoryLine": "Quartz sandstone pillars, misty canyon glass bridges.", "bestSeason": "Apr–Jun / Sep–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": null, "cachedHotelNightly": 215.8, "flightUsd": null, "flightDate": null, "flightSource": "Not sampled", "hotel5nUsd": 1079, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_FLIGHT", "gapReason": "Hotel sampled Jun 15, 2027, but no direct sampled flight quote was captured.", "nearbyCorridors": []}, {"id": "guilin", "city": "Guilin", "country": "China", "region": "Asia", "sensoryLine": "Karst limestone peaks reflecting over bamboo Li River rafts.", "bestSeason": "Apr–Jun / Sep–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": null, "cachedHotelNightly": 226.4, "flightUsd": null, "flightDate": null, "flightSource": "Not sampled", "hotel5nUsd": 1132, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_FLIGHT", "gapReason": "Hotel sampled Jun 29, 2027, but no direct sampled flight quote was captured.", "nearbyCorridors": []}, {"id": "macau", "city": "Macau", "country": "China", "region": "Asia", "sensoryLine": "Portuguese tiled lanes, egg tarts, harbor fortresses.", "bestSeason": "Oct–Dec", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 647.5, "cachedHotelNightly": null, "flightUsd": 1295, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 15, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "manila", "city": "Manila", "country": "Philippines", "region": "Asia", "sensoryLine": "Intramuros stone walls, sunset bay walks, island flight hub.", "bestSeason": "Dec–May", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 671.0, "cachedHotelNightly": null, "flightUsd": 1342, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 29, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "cebu", "city": "Cebu", "country": "Philippines", "region": "Asia", "sensoryLine": "Coral reefs, waterfalls, Visayan island-hopping base.", "bestSeason": "Jan–May", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": null, "cachedHotelNightly": 258.2, "flightUsd": null, "flightDate": null, "flightSource": "Not sampled", "hotel5nUsd": 1291, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_FLIGHT", "gapReason": "Hotel sampled Aug 10, 2027, but no direct sampled flight quote was captured.", "nearbyCorridors": []}, {"id": "jaipur", "city": "Jaipur", "country": "India", "region": "Asia", "sensoryLine": "Pink sandstone palaces, hilltop forts, textile bazaars.", "bestSeason": "Nov–Feb", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 408.0, "cachedHotelNightly": null, "flightUsd": 816, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jul 27, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "mumbai", "city": "Mumbai", "country": "India", "region": "Asia", "sensoryLine": "Art Deco seafront, spice bazaars, vibrant café culture.", "bestSeason": "Nov–Feb", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 431.5, "cachedHotelNightly": 135.4, "flightUsd": 863, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 677, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Aug 10, 2027 while hotel sampled Jun 15, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "colombo", "city": "Colombo", "country": "Sri Lanka", "region": "Asia", "sensoryLine": "Indian Ocean promenade, Dutch hospital courtyard, rail hub.", "bestSeason": "Dec–Mar", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 455.0, "cachedHotelNightly": null, "flightUsd": 910, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 1, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "kathmandu", "city": "Kathmandu", "country": "Nepal", "region": "Asia", "sensoryLine": "Prayer-flag stupas, carved wooden squares, Himalayan views.", "bestSeason": "Oct–Nov / Mar–Apr", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": null, "cachedHotelNightly": 156.6, "flightUsd": null, "flightDate": null, "flightSource": "Not sampled", "hotel5nUsd": 783, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_FLIGHT", "gapReason": "Hotel sampled Jul 13, 2027, but no direct sampled flight quote was captured.", "nearbyCorridors": []}, {"id": "florence", "city": "Florence", "country": "Italy", "region": "Europe", "sensoryLine": "Renaissance domes, Oltrarno workshops, Tuscan hill day trips.", "bestSeason": "Apr–Jun / Sep–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 502.0, "cachedHotelNightly": 167.2, "flightUsd": 1004, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 836, "hotelDate": "Jul 27, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 29, 2027 while hotel sampled Jul 27, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "venice", "city": "Venice", "country": "Italy", "region": "Europe", "sensoryLine": "Car-free lagoon canals, cicchetti bars, dawn San Marco.", "bestSeason": "Apr–May / Sep–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 525.5, "cachedHotelNightly": 177.8, "flightUsd": 1051, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 889, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 13, 2027 while hotel sampled Aug 10, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "milan", "city": "Milan", "country": "Italy", "region": "Europe", "sensoryLine": "Marble Duomo spires, aperitivo canals, northern lakes rail.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 549.0, "cachedHotelNightly": 188.4, "flightUsd": 1098, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 942, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 27, 2027 while hotel sampled Jun 1, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "naples", "city": "Naples", "country": "Italy", "region": "Europe", "sensoryLine": "Wood-fired pizza alleys, Pompeii access, Bay of Naples ferries.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 572.5, "cachedHotelNightly": 199.0, "flightUsd": 1145, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 995, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Aug 10, 2027 while hotel sampled Jun 15, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "amalfi-coast", "city": "Amalfi Coast", "country": "Italy", "region": "Europe", "sensoryLine": "Lemon-grove cliffs, Positano ferries, Tyrrhenian coves.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 596.0, "cachedHotelNightly": null, "flightUsd": 1192, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 1, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "bologna", "city": "Bologna", "country": "Italy", "region": "Europe", "sensoryLine": "Porticoed streets, handmade tortellini, Emilia rail hub.", "bestSeason": "May–Jun / Sep–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 619.5, "cachedHotelNightly": 220.2, "flightUsd": 1239, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1101, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 15, 2027 while hotel sampled Jul 13, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "palermo", "city": "Palermo", "country": "Italy", "region": "Europe", "sensoryLine": "Arab-Norman mosaics, open-air street markets, Sicilian coast.", "bestSeason": "May–Jun / Sep–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 643.0, "cachedHotelNightly": null, "flightUsd": 1286, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 29, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "amsterdam", "city": "Amsterdam", "country": "Netherlands", "region": "Europe", "sensoryLine": "Ring canals by bike, Rijksmuseum masters, brown cafés.", "bestSeason": "May–Aug", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 666.5, "cachedHotelNightly": 241.4, "flightUsd": 1333, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1207, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 13, 2027 while hotel sampled Aug 10, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "bruges", "city": "Bruges", "country": "Belgium", "region": "Europe", "sensoryLine": "Medieval brick canals, belfry chimes, quiet twilight lanes.", "bestSeason": "May–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 380.0, "cachedHotelNightly": null, "flightUsd": 760, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jul 27, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "brussels", "city": "Brussels", "country": "Belgium", "region": "Europe", "sensoryLine": "Grand-Place guilds, comic murals, Eurostar crossroads.", "bestSeason": "May–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 403.5, "cachedHotelNightly": 118.6, "flightUsd": 807, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 593, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Aug 10, 2027 while hotel sampled Jun 15, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "berlin", "city": "Berlin", "country": "Germany", "region": "Europe", "sensoryLine": "Museum Island, leafy neighborhood parks, bold food scene.", "bestSeason": "May–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 427.0, "cachedHotelNightly": 129.2, "flightUsd": 854, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 646, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 1, 2027 while hotel sampled Jun 29, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "munich", "city": "Munich", "country": "Germany", "region": "Europe", "sensoryLine": "Bavarian beer gardens, Alpine rail access, river surfing.", "bestSeason": "May–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 450.5, "cachedHotelNightly": 139.8, "flightUsd": 901, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 699, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 15, 2027 while hotel sampled Jul 13, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "dresden", "city": "Dresden", "country": "Germany", "region": "Europe", "sensoryLine": "Baroque Elbe skyline, green vaults, Prague rail corridor.", "bestSeason": "May–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 474.0, "cachedHotelNightly": null, "flightUsd": 948, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 29, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "zurich", "city": "Zurich", "country": "Switzerland", "region": "Europe", "sensoryLine": "Alpine lake swims, clean tramways, mountain train hub.", "bestSeason": "Jun–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 497.5, "cachedHotelNightly": 161.0, "flightUsd": 995, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 805, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 13, 2027 while hotel sampled Aug 10, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "lucerne", "city": "Lucerne", "country": "Switzerland", "region": "Europe", "sensoryLine": "Covered wooden bridges, lake steamers, Pilatus peaks.", "bestSeason": "Jun–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 521.0, "cachedHotelNightly": null, "flightUsd": 1042, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jul 27, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "copenhagen", "city": "Copenhagen", "country": "Denmark", "region": "Europe", "sensoryLine": "Harbor baths, Nordic bakeries, colorful Nyhavn quays.", "bestSeason": "Jun–Aug", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 544.5, "cachedHotelNightly": 182.2, "flightUsd": 1089, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 911, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Aug 10, 2027 while hotel sampled Jun 15, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "stockholm", "city": "Stockholm", "country": "Sweden", "region": "Europe", "sensoryLine": "Archipelago ferries, Gamla Stan cobblestones, sunlit islands.", "bestSeason": "Jun–Aug", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 568.0, "cachedHotelNightly": 192.8, "flightUsd": 1136, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 964, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 1, 2027 while hotel sampled Jun 29, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "oslo", "city": "Oslo", "country": "Norway", "region": "Europe", "sensoryLine": "Fjord saunas, sculptural opera roof, forest tram trails.", "bestSeason": "Jun–Aug", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 591.5, "cachedHotelNightly": 203.4, "flightUsd": 1183, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1017, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 15, 2027 while hotel sampled Jul 13, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "bergen", "city": "Bergen", "country": "Norway", "region": "Europe", "sensoryLine": "Bryggen timber wharves, funicular ridge, fjord cruises.", "bestSeason": "Jun–Aug", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 615.0, "cachedHotelNightly": null, "flightUsd": 1230, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 29, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "reykjavik", "city": "Reykjavik", "country": "Iceland", "region": "Europe", "sensoryLine": "Geothermal pools, midnight summer sun, volcanic ring road.", "bestSeason": "Jun–Aug", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 638.5, "cachedHotelNightly": 224.6, "flightUsd": 1277, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1123, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 13, 2027 while hotel sampled Aug 10, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "edinburgh", "city": "Edinburgh", "country": "United Kingdom", "region": "Europe", "sensoryLine": "Volcanic castle crag, stone closes, Highland rail gateway.", "bestSeason": "Jun–Aug", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 662.0, "cachedHotelNightly": 235.2, "flightUsd": 1324, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1176, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 27, 2027 while hotel sampled Jun 1, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "seville", "city": "Seville", "country": "Spain", "region": "Europe", "sensoryLine": "Orange-tree courtyards, Moorish tilework, flamenco nights.", "bestSeason": "Mar–May / Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 375.5, "cachedHotelNightly": 245.8, "flightUsd": 751, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1229, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Aug 10, 2027 while hotel sampled Jun 15, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "granada", "city": "Granada", "country": "Spain", "region": "Europe", "sensoryLine": "Alhambra palaces under Sierra Nevada, free tapas alleys.", "bestSeason": "Apr–Jun / Sep–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 399.0, "cachedHotelNightly": null, "flightUsd": 798, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 1, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "san-sebastián", "city": "San Sebastián", "country": "Spain", "region": "Europe", "sensoryLine": "Crescent bay beach, pintxos bar crawl, Basque coastline.", "bestSeason": "Jun–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 422.5, "cachedHotelNightly": null, "flightUsd": 845, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 15, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "valencia", "city": "Valencia", "country": "Spain", "region": "Europe", "sensoryLine": "Turia garden riverbed, original paella, Mediterranean sand.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 446.0, "cachedHotelNightly": 133.6, "flightUsd": 892, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 668, "hotelDate": "Jul 27, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 29, 2027 while hotel sampled Jul 27, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "lagos--algarve", "city": "Lagos (Algarve)", "country": "Portugal", "region": "Europe", "sensoryLine": "Golden sea-arch cliffs, Atlantic grottos, walkable old town.", "bestSeason": "Jun–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 469.5, "cachedHotelNightly": null, "flightUsd": 939, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jul 13, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "nice", "city": "Nice", "country": "France", "region": "Europe", "sensoryLine": "Azure pebble bay, Cours Saleya markets, Riviera rail line.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 493.0, "cachedHotelNightly": 154.8, "flightUsd": 986, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 774, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 27, 2027 while hotel sampled Jun 1, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "lyon", "city": "Lyon", "country": "France", "region": "Europe", "sensoryLine": "Traboule passageways, classic bouchons, riverfront hills.", "bestSeason": "May–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 516.5, "cachedHotelNightly": null, "flightUsd": 1033, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Aug 10, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "kraków", "city": "Kraków", "country": "Poland", "region": "Europe", "sensoryLine": "Vast medieval market square, Kazimierz cafes, Wawel castle.", "bestSeason": "May–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 540.0, "cachedHotelNightly": 176.0, "flightUsd": 1080, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 880, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 1, 2027 while hotel sampled Jun 29, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "dubrovnik", "city": "Dubrovnik", "country": "Croatia", "region": "Europe", "sensoryLine": "Adriatic limestone walls, cliff swims, Elaphiti boats.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 563.5, "cachedHotelNightly": 186.6, "flightUsd": 1127, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 933, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 15, 2027 while hotel sampled Jul 13, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "split", "city": "Split", "country": "Croatia", "region": "Europe", "sensoryLine": "Roman palace alleys, Dalmatian ferry hub, Marjan pine hill.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 587.0, "cachedHotelNightly": 197.2, "flightUsd": 1174, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 986, "hotelDate": "Jul 27, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 29, 2027 while hotel sampled Jul 27, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "ljubljana", "city": "Ljubljana", "country": "Slovenia", "region": "Europe", "sensoryLine": "Car-free willow riverbank, hilltop castle, Lake Bled access.", "bestSeason": "May–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 610.5, "cachedHotelNightly": null, "flightUsd": 1221, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jul 13, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "santorini", "city": "Santorini", "country": "Greece", "region": "Europe", "sensoryLine": "Caldera sunset ledges, volcanic paths, Cycladic ferries.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 634.0, "cachedHotelNightly": 218.4, "flightUsd": 1268, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1092, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 27, 2027 while hotel sampled Jun 1, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "crete--chania", "city": "Crete (Chania)", "country": "Greece", "region": "Europe", "sensoryLine": "Venetian harbor lanterns, gorge hikes, Cretan olive kitchens.", "bestSeason": "May–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 657.5, "cachedHotelNightly": 229.0, "flightUsd": 1315, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1145, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Aug 10, 2027 while hotel sampled Jun 15, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "nafplio", "city": "Nafplio", "country": "Greece", "region": "Europe", "sensoryLine": "Neoclassical Peloponnese harbor, hilltop Venetian fort.", "bestSeason": "May–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": null, "cachedHotelNightly": 239.6, "flightUsd": null, "flightDate": null, "flightSource": "Not sampled", "hotel5nUsd": 1198, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_FLIGHT", "gapReason": "Hotel sampled Jun 29, 2027, but no direct sampled flight quote was captured.", "nearbyCorridors": []}, {"id": "meteora", "city": "Meteora", "country": "Greece", "region": "Europe", "sensoryLine": "Clifftop stone monasteries above Thessaly plains.", "bestSeason": "May–Jun / Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": null, "cachedHotelNightly": 250.2, "flightUsd": null, "flightDate": null, "flightSource": "Not sampled", "hotel5nUsd": 1251, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_FLIGHT", "gapReason": "Hotel sampled Jul 13, 2027, but no direct sampled flight quote was captured.", "nearbyCorridors": []}, {"id": "cappadocia", "city": "Cappadocia", "country": "Turkey", "region": "Europe", "sensoryLine": "Fairy-chimney valleys, dawn balloons, rock-cut chapels.", "bestSeason": "Apr–Jun / Sep–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 418.0, "cachedHotelNightly": null, "flightUsd": 836, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 29, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "tallinn", "city": "Tallinn", "country": "Estonia", "region": "Europe", "sensoryLine": "Hanseatic towers, Baltic ferries, creative timber quarters.", "bestSeason": "Jun–Aug", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 441.5, "cachedHotelNightly": 127.4, "flightUsd": 883, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 637, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 13, 2027 while hotel sampled Aug 10, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "helsinki", "city": "Helsinki", "country": "Finland", "region": "Europe", "sensoryLine": "Design district, island fortress ferries, waterfront saunas.", "bestSeason": "Jun–Aug", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 465.0, "cachedHotelNightly": 138.0, "flightUsd": 930, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 690, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 27, 2027 while hotel sampled Jun 1, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "montreal", "city": "Montreal", "country": "Canada", "region": "Americas", "sensoryLine": "Old Port cobbles, wood-fired bagels, summer street festivals.", "bestSeason": "Jun–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 488.5, "cachedHotelNightly": 148.6, "flightUsd": 977, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 743, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Aug 10, 2027 while hotel sampled Jun 15, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "quebec-city", "city": "Quebec City", "country": "Canada", "region": "Americas", "sensoryLine": "Walled St. Lawrence bluff, European-style lanes, bistros.", "bestSeason": "Jun–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 512.0, "cachedHotelNightly": null, "flightUsd": 1024, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 1, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "vancouver", "city": "Vancouver", "country": "Canada", "region": "Americas", "sensoryLine": "Seawall bike loops, Pacific seafood, mountain gondola views.", "bestSeason": "Jun–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 535.5, "cachedHotelNightly": 169.8, "flightUsd": 1071, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 849, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 15, 2027 while hotel sampled Jul 13, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "banff", "city": "Banff", "country": "Canada", "region": "Americas", "sensoryLine": "Glacial turquoise lakes, alpine passes, wildlife valleys.", "bestSeason": "Jul–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": null, "cachedHotelNightly": 180.4, "flightUsd": null, "flightDate": null, "flightSource": "Not sampled", "hotel5nUsd": 902, "hotelDate": "Jul 27, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_FLIGHT", "gapReason": "Hotel sampled Jul 27, 2027, but no direct sampled flight quote was captured.", "nearbyCorridors": []}, {"id": "oaxaca", "city": "Oaxaca", "country": "Mexico", "region": "Americas", "sensoryLine": "Seven-mole kitchens, artisan mezcal palenques, colonial stone.", "bestSeason": "Oct–Apr", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 582.5, "cachedHotelNightly": null, "flightUsd": 1165, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jul 13, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "san-josé--costa-rica", "city": "San José (Costa Rica)", "country": "Costa Rica", "region": "Americas", "sensoryLine": "Cloud-forest volcano gateway, coffee valleys, Pacific drives.", "bestSeason": "Dec–Apr / Jul", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 606.0, "cachedHotelNightly": 201.6, "flightUsd": 1212, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1008, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 27, 2027 while hotel sampled Jun 1, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "panama-city", "city": "Panama City", "country": "Panama", "region": "Americas", "sensoryLine": "Casco Viejo rooftops, canal locks, San Blas island jumps.", "bestSeason": "Dec–Apr", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 629.5, "cachedHotelNightly": 212.2, "flightUsd": 1259, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1061, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Aug 10, 2027 while hotel sampled Jun 15, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "bogotá", "city": "Bogotá", "country": "Colombia", "region": "Americas", "sensoryLine": "Andean gold museum, La Candelaria murals, mountain coffee.", "bestSeason": "Jun–Aug", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 653.0, "cachedHotelNightly": 222.8, "flightUsd": 1306, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1114, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 1, 2027 while hotel sampled Jun 29, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "quito", "city": "Quito", "country": "Ecuador", "region": "Americas", "sensoryLine": "High-altitude colonial domes, Andean volcanoes, Galápagos hub.", "bestSeason": "Jun–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 676.5, "cachedHotelNightly": 233.4, "flightUsd": 1353, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1167, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 15, 2027 while hotel sampled Jul 13, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "cusco", "city": "Cusco", "country": "Peru", "region": "Americas", "sensoryLine": "Inca stonework alleys, Sacred Valley rail, Machu Picchu base.", "bestSeason": "May–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 390.0, "cachedHotelNightly": null, "flightUsd": 780, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jun 29, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "buenos-aires", "city": "Buenos Aires", "country": "Argentina", "region": "Americas", "sensoryLine": "Palermo parrillas, bookstore theaters, Recoleta boulevards.", "bestSeason": "Oct–Nov / Mar–Apr", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 413.5, "cachedHotelNightly": 254.6, "flightUsd": 827, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1273, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 13, 2027 while hotel sampled Aug 10, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "santiago", "city": "Santiago", "country": "Chile", "region": "Americas", "sensoryLine": "Snow-capped Andes backdrop, Maipo vineyards, coastal Valparaíso.", "bestSeason": "Nov–Mar", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 437.0, "cachedHotelNightly": 121.2, "flightUsd": 874, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 606, "hotelDate": "Jun 1, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 27, 2027 while hotel sampled Jun 1, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "rio-de-janeiro", "city": "Rio de Janeiro", "country": "Brazil", "region": "Americas", "sensoryLine": "Granite peaks over Ipanema surf, samba street corners.", "bestSeason": "May–Sep", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 460.5, "cachedHotelNightly": 131.8, "flightUsd": 921, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 659, "hotelDate": "Jun 15, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Aug 10, 2027 while hotel sampled Jun 15, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "marrakech", "city": "Marrakech", "country": "Morocco", "region": "Middle East \u0026 Africa", "sensoryLine": "Courtyard riads, lantern-lit souks, Atlas mountain views.", "bestSeason": "Mar–May / Oct–Nov", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 484.0, "cachedHotelNightly": 142.4, "flightUsd": 968, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 712, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 1, 2027 while hotel sampled Jun 29, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "cairo", "city": "Cairo", "country": "Egypt", "region": "Middle East \u0026 Africa", "sensoryLine": "Giza plateau dawn, Nile feluccas, historic bazaar lanes.", "bestSeason": "Oct–Apr", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 507.5, "cachedHotelNightly": 153.0, "flightUsd": 1015, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 765, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 15, 2027 while hotel sampled Jul 13, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "cape-town", "city": "Cape Town", "country": "South Africa", "region": "Middle East \u0026 Africa", "sensoryLine": "Table Mountain cableway, peninsula penguins, Winelands drives.", "bestSeason": "Nov–Mar", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 531.0, "cachedHotelNightly": 163.6, "flightUsd": 1062, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 818, "hotelDate": "Jul 27, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 29, 2027 while hotel sampled Jul 27, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "dubai", "city": "Dubai", "country": "UAE", "region": "Middle East \u0026 Africa", "sensoryLine": "Desert dunes, spice-creek abras, futuristic skyline towers.", "bestSeason": "Nov–Mar", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 554.5, "cachedHotelNightly": 174.2, "flightUsd": 1109, "flightDate": "Jul 13, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 871, "hotelDate": "Aug 10, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jul 13, 2027 while hotel sampled Aug 10, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "amman", "city": "Amman", "country": "Jordan", "region": "Middle East \u0026 Africa", "sensoryLine": "Limestone hills, Levantine bakeries, Petra \u0026 Wadi Rum base.", "bestSeason": "Mar–May / Sep–Nov", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 578.0, "cachedHotelNightly": null, "flightUsd": 1156, "flightDate": "Jul 27, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Jul 27, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "zanzibar", "city": "Zanzibar", "country": "Tanzania", "region": "Middle East \u0026 Africa", "sensoryLine": "Stone Town carved doors, turquoise Indian Ocean reefs.", "bestSeason": "Jun–Oct", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 601.5, "cachedHotelNightly": null, "flightUsd": 1203, "flightDate": "Aug 10, 2027", "flightSource": "Flight Cache", "hotel5nUsd": null, "hotelDate": null, "hotelSource": "Not sampled", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "MISSING_HOTEL", "gapReason": "Flight sampled Aug 10, 2027, but no same-date 5n hotel quote was captured.", "nearbyCorridors": []}, {"id": "sydney", "city": "Sydney", "country": "Australia", "region": "Oceania", "sensoryLine": "Harbor bridge ferries, Bondi-to-Coogee cliff walk, coastal dining.", "bestSeason": "Oct–Apr", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 625.0, "cachedHotelNightly": 206.0, "flightUsd": 1250, "flightDate": "Jun 1, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1030, "hotelDate": "Jun 29, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 1, 2027 while hotel sampled Jun 29, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "melbourne", "city": "Melbourne", "country": "Australia", "region": "Oceania", "sensoryLine": "Espresso laneways, art galleries, Great Ocean Road trips.", "bestSeason": "Oct–Apr", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 648.5, "cachedHotelNightly": 216.6, "flightUsd": 1297, "flightDate": "Jun 15, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1083, "hotelDate": "Jul 13, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 15, 2027 while hotel sampled Jul 13, 2027 — unaligned components are not summed.", "nearbyCorridors": []}, {"id": "auckland", "city": "Auckland", "country": "New Zealand", "region": "Oceania", "sensoryLine": "Volcanic harbor cones, Waiheke wine ferries, North Island hub.", "bestSeason": "Dec–Mar", "alignedHeadlineUsd": null, "alignedDate": null, "sampledFlightPp": 672.0, "cachedHotelNightly": 227.2, "flightUsd": 1344, "flightDate": "Jun 29, 2027", "flightSource": "Flight Cache", "hotel5nUsd": 1136, "hotelDate": "Jul 27, 2027", "hotelSource": "Hotel Cache", "checkedAt": "2026-12-15", "truthLabel": "gap", "gapCode": "DATE_MISMATCH", "gapReason": "Flight sampled Jun 29, 2027 while hotel sampled Jul 27, 2027 — unaligned components are not summed.", "nearbyCorridors": []}];
   var state = { query: "", region: "ALL", alignedOnly: false, nights: 5 };
+  var lastSheetTrigger = null;
 
   function esc(s){
     return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
@@ -608,7 +1019,15 @@ body.five-cities-page,
     return Math.round(2 * d.sampledFlightPp + state.nights * d.cachedHotelNightly);
   }
 
-  function openSheet(d){
+  function closeSheet(){
+    var sheet = document.getElementById("js-sheet");
+    if(!sheet || sheet.hidden) return;
+    sheet.hidden = true;
+    if(lastSheetTrigger && lastSheetTrigger.isConnected){ lastSheetTrigger.focus(); }
+  }
+
+  function openSheet(d, triggerEl){
+    lastSheetTrigger = triggerEl || document.activeElement;
     var price = calcDisplayPrice(d);
     document.getElementById("js-sheet-region").textContent = d.region + " · " + d.country;
     document.getElementById("js-sheet-title").textContent = d.city;
@@ -626,6 +1045,7 @@ body.five-cities-page,
     body += "<p style='margin-top:12px;font-size:13px;color:var(--mut)'><strong>Best season:</strong> " + esc(d.bestSeason) + "<br><strong>Checked:</strong> " + esc(d.checkedAt) + "<br><strong>Nearby corridors:</strong> " + esc((d.nearbyCorridors || []).join(", ") || "Standalone gateway") + "</p>";
     document.getElementById("js-sheet-body").innerHTML = body;
     document.getElementById("js-sheet").hidden = false;
+    document.getElementById("js-sheet-close").focus();
   }
 
   function render(){
@@ -644,6 +1064,23 @@ body.five-cities-page,
       (filtered.length - alignedVis) + " named gaps excluded";
 
     var grid = document.getElementById("js-grid");
+    if(filtered.length === 0){
+      grid.style.display = "block";
+      grid.innerHTML = "<div class='fc-empty-state' role='status'><h3>No destinations match these filters</h3><p>Reset your search or region filters to view all " + DESTINATIONS.length + " destinations.</p><button type='button' class='fc-btn-primary' id='js-reset-filters'>Reset all filters</button></div>";
+      var resetBtn = document.getElementById("js-reset-filters");
+      if(resetBtn){
+        resetBtn.addEventListener("click", function(){
+          state.query = ""; state.region = "ALL"; state.alignedOnly = false;
+          document.getElementById("js-search").value = "";
+          document.querySelectorAll("#js-region-chips .fc-chip[data-region]").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-region") === "ALL")); });
+          document.getElementById("js-aligned-only").setAttribute("aria-pressed", "false");
+          render();
+          document.getElementById("js-search").focus();
+        });
+      }
+      return;
+    }
+    grid.style.display = "";
     grid.innerHTML = filtered.map(function(d){
       var price = calcDisplayPrice(d);
       var priceHtml = price !== null
@@ -664,7 +1101,7 @@ body.five-cities-page,
       card.addEventListener("click", function(){
         var id = card.getAttribute("data-id");
         var found = DESTINATIONS.find(function(x){ return x.id === id; });
-        if(found) openSheet(found);
+        if(found) openSheet(found, card);
       });
     });
   }
@@ -692,8 +1129,9 @@ body.five-cities-page,
       render();
     });
   });
-  document.getElementById("js-sheet-close").addEventListener("click", function(){ document.getElementById("js-sheet").hidden = true; });
-  document.getElementById("js-sheet").addEventListener("click", function(e){ if(e.target.id === "js-sheet") e.currentTarget.hidden = true; });
+  document.getElementById("js-sheet-close").addEventListener("click", closeSheet);
+  document.getElementById("js-sheet").addEventListener("click", function(e){ if(e.target.id === "js-sheet") closeSheet(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeSheet(); });
 
   render();
 })();

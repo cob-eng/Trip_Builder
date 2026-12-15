@@ -1,40 +1,56 @@
 /* ==========================================================================
    TripBuilderPort — Robbie Canonical Single-Trip Report Tokens & Layout
-   Light + Dark mode token swap, Cormorant Garamond centered display headers,
-   Public Sans left-aligned dense detail, 390px mobile zero-overflow, >=44px
-   touch targets, 16:10 excursion cards, sticky total bar, and print rules.
+   Scoped to .robbie-shell & body.robbie-page (ZERO :root bleed into Five
+   Cities). Light + Dark mode AA token swap, Cormorant Garamond centered
+   display headers, Public Sans left-aligned dense detail, 390px mobile
+   zero-overflow, >=44px touch targets, 16:10 excursion cards, sticky total
+   bar, WCAG 2.2 AA focus/motion primitives, and print rules.
    ========================================================================== */
 
-:root {
+.robbie-shell,
+body.robbie-page {
   --bg: #f7f5f0;
   --card: #ffffff;
   --ink: #1c2b33;
-  --muted: #5d6f78;
+  --muted: #4c5e67;
   --line: #e3ded2;
-  --accent: #c24b78;
+  --control-border: #7c8b93;
+  --accent: #a93764;
+  --accent-ink: #ffffff;
   --accent-soft: #fbeef3;
   --sea: #14506e;
+  --sea-ink: #ffffff;
   --sea-soft: #e8f1f5;
-  --good: #1e7a4f;
-  --warn: #9a6206;
+  --good: #166942;
+  --good-soft: #e6f4ec;
+  --warn: #8a5404;
   --warn-soft: #fdf3e0;
+  --shadow-sm: 0 1px 3px rgba(28, 43, 51, 0.06), 0 1px 2px rgba(28, 43, 51, 0.04);
+  --shadow-md: 0 6px 16px rgba(28, 43, 51, 0.09);
   --radius: 18px;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  .robbie-shell,
+  body.robbie-page {
     --bg: #10181d;
     --card: #182329;
     --ink: #edf2f4;
     --muted: #a7b6bd;
     --line: #2a3941;
+    --control-border: #637985;
     --accent: #f08bb0;
+    --accent-ink: #180a10;
     --accent-soft: #33202a;
     --sea: #8fc6de;
+    --sea-ink: #0d1a22;
     --sea-soft: #1b2e3a;
     --good: #6fd3a3;
+    --good-soft: #173326;
     --warn: #f2c169;
     --warn-soft: #332a17;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+    --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.4);
   }
 }
 
@@ -47,12 +63,49 @@
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
+  scroll-padding-top: 76px;
+  scroll-padding-bottom: 112px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Skip link for standalone offline Robbie HTML snapshots */
+body.robbie-page .skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  transform: translateY(-200%);
+  transition: transform 0.15s ease;
+}
+
+body.robbie-page .skip-link:focus,
+body.robbie-page .skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 body.robbie-page,
@@ -64,7 +117,7 @@ body.robbie-page,
   font-size: 16px;
   line-height: 1.55;
   overflow-x: clip;
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
 }
 
 .robbie-main,
@@ -73,6 +126,10 @@ main.robbie-main {
   margin: 0 auto;
   padding: 0 18px 48px;
   width: 100%;
+}
+
+.robbie-main:focus {
+  outline: none;
 }
 
 .robbie-shell h1,
@@ -85,6 +142,7 @@ main.robbie-main {
   font-weight: 600;
   line-height: 1.12;
   margin: 0;
+  text-wrap: balance;
 }
 
 .robbie-shell button,
@@ -119,7 +177,7 @@ main.robbie-main {
 
 /* 1. Hero + Route Pills + Freshness Banner + Section Nav */
 .hero {
-  padding: 40px 0 12px;
+  padding: 36px 0 12px;
   text-align: center;
 }
 
@@ -132,7 +190,7 @@ main.robbie-main {
 
 .hero .sub {
   color: var(--muted);
-  max-width: 580px;
+  max-width: 65ch;
   margin: 0 auto;
 }
 
@@ -165,6 +223,8 @@ main.robbie-main {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  box-shadow: var(--shadow-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .route li span {
@@ -176,11 +236,12 @@ main.robbie-main {
   margin: 18px auto 0;
   max-width: 700px;
   background: var(--warn-soft);
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--warn) 38%, var(--line));
   border-radius: 14px;
-  padding: 12px 16px;
+  padding: 13px 16px;
   font-size: 0.9rem;
   text-align: left;
+  line-height: 1.5;
 }
 
 .banner strong {
@@ -198,6 +259,7 @@ main.robbie-main {
 .nav a {
   background: var(--sea-soft);
   color: var(--sea);
+  border: 1px solid transparent;
   border-radius: 999px;
   padding: 10px 16px;
   min-height: 44px;
@@ -206,6 +268,11 @@ main.robbie-main {
   font-weight: 700;
   text-decoration: none;
   font-size: 0.9rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.nav a:hover {
+  border-color: var(--sea);
 }
 
 /* 2. Presets + Stops + Hotels + 2+2 Splits */
@@ -224,18 +291,31 @@ main.robbie-main {
   text-align: center;
   color: var(--ink);
   min-height: 44px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.preset:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
 }
 
 .preset[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: var(--shadow-md);
 }
 
 .preset .name {
   font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 1.45rem;
   font-weight: 600;
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .preset .price {
@@ -244,29 +324,33 @@ main.robbie-main {
   color: var(--accent);
   font-variant-numeric: tabular-nums;
   display: block;
-  margin: 4px 0;
+  margin: 6px 0 4px;
 }
 
 .preset .note {
   font-size: 0.82rem;
   color: var(--muted);
   display: block;
+  line-height: 1.35;
 }
 
 .preset .showing-badge {
   display: none;
-  font-size: 0.72rem;
+  font-family: "Public Sans", system-ui, sans-serif;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
+  line-height: 1.2;
 }
 
 .preset[aria-pressed="true"] .showing-badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
 }
 
 /* Nights / split controls: 4-across (no 3+1 wrap) */
@@ -279,7 +363,7 @@ main.robbie-main {
 
 .nights-split-grid button {
   min-height: 44px;
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--control-border);
   background: var(--card);
   color: var(--ink);
   border-radius: 12px;
@@ -287,6 +371,20 @@ main.robbie-main {
   font-weight: 600;
   font-size: 0.84rem;
   text-align: center;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.nights-split-grid button:hover:not(:disabled) {
+  border-color: var(--sea);
+  background: var(--sea-soft);
+  color: var(--sea);
+}
+
+.nights-split-grid button:disabled {
+  opacity: 0.72;
+  cursor: default;
+  border-color: var(--line);
 }
 
 .nights-split-grid button[aria-pressed="true"] {
@@ -307,11 +405,21 @@ main.robbie-main {
   min-height: 44px;
   padding: 8px 12px;
   border-radius: 12px;
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--control-border);
   background: var(--bg);
   color: var(--ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.82rem;
+}
+
+.plan-code-box button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--sea);
+  background: var(--card);
+  color: var(--sea);
+  font-weight: 700;
 }
 
 .preset-note {
@@ -335,7 +443,7 @@ section.stop {
 .section-head h2,
 .stop-head h2 {
   font-size: clamp(1.75rem, 4.5vw, 2.15rem);
-  margin: 4px 0 4px;
+  margin: 4px 0 6px;
 }
 
 .section-head .sub,
@@ -343,7 +451,8 @@ section.stop {
   color: var(--muted);
   font-size: 0.92rem;
   margin: 0 auto;
-  max-width: 640px;
+  max-width: 65ch;
+  font-variant-numeric: tabular-nums;
 }
 
 .card {
@@ -353,11 +462,12 @@ section.stop {
   padding: 18px;
   margin-top: 14px;
   text-align: left;
+  box-shadow: var(--shadow-sm);
 }
 
 .card h3 {
-  font-size: 1.3rem;
-  margin-bottom: 8px;
+  font-size: 1.35rem;
+  margin-bottom: 10px;
   text-align: left;
 }
 
@@ -382,7 +492,7 @@ section.stop {
 
 .hotels {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   margin-top: 6px;
 }
 
@@ -390,18 +500,24 @@ label.hotel {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 14px;
-  padding: 12px 14px;
+  padding: 13px 14px;
   cursor: pointer;
   min-height: 44px;
   text-align: left;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+label.hotel:hover {
+  border-color: var(--accent);
 }
 
 label.hotel.selected,
 label.hotel:has(input:checked) {
   border-color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: var(--shadow-sm);
 }
 
 label.hotel input {
@@ -418,29 +534,55 @@ label.hotel input {
 }
 
 .hotel .hname {
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .hotel .hmeta {
   font-size: 0.84rem;
   color: var(--muted);
-  margin-top: 2px;
+  margin-top: 3px;
+  line-height: 1.4;
 }
 
 .hotel .hprice {
   text-align: right;
   flex: none;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
   font-variant-numeric: tabular-nums;
 }
 
 .hotel .gross {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.hotel .gross.no-credit {
+  font-size: 1rem;
   font-weight: 700;
+  color: var(--ink);
+}
+
+.hotel .credit-line {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--sea);
 }
 
 .hotel .net {
-  font-size: 0.84rem;
+  font-size: 1rem;
   color: var(--good);
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.hotel .net.excluded {
+  font-size: 0.84rem;
+  color: var(--warn);
 }
 
 .tag {
@@ -468,7 +610,7 @@ label.hotel input {
 }
 
 .tag.good {
-  background: color-mix(in srgb, var(--good) 14%, var(--card));
+  background: var(--good-soft);
   color: var(--good);
 }
 
@@ -483,7 +625,7 @@ label.hotel input {
   flex: 1;
   min-width: 160px;
   min-height: 44px;
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--control-border);
   background: var(--card);
   color: var(--ink);
   border-radius: 12px;
@@ -514,14 +656,22 @@ label.hotel input {
   background: var(--card);
   border: 1.5px solid var(--line);
   border-radius: var(--radius);
-  padding: 14px 16px;
+  padding: 15px 16px;
   color: var(--ink);
   min-height: 44px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.shape-btn:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
 }
 
 .shape-btn[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: var(--shadow-md);
 }
 
 .shape-title {
@@ -547,20 +697,32 @@ label.hotel input {
   border-bottom: 0;
 }
 
+.pay-row .r {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .toggle-line {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   margin-top: 12px;
   padding: 12px 14px;
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 14px;
   background: var(--card);
   min-height: 44px;
   cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.toggle-line:hover {
+  border-color: var(--accent);
 }
 
 .toggle-line input {
+  margin-top: 2px;
   width: 20px;
   height: 20px;
   accent-color: var(--accent);
@@ -590,12 +752,20 @@ label.hotel input {
   width: 100%;
   text-align: left;
   background: var(--card);
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 14px;
   padding: 0;
   overflow: hidden;
   color: var(--ink);
   min-height: 44px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.exc:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
 }
 
 .exc[aria-pressed="true"] {
@@ -653,7 +823,7 @@ label.hotel input {
   flex: none;
   font-weight: 700;
   font-size: 0.78rem;
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--control-border);
   border-radius: 999px;
   padding: 4px 10px;
   min-height: 28px;
@@ -661,7 +831,7 @@ label.hotel input {
 
 .exc[aria-pressed="true"] .state {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
   border-color: var(--accent);
 }
 
@@ -695,6 +865,7 @@ label.hotel input {
   padding: 16px 18px;
   margin-top: 12px;
   text-align: left;
+  box-shadow: var(--shadow-sm);
 }
 
 .hop .route-line {
@@ -765,11 +936,16 @@ tr.total td {
   min-width: 150px;
   min-height: 44px;
   border-radius: 12px;
-  border: 1px solid var(--sea);
+  border: 1.5px solid var(--sea);
   background: var(--sea);
-  color: #ffffff;
+  color: var(--sea-ink);
   font-weight: 700;
   padding: 12px 14px;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.actions button:hover {
+  opacity: 0.92;
 }
 
 .actions button.secondary {
@@ -777,13 +953,9 @@ tr.total td {
   color: var(--sea);
 }
 
-@media (prefers-color-scheme: dark) {
-  .actions button {
-    color: #0d1a22;
-  }
-  .actions button.secondary {
-    color: var(--sea);
-  }
+.actions button.secondary:hover {
+  background: var(--sea-soft);
+  opacity: 1;
 }
 
 /* Sticky Total Bar */
@@ -796,6 +968,7 @@ tr.total td {
   border-top: 1px solid var(--line);
   padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px));
   z-index: 20;
+  box-shadow: 0 -2px 12px rgba(28, 43, 51, 0.08);
 }
 
 .totalbar .inner {
@@ -804,6 +977,14 @@ tr.total td {
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+.totalbar .total-live {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
 }
 
 .totalbar .label {
@@ -825,11 +1006,16 @@ tr.total td {
 .totalbar a {
   font-weight: 700;
   text-decoration: none;
-  padding: 10px 6px;
+  padding: 10px 10px;
   min-height: 44px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
+}
+
+.totalbar a:hover {
+  background: var(--sea-soft);
 }
 
 footer.robbie-footer {
@@ -849,7 +1035,7 @@ footer.robbie-footer {
 @media (max-width: 560px) {
   .robbie-main,
   main.robbie-main {
-    padding: 0 14px 48px;
+    padding: 0 14px 56px;
   }
 
   .hero {
@@ -893,8 +1079,7 @@ footer.robbie-footer {
 
   .preset .name {
     font-size: 1.2rem;
-    display: inline-flex;
-    align-items: center;
+    justify-content: flex-start;
     gap: 8px;
   }
 
@@ -920,8 +1105,16 @@ footer.robbie-footer {
 
   .hotel .hprice {
     width: 100%;
+    min-width: 0;
+    align-items: flex-start;
     text-align: left;
     padding-left: 32px;
+    padding-top: 6px;
+    margin-top: 2px;
+    border-top: 1px solid var(--line);
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 12px;
   }
 
   .exc-body {
@@ -939,13 +1132,33 @@ footer.robbie-footer {
     gap: 8px;
   }
 
+  .totalbar .total-live {
+    gap: 8px;
+  }
+
   .totalbar .amount {
     font-size: 1.2rem;
   }
 }
 
+/* WCAG 2.2 AA polish: >=3:1 interactive control boundaries (1.4.11) and 2-row mobile header clearance (2.4.11) */
+.preset,
+label.hotel,
+.shape-btn,
+.toggle-line,
+.exc {
+  border-color: var(--control-border);
+}
+
+@media (max-width: 640px) {
+  html {
+    scroll-padding-top: 120px;
+  }
+}
+
 /* Print Rules */
 @media print {
+  .skip-link,
   .totalbar,
   .nav,
   .actions,
@@ -967,5 +1180,6 @@ footer.robbie-footer {
   .gap {
     break-inside: avoid;
     border-color: #cccccc !important;
+    box-shadow: none !important;
   }
 }

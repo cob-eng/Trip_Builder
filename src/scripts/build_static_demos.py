@@ -658,6 +658,24 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
             if h.get("nonEditCreditNote"):
                 tags += f' <span class="tag warn">{esc(h["nonEditCreditNote"])}</span>'
 
+            if verified:
+                if cap_credit > 0:
+                    price_html = (
+                        f'<div class="gross">Gross ${h["grossUsd"]:,}</div>\n'
+                        f'    <div class="credit-line">Credit −${cap_credit:,}</div>\n'
+                        f'    <div class="net">Net ${net_val:,}</div>'
+                    )
+                else:
+                    price_html = (
+                        f'<div class="gross no-credit">${h["grossUsd"]:,}</div>\n'
+                        f'    <div class="net">Net ${net_val:,}</div>'
+                    )
+            else:
+                price_html = (
+                    f'<div class="gross">{esc(gross_str)}</div>\n'
+                    f'    <div class="net excluded">{esc(net_str)}</div>'
+                )
+
             hotel_chunks.append(
                 f"""<label class="hotel" data-stop="{esc(stop['id'])}" data-hotel="{esc(h['id'])}">
   <input type="radio" name="hotel-{esc(stop['id'])}" value="{esc(h['id'])}"{checked}>
@@ -667,8 +685,7 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
     <div class="hmeta">Source: {esc(h['provenance']['source'])} · Checked {esc(h['provenance']['checkedAt'])}</div>
   </div>
   <div class="hprice">
-    <div class="gross">{esc(gross_str)}</div>
-    <div class="net">{esc(net_str)}</div>
+    {price_html}
   </div>
 </label>"""
             )
@@ -838,7 +855,8 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
 </style>
 </head>
 <body class="robbie-page">
-<main class="robbie-main">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<main id="main-content" tabindex="-1" class="robbie-main">
   <!-- 1. Hero + Route Pills + Freshness Banner + Section Nav -->
   <header class="hero" id="top">
     <div class="eyebrow">Verified Trip Snapshot · {esc(trip['travelers'])} Travelers</div>
@@ -987,8 +1005,10 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
 
 <aside class="totalbar" aria-label="Selected total bar">
   <div class="inner">
-    <div class="label" id="js-total-label">Calculating verified total...</div>
-    <div class="amount" id="js-total-amount">--</div>
+    <div class="total-live" aria-live="polite" aria-atomic="true">
+      <div class="label" id="js-total-label">Calculating verified total...</div>
+      <div class="amount" id="js-total-amount">--</div>
+    </div>
     <a href="#breakdown">Ledger ↓</a>
   </div>
 </aside>
@@ -1372,7 +1392,8 @@ def render_destinations_110_demo(destinations: list[dict[str, Any]], css_text: s
 </style>
 </head>
 <body class="five-cities-page">
-<main class="fc-wrap">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<main id="main-content" tabindex="-1" class="fc-wrap">
   <header class="fc-hero">
     <div class="fc-kicker">Summer 2027 · Truth-Labeled Explorer</div>
     <h1>{total} Destinations, Honest Same-Date Totals</h1>
@@ -1405,7 +1426,7 @@ def render_destinations_110_demo(destinations: list[dict[str, Any]], css_text: s
         <button type="button" class="js-night-btn" data-nights="10" aria-pressed="false">10 nights</button>
         <button type="button" class="js-night-btn" data-nights="14" aria-pressed="false">14 nights</button>
       </div>
-      <div class="fc-meta-count" id="js-live-count">{total} shown · {aligned} aligned</div>
+      <div class="fc-meta-count" id="js-live-count" aria-live="polite" aria-atomic="true">{total} shown · {aligned} aligned</div>
     </div>
     <div class="fc-dates-strip" aria-label="Sampled departure dates">
       <span>Sampled dates:</span>
@@ -1426,7 +1447,9 @@ def render_destinations_110_demo(destinations: list[dict[str, Any]], css_text: s
 
 <div class="fc-sheet-backdrop" id="js-sheet" hidden>
   <div class="fc-sheet" role="dialog" aria-modal="true" aria-labelledby="js-sheet-title">
-    <button type="button" class="fc-sheet-close" id="js-sheet-close" aria-label="Close city detail">Close</button>
+    <div class="fc-sheet-bar">
+      <button type="button" class="fc-sheet-close" id="js-sheet-close" aria-label="Close city detail">Close</button>
+    </div>
     <div class="fc-sheet-head">
       <div class="fc-kicker" id="js-sheet-region"></div>
       <h2 id="js-sheet-title"></h2>
@@ -1439,7 +1462,7 @@ def render_destinations_110_demo(destinations: list[dict[str, Any]], css_text: s
 
 <aside class="fc-sticky" aria-label="Grid truth summary">
   <div class="fc-sticky-inner">
-    <span id="js-sticky-summary">{aligned}/{total} same-date aligned headline totals · {total - aligned} named gaps excluded</span>
+    <span id="js-sticky-summary" aria-live="polite" aria-atomic="true">{aligned}/{total} same-date aligned headline totals · {total - aligned} named gaps excluded</span>
     <span>Baseline: 5n summer 2027</span>
   </div>
 </aside>
@@ -1448,6 +1471,7 @@ def render_destinations_110_demo(destinations: list[dict[str, Any]], css_text: s
 (function(){{
   const DESTINATIONS = {payload_json};
   var state = {{ query: "", region: "ALL", alignedOnly: false, nights: 5 }};
+  var lastSheetTrigger = null;
 
   function esc(s){{
     return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
@@ -1462,7 +1486,15 @@ def render_destinations_110_demo(destinations: list[dict[str, Any]], css_text: s
     return Math.round(2 * d.sampledFlightPp + state.nights * d.cachedHotelNightly);
   }}
 
-  function openSheet(d){{
+  function closeSheet(){{
+    var sheet = document.getElementById("js-sheet");
+    if(!sheet || sheet.hidden) return;
+    sheet.hidden = true;
+    if(lastSheetTrigger && lastSheetTrigger.isConnected){{ lastSheetTrigger.focus(); }}
+  }}
+
+  function openSheet(d, triggerEl){{
+    lastSheetTrigger = triggerEl || document.activeElement;
     var price = calcDisplayPrice(d);
     document.getElementById("js-sheet-region").textContent = d.region + " · " + d.country;
     document.getElementById("js-sheet-title").textContent = d.city;
@@ -1480,6 +1512,7 @@ def render_destinations_110_demo(destinations: list[dict[str, Any]], css_text: s
     body += "<p style='margin-top:12px;font-size:13px;color:var(--mut)'><strong>Best season:</strong> " + esc(d.bestSeason) + "<br><strong>Checked:</strong> " + esc(d.checkedAt) + "<br><strong>Nearby corridors:</strong> " + esc((d.nearbyCorridors || []).join(", ") || "Standalone gateway") + "</p>";
     document.getElementById("js-sheet-body").innerHTML = body;
     document.getElementById("js-sheet").hidden = false;
+    document.getElementById("js-sheet-close").focus();
   }}
 
   function render(){{
@@ -1498,6 +1531,23 @@ def render_destinations_110_demo(destinations: list[dict[str, Any]], css_text: s
       (filtered.length - alignedVis) + " named gaps excluded";
 
     var grid = document.getElementById("js-grid");
+    if(filtered.length === 0){{
+      grid.style.display = "block";
+      grid.innerHTML = "<div class='fc-empty-state' role='status'><h3>No destinations match these filters</h3><p>Reset your search or region filters to view all " + DESTINATIONS.length + " destinations.</p><button type='button' class='fc-btn-primary' id='js-reset-filters'>Reset all filters</button></div>";
+      var resetBtn = document.getElementById("js-reset-filters");
+      if(resetBtn){{
+        resetBtn.addEventListener("click", function(){{
+          state.query = ""; state.region = "ALL"; state.alignedOnly = false;
+          document.getElementById("js-search").value = "";
+          document.querySelectorAll("#js-region-chips .fc-chip[data-region]").forEach(function(b){{ b.setAttribute("aria-pressed", String(b.getAttribute("data-region") === "ALL")); }});
+          document.getElementById("js-aligned-only").setAttribute("aria-pressed", "false");
+          render();
+          document.getElementById("js-search").focus();
+        }});
+      }}
+      return;
+    }}
+    grid.style.display = "";
     grid.innerHTML = filtered.map(function(d){{
       var price = calcDisplayPrice(d);
       var priceHtml = price !== null
@@ -1518,7 +1568,7 @@ def render_destinations_110_demo(destinations: list[dict[str, Any]], css_text: s
       card.addEventListener("click", function(){{
         var id = card.getAttribute("data-id");
         var found = DESTINATIONS.find(function(x){{ return x.id === id; }});
-        if(found) openSheet(found);
+        if(found) openSheet(found, card);
       }});
     }});
   }}
@@ -1546,8 +1596,9 @@ def render_destinations_110_demo(destinations: list[dict[str, Any]], css_text: s
       render();
     }});
   }});
-  document.getElementById("js-sheet-close").addEventListener("click", function(){{ document.getElementById("js-sheet").hidden = true; }});
-  document.getElementById("js-sheet").addEventListener("click", function(e){{ if(e.target.id === "js-sheet") e.currentTarget.hidden = true; }});
+  document.getElementById("js-sheet-close").addEventListener("click", closeSheet);
+  document.getElementById("js-sheet").addEventListener("click", function(e){{ if(e.target.id === "js-sheet") closeSheet(); }});
+  document.addEventListener("keydown", function(e){{ if(e.key === "Escape") closeSheet(); }});
 
   render();
 }})();

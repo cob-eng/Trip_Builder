@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import type {
   DreamElicitationAnswers,
   DreamRewardInput,
@@ -58,6 +58,12 @@ export interface SolveResponseView {
 
 export interface DreamFlowWizardProps {
   onSolve?: ((answers: DreamElicitationAnswers) => Promise<SolveResponseView>) | undefined;
+}
+
+interface DreamFieldErrors {
+  dreamPrompt?: string | undefined;
+  dates?: string | undefined;
+  timeValue?: string | undefined;
 }
 
 const REWARD_PROGRAM_CATALOG: Array<{
@@ -147,6 +153,7 @@ export function DreamFlowWizard({
   const [checkedBags, setCheckedBags] = useState<number>(1);
   const [sitTogether, setSitTogether] = useState<boolean>(true);
   const [timeValuePerHourUsd, setTimeValuePerHourUsd] = useState<number>(34);
+  const [timeValueRaw, setTimeValueRaw] = useState<string>('34');
   const [planCodeInput, setPlanCodeInput] = useState<string>('');
   const [planCodeStatus, setPlanCodeStatus] = useState<string>('');
 
@@ -179,8 +186,13 @@ export function DreamFlowWizard({
   const [bVal, setBVal] = useState<number>(85);
 
   const [loading, setLoading] = useState<boolean>(false);
+  const [fieldErrors, setFieldErrors] = useState<DreamFieldErrors>({});
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [result, setResult] = useState<SolveResponseView | null>(null);
+
+  const promptRef = useRef<HTMLTextAreaElement | null>(null);
+  const endDateRef = useRef<HTMLInputElement | null>(null);
+  const timeValueRef = useRef<HTMLInputElement | null>(null);
 
   const filteredPrograms = useMemo(() => {
     const q = rewardSearch.trim().toLowerCase();
@@ -211,20 +223,82 @@ export function DreamFlowWizard({
     setRewards((prev) => prev.filter((r) => r.programId !== programId));
   }
 
-  async function runSolve(overrideStart?: string, overrideEnd?: string): Promise<void> {
+  function validateInputs(
+    candidateStart: string,
+    candidateEnd: string
+  ): DreamFieldErrors {
+    const next: DreamFieldErrors = {};
     if (!dreamPrompt.trim()) {
-      setErrorMsg(
-        'Tell us where you want to go or the vibe you are dreaming of first.'
-      );
+      next.dreamPrompt =
+        'Enter a trip description or vibe (for example: region, pace, or scenery) before building the frontier.';
+    }
+    if (!candidateStart || !candidateEnd) {
+      next.dates = 'Choose both a start date and an end date.';
+    } else if (candidateEnd < candidateStart) {
+      next.dates = 'End date must be on or after the start date.';
+    }
+    const parsedTime = Number(timeValueRaw);
+    if (
+      timeValueRaw.trim() === '' ||
+      !Number.isFinite(parsedTime) ||
+      parsedTime < 0 ||
+      parsedTime > 250
+    ) {
+      next.timeValue = 'Enter a Time value ($/hr) between 0 and 250.';
+    }
+    return next;
+  }
+
+  function handleResetForm(): void {
+    setDreamPrompt('');
+    setStartDate('2027-06-03');
+    setEndDate('2027-06-15');
+    setNights(12);
+    setTravelers(2);
+    setCheckedBags(1);
+    setSitTogether(true);
+    setTimeValuePerHourUsd(34);
+    setTimeValueRaw('34');
+    setPaceDepth('balanced');
+    setComfortBudget('mid_sweet_spot');
+    setTransitTolerance('moderate');
+    setExperienceFocus('mixed_iconic');
+    setDateFlexibility('plus_minus_3d');
+    setRewards([]);
+    setFieldErrors({});
+    setErrorMsg('');
+    setResult(null);
+    promptRef.current?.focus();
+  }
+
+  async function runSolve(
+    overrideStart?: string,
+    overrideEnd?: string
+  ): Promise<void> {
+    const sDate = overrideStart ?? startDate;
+    const eDate = overrideEnd ?? endDate;
+    const validation = validateInputs(sDate, eDate);
+    if (validation.dreamPrompt || validation.dates || validation.timeValue) {
+      setFieldErrors(validation);
+      setErrorMsg('');
+      if (validation.dreamPrompt) {
+        promptRef.current?.focus();
+      } else if (validation.dates) {
+        endDateRef.current?.focus();
+      } else if (validation.timeValue) {
+        timeValueRef.current?.focus();
+      }
       return;
     }
+
+    setFieldErrors({});
     setErrorMsg('');
     setLoading(true);
 
     const payload: DreamElicitationAnswers = {
       dreamPrompt: dreamPrompt.trim(),
-      startDate: overrideStart ?? startDate,
-      endDate: overrideEnd ?? endDate,
+      startDate: sDate,
+      endDate: eDate,
       nights,
       travelers,
       checkedBags,
@@ -330,7 +404,9 @@ export function DreamFlowWizard({
     setTravelers(p.travelers ?? 2);
     setCheckedBags(p.checkedBags ?? 1);
     setSitTogether(p.sitTogether ?? true);
-    setTimeValuePerHourUsd(p.timeValuePerHourUsd ?? 34);
+    const restoredTime = p.timeValuePerHourUsd ?? 34;
+    setTimeValuePerHourUsd(restoredTime);
+    setTimeValueRaw(String(restoredTime));
     setPaceDepth(p.paceDepth ?? 'balanced');
     setComfortBudget(p.comfortBudget ?? 'mid_sweet_spot');
     setTransitTolerance(p.transitTolerance ?? 'moderate');
@@ -343,12 +419,13 @@ export function DreamFlowWizard({
       setMuVal(p.advancedMode.mu);
       setBVal(p.advancedMode.B);
     }
+    setFieldErrors({});
     setPlanCodeStatus('Restored Dream Flow inputs losslessly.');
   }
 
   return (
     <div className="fc-shell">
-      <main className="fc-wrap">
+      <main id="main-content" tabIndex={-1} className="fc-wrap">
         <header className="fc-hero">
           <div className="fc-kicker">Whole-Trip Optimizer · Blank Slate</div>
           <h1>Describe your dream trip</h1>
@@ -363,24 +440,44 @@ export function DreamFlowWizard({
         {/* Top Cluster: Dream Prompt + Date Range + Collapsible Rewards */}
         <section className="fc-truth-note" aria-label="Trip basics">
           <div style={{ display: 'grid', gap: 14 }}>
-            <label style={{ display: 'grid', gap: 6 }}>
-              <strong>Describe your dream trip</strong>
+            <div className="fc-field">
+              <label htmlFor="dream-prompt-input" className="fc-field-label">
+                Describe your dream trip
+              </label>
               <textarea
+                id="dream-prompt-input"
+                ref={promptRef}
                 rows={3}
+                className="fc-field-input"
                 value={dreamPrompt}
-                onChange={(e) => setDreamPrompt(e.target.value)}
-                placeholder="e.g. 12 days in early summer — great food, walkable old towns, coastal scenery, open to two or three cities..."
-                style={{
-                  width: '100%',
-                  padding: '12px 14px',
-                  borderRadius: 12,
-                  border: '1.5px solid var(--line)',
-                  background: 'var(--bg)',
-                  color: 'var(--ink)',
-                  font: 'inherit',
+                aria-invalid={Boolean(fieldErrors.dreamPrompt)}
+                aria-describedby={
+                  fieldErrors.dreamPrompt
+                    ? 'dream-prompt-error'
+                    : 'dream-prompt-hint'
+                }
+                onChange={(e) => {
+                  setDreamPrompt(e.target.value);
+                  if (fieldErrors.dreamPrompt && e.target.value.trim()) {
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      dreamPrompt: undefined,
+                    }));
+                  }
                 }}
+                placeholder="e.g. 12 days in early summer — great food, walkable old towns, coastal scenery, open to two or three cities..."
               />
-            </label>
+              <span id="dream-prompt-hint" className="fc-field-hint">
+                Blank-slate input — no destination is pre-filled. Mention vibe,
+                season, or region preferences.
+              </span>
+              {fieldErrors.dreamPrompt ? (
+                <p id="dream-prompt-error" className="fc-field-error" role="alert">
+                  <span aria-hidden="true">⚠</span>
+                  <span>{fieldErrors.dreamPrompt}</span>
+                </p>
+              ) : null}
+            </div>
 
             <div
               style={{
@@ -389,80 +486,81 @@ export function DreamFlowWizard({
                 gap: 10,
               }}
             >
-              <label style={{ display: 'grid', gap: 4, fontSize: 14 }}>
-                <strong>Date range start</strong>
+              <div className="fc-field">
+                <label htmlFor="dream-start-date" className="fc-field-label">
+                  Date range start
+                </label>
                 <input
+                  id="dream-start-date"
                   type="date"
+                  className="fc-field-input"
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  style={{
-                    minHeight: 44,
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    border: '1.5px solid var(--line)',
-                    background: 'var(--bg)',
-                    color: 'var(--ink)',
-                    font: 'inherit',
+                  aria-invalid={Boolean(fieldErrors.dates)}
+                  aria-describedby={
+                    fieldErrors.dates ? 'dream-dates-error' : undefined
+                  }
+                  onChange={(e) => {
+                    const nextStart = e.target.value;
+                    setStartDate(nextStart);
+                    if (fieldErrors.dates && nextStart && endDate >= nextStart) {
+                      setFieldErrors((prev) => ({ ...prev, dates: undefined }));
+                    }
                   }}
                 />
-              </label>
-              <label style={{ display: 'grid', gap: 4, fontSize: 14 }}>
-                <strong>Date range end</strong>
+              </div>
+              <div className="fc-field">
+                <label htmlFor="dream-end-date" className="fc-field-label">
+                  Date range end
+                </label>
                 <input
+                  id="dream-end-date"
+                  ref={endDateRef}
                   type="date"
+                  className="fc-field-input"
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  style={{
-                    minHeight: 44,
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    border: '1.5px solid var(--line)',
-                    background: 'var(--bg)',
-                    color: 'var(--ink)',
-                    font: 'inherit',
+                  aria-invalid={Boolean(fieldErrors.dates)}
+                  aria-describedby={
+                    fieldErrors.dates ? 'dream-dates-error' : undefined
+                  }
+                  onChange={(e) => {
+                    const nextEnd = e.target.value;
+                    setEndDate(nextEnd);
+                    if (fieldErrors.dates && startDate && nextEnd >= startDate) {
+                      setFieldErrors((prev) => ({ ...prev, dates: undefined }));
+                    }
                   }}
                 />
-              </label>
-              <label style={{ display: 'grid', gap: 4, fontSize: 14 }}>
-                <strong>Nights</strong>
+              </div>
+              <div className="fc-field">
+                <label htmlFor="dream-nights" className="fc-field-label">
+                  Nights
+                </label>
                 <input
+                  id="dream-nights"
                   type="number"
                   min={3}
                   max={28}
+                  className="fc-field-input"
                   value={nights}
                   onChange={(e) => setNights(Number(e.target.value) || 7)}
-                  style={{
-                    minHeight: 44,
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    border: '1.5px solid var(--line)',
-                    background: 'var(--bg)',
-                    color: 'var(--ink)',
-                    font: 'inherit',
-                  }}
                 />
-              </label>
-              <label style={{ display: 'grid', gap: 4, fontSize: 14 }}>
-                <strong>Travelers</strong>
+              </div>
+              <div className="fc-field">
+                <label htmlFor="dream-travelers" className="fc-field-label">
+                  Travelers
+                </label>
                 <input
+                  id="dream-travelers"
                   type="number"
                   min={1}
                   max={6}
+                  className="fc-field-input"
                   value={travelers}
                   onChange={(e) => setTravelers(Number(e.target.value) || 1)}
-                  style={{
-                    minHeight: 44,
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    border: '1.5px solid var(--line)',
-                    background: 'var(--bg)',
-                    color: 'var(--ink)',
-                    font: 'inherit',
-                  }}
                 />
-              </label>
-              <div style={{ display: 'grid', gap: 4, fontSize: 14 }}>
-                <strong>Checked bags</strong>
+              </div>
+              <div className="fc-field">
+                <span className="fc-field-label">Checked bags</span>
                 <div
                   role="group"
                   aria-label="Checked bags count"
@@ -477,6 +575,7 @@ export function DreamFlowWizard({
                     −
                   </button>
                   <span
+                    aria-live="polite"
                     style={{
                       minWidth: 28,
                       textAlign: 'center',
@@ -496,28 +595,56 @@ export function DreamFlowWizard({
                   </button>
                 </div>
               </div>
-              <label style={{ display: 'grid', gap: 4, fontSize: 14 }}>
-                <strong>Time value ($/hr)</strong>
+              <div className="fc-field">
+                <label htmlFor="dream-time-value" className="fc-field-label">
+                  Time value ($/hr)
+                </label>
                 <input
+                  id="dream-time-value"
+                  ref={timeValueRef}
                   type="number"
                   min={0}
                   max={250}
-                  value={timeValuePerHourUsd}
-                  onChange={(e) =>
-                    setTimeValuePerHourUsd(Math.max(0, Number(e.target.value) || 0))
+                  className="fc-field-input"
+                  value={timeValueRaw}
+                  aria-invalid={Boolean(fieldErrors.timeValue)}
+                  aria-describedby={
+                    fieldErrors.timeValue ? 'dream-timevalue-error' : undefined
                   }
-                  style={{
-                    minHeight: 44,
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    border: '1.5px solid var(--line)',
-                    background: 'var(--bg)',
-                    color: 'var(--ink)',
-                    font: 'inherit',
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setTimeValueRaw(raw);
+                    const n = Number(raw);
+                    if (raw.trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 250) {
+                      setTimeValuePerHourUsd(n);
+                      if (fieldErrors.timeValue) {
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          timeValue: undefined,
+                        }));
+                      }
+                    }
                   }}
                 />
-              </label>
+              </div>
             </div>
+
+            {fieldErrors.dates ? (
+              <p id="dream-dates-error" className="fc-field-error" role="alert">
+                <span aria-hidden="true">⚠</span>
+                <span>{fieldErrors.dates}</span>
+              </p>
+            ) : null}
+            {fieldErrors.timeValue ? (
+              <p
+                id="dream-timevalue-error"
+                className="fc-field-error"
+                role="alert"
+              >
+                <span aria-hidden="true">⚠</span>
+                <span>{fieldErrors.timeValue}</span>
+              </p>
+            ) : null}
 
             {/* Sit together on its own dedicated row */}
             <div style={{ display: 'flex', alignItems: 'center', paddingTop: 4 }}>
@@ -538,7 +665,10 @@ export function DreamFlowWizard({
                   onChange={(e) => setSitTogether(e.target.checked)}
                   style={{ width: 20, height: 20, accentColor: 'var(--acc)' }}
                 />
-                <span>Sit together on flights (include seat-selection terms when checking fares)</span>
+                <span>
+                  Sit together on flights (include seat-selection terms when
+                  checking fares)
+                </span>
               </label>
             </div>
 
@@ -558,7 +688,7 @@ export function DreamFlowWizard({
               </button>
               {rewardsOpen ? (
                 <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
-                  <p style={{ margin: 0, fontSize: 13, color: 'var(--mut)' }}>
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--mut)', maxWidth: '65ch' }}>
                     Optional: pick generic programs you plan to use. Nothing is
                     linked to personal accounts or stored externally.
                   </p>
@@ -579,17 +709,9 @@ export function DreamFlowWizard({
                   >
                     <select
                       aria-label="Select reward program"
+                      className="fc-field-input"
                       value={selectedProgramId}
                       onChange={(e) => setSelectedProgramId(e.target.value)}
-                      style={{
-                        minHeight: 44,
-                        padding: '8px 10px',
-                        borderRadius: 10,
-                        border: '1.5px solid var(--line)',
-                        background: 'var(--bg)',
-                        color: 'var(--ink)',
-                        font: 'inherit',
-                      }}
                     >
                       {filteredPrograms.map((p) => (
                         <option key={p.programId} value={p.programId}>
@@ -599,18 +721,11 @@ export function DreamFlowWizard({
                     </select>
                     <input
                       type="text"
+                      className="fc-field-input"
+                      aria-label="Reward amount or credit"
                       placeholder="Amount / credit (e.g. 60,000 pts)"
                       value={rewardAmountLabel}
                       onChange={(e) => setRewardAmountLabel(e.target.value)}
-                      style={{
-                        minHeight: 44,
-                        padding: '8px 10px',
-                        borderRadius: 10,
-                        border: '1.5px solid var(--line)',
-                        background: 'var(--bg)',
-                        color: 'var(--ink)',
-                        font: 'inherit',
-                      }}
                     />
                     <button type="button" onClick={handleAddReward}>
                       Add reward
@@ -645,7 +760,12 @@ export function DreamFlowWizard({
           <div style={{ display: 'grid', gap: 14 }}>
             <div>
               <strong>1. How deep do you like each stop?</strong>
-              <div className="fc-chips" style={{ marginTop: 6 }}>
+              <div
+                className="fc-chips"
+                role="group"
+                aria-label="Stop depth pace"
+                style={{ marginTop: 6 }}
+              >
                 {(
                   [
                     ['fast_highlights', 'See more highlights (2–3n/stop)'],
@@ -667,7 +787,12 @@ export function DreamFlowWizard({
 
             <div>
               <strong>2. Comfort vs. cash savings?</strong>
-              <div className="fc-chips" style={{ marginTop: 6 }}>
+              <div
+                className="fc-chips"
+                role="group"
+                aria-label="Comfort vs cash savings"
+                style={{ marginTop: 6 }}
+              >
                 {(
                   [
                     ['value', 'Stretch dollars'],
@@ -689,7 +814,12 @@ export function DreamFlowWizard({
 
             <div>
               <strong>3. How much inter-city transit feels fine?</strong>
-              <div className="fc-chips" style={{ marginTop: 6 }}>
+              <div
+                className="fc-chips"
+                role="group"
+                aria-label="Inter-city transit tolerance"
+                style={{ marginTop: 6 }}
+              >
                 {(
                   [
                     ['low_friction', 'Minimal hops (direct / short rail)'],
@@ -711,7 +841,12 @@ export function DreamFlowWizard({
 
             <div>
               <strong>4. What makes a destination worth paying 15% more?</strong>
-              <div className="fc-chips" style={{ marginTop: 6 }}>
+              <div
+                className="fc-chips"
+                role="group"
+                aria-label="Experience focus"
+                style={{ marginTop: 6 }}
+              >
                 {(
                   [
                     ['food_culture', 'Food, neighborhoods & museums'],
@@ -733,7 +868,12 @@ export function DreamFlowWizard({
 
             <div>
               <strong>5. How flexible are your dates?</strong>
-              <div className="fc-chips" style={{ marginTop: 6 }}>
+              <div
+                className="fc-chips"
+                role="group"
+                aria-label="Date flexibility"
+                style={{ marginTop: 6 }}
+              >
                 {(
                   [
                     ['fixed', 'Exact dates'],
@@ -755,27 +895,45 @@ export function DreamFlowWizard({
           </div>
 
           {/* Hidden Advanced Mode Drawer (raw lambda / mu / B sliders) */}
-          <div style={{ marginTop: 18, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+          <div
+            style={{
+              marginTop: 18,
+              paddingTop: 12,
+              borderTop: '1px solid var(--line)',
+            }}
+          >
             <button
               type="button"
               aria-expanded={advancedOpen}
               onClick={() => setAdvancedOpen((o) => !o)}
             >
-              Advanced Mode (utility λ / μ / B){' '}
-              {advancedOpen ? '▲' : '▼'}
+              Advanced Mode (utility λ / μ / B) {advancedOpen ? '▲' : '▼'}
             </button>
             {advancedOpen ? (
               <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    minHeight: 44,
+                    cursor: 'pointer',
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={advancedEnabled}
                     onChange={(e) => setAdvancedEnabled(e.target.checked)}
+                    style={{ width: 20, height: 20, accentColor: 'var(--acc)' }}
                   />
-                  <span>Override plain-English mapping with custom λ / μ / B</span>
+                  <span>
+                    Override plain-English mapping with custom λ / μ / B
+                  </span>
                 </label>
                 <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-                  <span>Quality scale λ = {lambdaVal} ($/utility unit)</span>
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    Quality scale λ = {lambdaVal} ($/utility unit)
+                  </span>
                   <input
                     type="range"
                     min={40}
@@ -787,7 +945,9 @@ export function DreamFlowWizard({
                   />
                 </label>
                 <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-                  <span>Satiation decay μ = {muVal.toFixed(2)}</span>
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    Satiation decay μ = {muVal.toFixed(2)}
+                  </span>
                   <input
                     type="range"
                     min={0.1}
@@ -799,7 +959,9 @@ export function DreamFlowWizard({
                   />
                 </label>
                 <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-                  <span>Hop friction penalty B = ${bVal}</span>
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    Hop friction penalty B = ${bVal}
+                  </span>
                   <input
                     type="range"
                     min={20}
@@ -825,10 +987,10 @@ export function DreamFlowWizard({
           >
             <button
               type="button"
-              aria-pressed="true"
+              className="fc-btn-primary"
               disabled={loading}
+              aria-busy={loading}
               onClick={() => void runSolve()}
-              style={{ minHeight: 48, padding: '12px 24px', fontSize: 15 }}
             >
               {loading ? 'Solving Pareto frontier...' : 'Build Pareto Frontier'}
             </button>
@@ -847,18 +1009,13 @@ export function DreamFlowWizard({
           >
             <input
               type="text"
+              className="fc-field-input"
               aria-label="Dream Flow Plan Code"
               placeholder="Paste TBP1 Plan Code to reload saved Dream Flow inputs..."
               value={planCodeInput}
               onChange={(e) => setPlanCodeInput(e.target.value)}
               style={{
                 flex: '1 1 220px',
-                minHeight: 44,
-                padding: '8px 12px',
-                borderRadius: 10,
-                border: '1.5px solid var(--line)',
-                background: 'var(--bg)',
-                color: 'var(--ink)',
                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                 fontSize: 13,
               }}
@@ -868,17 +1025,105 @@ export function DreamFlowWizard({
             </button>
           </div>
           {planCodeStatus ? (
-            <p style={{ fontSize: 13, color: 'var(--mut)', marginTop: 6 }}>
+            <p
+              aria-live="polite"
+              style={{ fontSize: 13, color: 'var(--mut)', marginTop: 6 }}
+            >
               {planCodeStatus}
             </p>
           ) : null}
+
+          {/* Actionable Solver Error Alert */}
           {errorMsg ? (
-            <p style={{ color: 'var(--warn)', marginTop: 8 }}>{errorMsg}</p>
+            <div className="fc-alert-error" role="alert">
+              <p className="fc-alert-error-title">
+                <span aria-hidden="true">⚠ </span>Could not complete optimization
+              </p>
+              <p className="fc-alert-error-body">{errorMsg}</p>
+              <div className="fc-alert-actions">
+                <button
+                  type="button"
+                  className="fc-btn-primary"
+                  onClick={() => void runSolve()}
+                >
+                  Retry solve
+                </button>
+                <button type="button" onClick={handleResetForm}>
+                  Reset form
+                </button>
+              </div>
+            </div>
           ) : null}
         </section>
 
-        {/* Results: Top 5 Date Ranges + Pareto Frontier + Extension Scout */}
-        {result ? (
+        {/* Accessible Loading Skeleton */}
+        {loading ? (
+          <section
+            className="fc-skeleton-wrap"
+            aria-busy="true"
+            aria-label="Loading optimization results"
+          >
+            <div
+              className="fc-skeleton-status"
+              role="status"
+              aria-live="polite"
+            >
+              Building Pareto frontier, sampling weekday date windows, and
+              computing re-optimized marginals...
+            </div>
+            <div className="fc-grid" aria-hidden="true">
+              {[0, 1, 2].map((idx) => (
+                <div className="fc-skeleton-card" key={idx}>
+                  <div className="fc-skeleton-bar" style={{ width: '62%' }} />
+                  <div className="fc-skeleton-bar" style={{ width: '85%' }} />
+                  <div className="fc-skeleton-bar" style={{ width: '48%' }} />
+                  <div className="fc-skeleton-bar" style={{ width: '74%' }} />
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {/* Pre-Solve Blank-Slate Empty State Preview (NO default cities) */}
+        {!loading && !result ? (
+          <section
+            className="fc-empty-state"
+            aria-label="What the optimizer generates"
+          >
+            <h3>Ready when you describe your trip</h3>
+            <p>
+              Enter your blank-slate trip description above and select{' '}
+              <strong>Build Pareto Frontier</strong> to generate three
+              quarantined modeled outputs with explicit give-ups:
+            </p>
+            <div className="fc-preview-grid">
+              <div className="fc-preview-card">
+                <strong>1. Pareto frontier</strong>
+                <span>
+                  Top ranked multi-city itinerary shapes (Classic &amp; Reveal
+                  tags), modeled total estimates, and exact give-ups per choice.
+                </span>
+              </div>
+              <div className="fc-preview-card">
+                <strong>2. Worth deciding</strong>
+                <span>
+                  Re-optimized marginal cost vs. net value tradeoffs so you can
+                  see which decisions actually move the needle.
+                </span>
+              </div>
+              <div className="fc-preview-card">
+                <strong>3. Extension scout</strong>
+                <span>
+                  Nearby &lt;2h flight or ≤3h rail side-trips with explicit
+                  give-ups and strict gap/estimate quarantine labels.
+                </span>
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {/* Results: Top 5 Date Ranges + Worth Deciding + Pareto Frontier + Extension Scout */}
+        {!loading && result ? (
           <div style={{ display: 'grid', gap: 20, marginTop: 20 }}>
             <section className="fc-extrap-banner" role="status">
               <strong>Quarantined Modeled Output:</strong>{' '}
@@ -912,15 +1157,18 @@ export function DreamFlowWizard({
             {/* Worth Deciding */}
             {result.worthDeciding && result.worthDeciding.length > 0 ? (
               <section className="fc-truth-note" aria-label="Worth deciding">
-                <h2 style={{ fontSize: 22, marginBottom: 10 }}>Worth deciding</h2>
+                <h2 style={{ fontSize: 22, marginBottom: 10 }}>
+                  Worth deciding
+                </h2>
                 <div style={{ display: 'grid', gap: 8 }}>
                   {result.worthDeciding.map((wd, idx) => (
                     <div
                       key={`${wd.question}-${idx}`}
                       style={{
-                        padding: 10,
+                        padding: 12,
                         border: '1px solid var(--line)',
                         borderRadius: 12,
+                        fontVariantNumeric: 'tabular-nums',
                       }}
                     >
                       <strong>{wd.question}</strong> · Marginal cost{' '}
@@ -928,7 +1176,7 @@ export function DreamFlowWizard({
                       {formatUsd(wd.marginalCostUsd)} · Net value{' '}
                       {wd.marginalValueUsd >= 0 ? '+' : ''}
                       {formatUsd(wd.marginalValueUsd)}
-                      <div style={{ fontSize: 13, color: 'var(--mut)' }}>
+                      <div style={{ fontSize: 13, color: 'var(--mut)', marginTop: 2 }}>
                         Give-up: {wd.giveUp}
                       </div>
                     </div>
@@ -993,11 +1241,18 @@ export function DreamFlowWizard({
                       padding: 12,
                       border: '1px solid var(--line)',
                       borderRadius: 12,
+                      fontVariantNumeric: 'tabular-nums',
                     }}
                   >
                     <strong>{ext.city}</strong> · {ext.transitLabel}{' '}
                     <span className="fc-badge gap">{ext.truthLabel}</span>
-                    <div style={{ fontSize: 13, color: 'var(--mut)', marginTop: 4 }}>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        color: 'var(--mut)',
+                        marginTop: 4,
+                      }}
+                    >
                       <strong>Give-up:</strong> {ext.giveUp} ·{' '}
                       {ext.modeledMarginalUsd !== null
                         ? `Modeled marginal: +${formatUsd(ext.modeledMarginalUsd)} (excluded from verified totals)`

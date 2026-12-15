@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DestinationGridCard, NightsOption } from '../types.js';
 import { formatUsd } from '../exporters/csv-export.js';
 
@@ -66,6 +66,34 @@ export function DestinationsGridView({
     null
   );
 
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const sheetTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const sheetCloseRef = useRef<HTMLButtonElement | null>(null);
+
+  const closeSheet = useCallback((): void => {
+    setActiveCity(null);
+    const trigger = sheetTriggerRef.current;
+    if (trigger && trigger.isConnected) {
+      requestAnimationFrame(() => trigger.focus());
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!activeCity) return;
+    sheetCloseRef.current?.focus();
+
+    function handleKeyDown(e: KeyboardEvent): void {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSheet();
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activeCity, closeSheet]);
+
   const totalAligned = useMemo(
     () => destinations.filter((d) => d.alignedHeadlineUsd !== null).length,
     [destinations]
@@ -94,9 +122,16 @@ export function DestinationsGridView({
     ? computeDisplayedDestinationTotal(activeCity, nights)
     : null;
 
+  function handleResetFilters(): void {
+    setQuery('');
+    setRegion('ALL');
+    setAlignedOnly(false);
+    searchInputRef.current?.focus();
+  }
+
   return (
     <div className="fc-shell">
-      <main className="fc-wrap">
+      <main id="main-content" tabIndex={-1} className="fc-wrap">
         <header className="fc-hero">
           <div className="fc-kicker">Summer 2027 · Truth-Labeled Grid</div>
           <h1>{title}</h1>
@@ -110,15 +145,17 @@ export function DestinationsGridView({
         </header>
 
         <section className="fc-truth-note" aria-label="Truth discipline">
-          <strong>Truth discipline:</strong> Sampled across 6 summer 2027 dates
-          (Jun 1 – Aug 10, 2027). Unaligned or partial destinations are excluded
-          from headline totals and display an explicit named gap. Indicative
-          observations only; fares move and checkout is not verified.
+          <strong className="fc-warn-lead">Truth discipline:</strong> Sampled
+          across 6 summer 2027 dates (Jun 1 – Aug 10, 2027). Unaligned or
+          partial destinations are excluded from headline totals and display an
+          explicit named gap. Indicative observations only; fares move and
+          checkout is not verified.
         </section>
 
         <section className="fc-controls" aria-label="Filters and stay length">
           <div className="fc-search-row">
             <input
+              ref={searchInputRef}
               type="search"
               className="fc-search"
               placeholder="Search city, country, or region..."
@@ -170,7 +207,11 @@ export function DestinationsGridView({
                 </button>
               ))}
             </div>
-            <div className="fc-meta-count">
+            <div
+              className="fc-meta-count"
+              aria-live="polite"
+              aria-atomic="true"
+            >
               {filtered.length} shown · {visibleAligned} aligned
             </div>
           </div>
@@ -188,7 +229,9 @@ export function DestinationsGridView({
             <div className="fc-extrap-banner" role="status">
               <strong>Hotel-nightly extrapolation ({nights} nights):</strong>{' '}
               Computed via exact formula{' '}
-              <code>2 * sampled_flight_pp + {nights} * cached_hotel_nightly</code>{' '}
+              <code>
+                2 * sampled_flight_pp + {nights} * cached_hotel_nightly
+              </code>{' '}
               from the 5-night sampled baseline. Labeled as hotel-nightly
               extrapolation — never presented as a direct {nights}-night live
               quote.
@@ -196,63 +239,87 @@ export function DestinationsGridView({
           ) : null}
         </section>
 
-        <section className="fc-grid" aria-label="Destinations">
-          {filtered.map((card) => {
-            const displayUsd = computeDisplayedDestinationTotal(card, nights);
-            return (
-              <button
-                key={card.id}
-                type="button"
-                className="fc-card"
-                onClick={() => setActiveCity(card)}
-              >
-                <div className="fc-card-top">
-                  <div className="fc-card-title">
-                    <div className="fc-city-name">{card.city}</div>
-                    <div className="fc-city-sub">
-                      {card.country} · {card.region}
+        {filtered.length === 0 ? (
+          <section className="fc-empty-state" role="status" aria-live="polite">
+            <h3>No destinations match these filters</h3>
+            <p>
+              {query.trim()
+                ? `No cities matched "${query.trim()}"`
+                : 'No cities matched'}
+              {region !== 'ALL' ? ` in ${region}` : ''}
+              {alignedOnly ? ' with same-date aligned totals' : ''}. Clear or
+              reset filters to browse all {destinations.length} destinations.
+            </p>
+            <button
+              type="button"
+              className="fc-btn-primary"
+              onClick={handleResetFilters}
+            >
+              Reset all filters
+            </button>
+          </section>
+        ) : (
+          <section className="fc-grid" aria-label="Destinations">
+            {filtered.map((card) => {
+              const displayUsd = computeDisplayedDestinationTotal(card, nights);
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  className="fc-card"
+                  onClick={(e) => {
+                    sheetTriggerRef.current = e.currentTarget;
+                    setActiveCity(card);
+                  }}
+                >
+                  <div className="fc-card-top">
+                    <div className="fc-card-title">
+                      <div className="fc-city-name">{card.city}</div>
+                      <div className="fc-city-sub">
+                        {card.country} · {card.region}
+                      </div>
+                    </div>
+                    <div className="fc-price-col">
+                      {displayUsd !== null ? (
+                        <>
+                          <div className="fc-price-big">
+                            {formatUsd(displayUsd)}
+                          </div>
+                          <div className="fc-price-sub">
+                            {card.alignedDate}
+                            {nights > 5 ? ' · extrap.' : ' · 5n'}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="fc-price-gap">Named gap</div>
+                          <div className="fc-price-sub">
+                            {card.gapCode ?? 'DATE_MISMATCH'}
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
-                  <div className="fc-price-col">
+                  <p className="fc-sensory">{card.sensoryLine}</p>
+                  <div className="fc-badges">
                     {displayUsd !== null ? (
-                      <>
-                        <div className="fc-price-big">
-                          {formatUsd(displayUsd)}
-                        </div>
-                        <div className="fc-price-sub">
-                          {card.alignedDate}
-                          {nights > 5 ? ' · extrap.' : ' · 5n'}
-                        </div>
-                      </>
+                      <span className="fc-badge aligned">
+                        {nights === 5
+                          ? `Aligned · ${card.truthLabel}`
+                          : `Hotel-nightly extrapolation (${nights}n)`}
+                      </span>
                     ) : (
-                      <>
-                        <div className="fc-price-gap">Named gap</div>
-                        <div className="fc-price-sub">
-                          {card.gapCode ?? 'DATE_MISMATCH'}
-                        </div>
-                      </>
+                      <span className="fc-badge gap">
+                        Excluded · {card.gapCode ?? 'GAP'}
+                      </span>
                     )}
+                    <span className="fc-badge">{card.bestSeason}</span>
                   </div>
-                </div>
-                <p className="fc-sensory">{card.sensoryLine}</p>
-                <div className="fc-badges">
-                  {displayUsd !== null ? (
-                    <span className="fc-badge aligned">
-                      {nights === 5
-                        ? `Aligned · ${card.truthLabel}`
-                        : `Hotel-nightly extrapolation (${nights}n)`}
-                    </span>
-                  ) : (
-                    <span className="fc-badge gap">
-                      Excluded · {card.gapCode ?? 'GAP'}
-                    </span>
-                  )}
-                  <span className="fc-badge">{card.bestSeason}</span>
-                </div>
-              </button>
-            );
-          })}
-        </section>
+                </button>
+              );
+            })}
+          </section>
+        )}
       </main>
 
       {/* City Detail Sheet */}
@@ -260,7 +327,7 @@ export function DestinationsGridView({
         <div
           className="fc-sheet-backdrop"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveCity(null);
+            if (e.target === e.currentTarget) closeSheet();
           }}
         >
           <div
@@ -269,14 +336,17 @@ export function DestinationsGridView({
             aria-modal="true"
             aria-labelledby="fc-sheet-heading"
           >
-            <button
-              type="button"
-              className="fc-sheet-close"
-              onClick={() => setActiveCity(null)}
-              aria-label="Close city detail"
-            >
-              Close
-            </button>
+            <div className="fc-sheet-bar">
+              <button
+                ref={sheetCloseRef}
+                type="button"
+                className="fc-sheet-close"
+                onClick={closeSheet}
+                aria-label="Close city detail"
+              >
+                Close
+              </button>
+            </div>
             <div className="fc-sheet-head">
               <div className="fc-kicker">
                 {activeCity.region} · {activeCity.country}
@@ -366,7 +436,7 @@ export function DestinationsGridView({
 
       <aside className="fc-sticky" aria-label="Grid truth summary">
         <div className="fc-sticky-inner">
-          <span>
+          <span aria-live="polite" aria-atomic="true">
             {visibleAligned}/{filtered.length} shown have same-date aligned
             headline totals · {filtered.length - visibleAligned} named gaps
             excluded
