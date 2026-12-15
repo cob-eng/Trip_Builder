@@ -14,7 +14,7 @@ Portable Phase-1 rebuild of the joint trip optimizer: pure TypeScript DAG DP sol
 | `apps/web` | Next.js App Router frontend (`/`, `/trips/[id]`, `/explore`, gated `/dev/verify`) and API routes (`/api/solve`, `/api/destinations`, `/api/snapshots`, `/api/refresh/status`). |
 | `scripts/verify` | Zero-dep Python 3.12 parity & invariant verification harness (`run_all.py` — 8 gates). |
 | `scripts/build_static_demos.py` | Generates standalone offline HTML demos in `dist/robbie-demo.html` and `dist/destinations-110-demo.html`. |
-| `docs/` | Token-economy control docs: `INVARIANTS.md`, `STATE.md`, `DECISIONS.md` (incl. Phase 2 `ADR-006` for `TRAVEL_AGENT.md`), `FIXTURE_MANIFEST.json`, `VERCEL_DEPLOY.md`. |
+| `docs/` | Token-economy control docs: `INVARIANTS.md`, `STATE.md`, `DECISIONS.md` (incl. Phase 2 `ADR-006` for `TRAVEL_AGENT.md`), `FIXTURE_MANIFEST.json`, `VERCEL_DEPLOY.md`, `FREE_API_MATRIX.md`. |
 
 ## Quick Verification (Runs Now with Python 3.12)
 

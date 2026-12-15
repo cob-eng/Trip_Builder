@@ -129,3 +129,26 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
   - Independent `ux-accessibility-checker`: **PASS** (`0 CRITICAL`; all 4 minor warnings fixed in follow-up pass before tagging).
   - Live `browser` verification (`http://127.0.0.1:3000`, `1280x800` desktop & `390x844` mobile, `0` console errors): `/` blank slate + inline validation + 4 distinct `Classic` & `Reveal` Pareto itineraries (`Lisbon+Madrid+Athens`, `Porto+Lisbon+Athens`, `Lisbon+Athens` Reveal, `Lisbon+Athens+Santorini`); `/trips/demo` live recalc `$2,342 -> $3,772 -> $3,936` + `"no Edit credit"` + named gaps + `390px` zero overflow; `/explore` `17/110` aligned + empty-filter reset + City Detail `Escape` close + `390px` zero overflow. Host-verified mobile screenshot inspected cleanly (`final_step_20.png`).
   - `python scripts/build_static_demos.py` -> `0`; `npm.cmd run build:vercel` -> `0` (6/6 workspaces, Next.js 9/9 routes in `3.0s`); `npm.cmd run typecheck` -> `0`; `npm.cmd run test` -> **48/48 PASS**; `python scripts/verify/run_all.py` -> **8/8 PASS**.
+
+---
+
+## [2026-12-15 16:53:30 EST] Free Travel API Matrix, Adapters & Governor Milestone — `known-good-2026-12-15-free-apis`
+
+- **Rollback Tags:** `known-good-2026-12-15-ux` (`4dd9b7b`) and `known-good-2026-12-15` (`bbecc0e`).
+- **Exhaustive 11-Category Matrix & Signup Checklist:** `src/docs/FREE_API_MATRIX.md` (verified 2026 free tiers, keys, commercial/display/storage rights, rate limits, bookability, and exact Jacob signup checklist). Key legal/sunset traps documented:
+  - **Closed/Sunset:** Amadeus Self-Service (sunset Jul 17, 2026), Kiwi Tequila (closed May 2024), Rome2rio (closed/Omio B2B), Eventbrite global search (deprecated).
+  - **No Free Public API (honest gaps, zero scraping):** Car rentals (CarTrawler/DiscoverCars/Booking Demand B2B only), RetailMeNot, CashbackMonitor, Slickdeals.
+  - **License/Storage Traps Enforced in Code:** Open-Meteo free tier is **non-commercial only** (commercial mode defaults to US Gov public-domain NASA POWER); Unsplash requires **hotlink `photo.urls` + UTM attribution** (no local mirror); Wikimedia Commons allows local caching with CC0/CC-BY/PD attribution (`neverUseAsBookingUrl: true`); Travelpayouts Data API v3 is strictly `cached` / `indicative_lead` (never `live_bookable`); Xotelo rejected (unofficial TripAdvisor scraper); Foursquare ID-only caching caveat documented.
+- **Implemented Behind `@tripbuilder/workers` Travel-Agent Interface:**
+  - **Zero-key open adapters:** `fx-frankfurter.ts` (MIT/ECB), `weather-climate.ts` (NASA POWER commercial-safe + gated Open-Meteo), `photos-wikimedia.ts` (CC0/CC-BY/PD strict filter + underscored non-photo/AI rejection), `places-wikivoyage-osm.ts` (Wikivoyage `identity_only` zero prices + Nominatim geocoder with serialized `>=1100ms` limiter), `rail-amtrak-mobility.ts` (Amtrak GTFS/Mobility + non-SLA DB `transport.rest` schedules, zero fabricated fares).
+  - **Key-gated fail-closed adapters (`portal_gated` when env var unset — zero faked access):** `flights-travelpayouts.ts` (`TRAVELPAYOUTS_API_TOKEN`), `events-ticketmaster.ts` (`TICKETMASTER_API_KEY`, serialized `>=200ms` limiter), `photos-unsplash.ts` (`UNSPLASH_ACCESS_KEY`, `hotlinkOnly: true`).
+  - **Shared HTTP safety (`http-safety.ts`):** `assertSafeHttpsBaseUrl` (HTTPS + host allowlist preventing SSRF/credential leak), `withDefaultTimeout` (`15s` `AbortSignal.timeout`), promise-queue `SerialRateLimiter`.
+  - **6-Tool Read-Only `TravelDataGovernor` (`travel-governor.ts`):** `searchCached`, `refresh` (`REFUSED` on `REFRESH_PAUSED | budget | 429`), `getRows`, `forumCandidates` (zero prices), `photoCandidates` (strict license + Unsplash UTM/hotlink check), `status`; normalized `providerKey` cooldown tracking + empty-row negative caching.
+  - Updated names-only `src/.env.example` (`21` keys, `0` credentials).
+- **Tiny 4-Call Live Read-Only Smoke Test (`node src/scripts/smoke_free_apis.mjs`, 4/4 `200 ok`, zero keys/scraping):**
+  - `frankfurter`: `200 ok` (`125ms`) · MIT/ECB `2026-12-15` · `USD->EUR 0.93171, GBP 0.7797, JPY 162.04`
+  - `nasa_power`: `200 ok` (`426ms`) · US Gov PD · Lisbon `38.72,-9.14` · Jan `18.07/4.71°C`, Jul `32.37/15.03°C`, Ann `1.48 mm/d`
+  - `wikimedia_commons`: `200 ok` (`476ms`) · `CC BY-SA 3.0` · 3 qualified real photos (`File:20101024 Acropolis panoramic view...`, artist `Ggia`, `localCacheAllowed: true`, `neverUseAsBookingUrl: true`)
+  - `wikivoyage`: `200 ok` (`162ms`) · `CC BY-SA 4.0` · 3 `identity_only` (`Lisbon`, `Greater Lisbon`, `Lisbon/Belém`), `priceCents: null`
+- **Independent Audit (`code-reviewer` + `security-auditor`, `flash`, verifier != builder):** Caught and fixed 1 CRITICAL (cooldown provider-key normalization), 1 HIGH (SSRF `baseUrl` host allowlist), 4 WARNING (empty-row negative cache, Ticketmaster `endDateTime` cache key, underscored Wikimedia filename regex, stale-cache preservation on pause/cooldown), 4 MEDIUM (15s timeout, serialized rate limiters, HTTPS `thumbUrl`, governor Unsplash UTM check) + 5 new regression tests.
+- **Full Verification Gates (`EXIT=0`):** `.env.example` `21` keys clean · `build:vercel` **6/6** (Next.js 9/9 routes in `2.1s`) · `typecheck` **0 errors** · `npm run test` **66/66 PASS** (`solver` 25, `truth` 10, `ui` 6, `workers` 25) · `scripts/verify/run_all.py` **8/8 PASS** · secret scan **163 files, 0 hits**.
