@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "projectRoot": "C:/Users/isaac/TripBuilderPort",
+  "note": "Read-only fixture & baseline manifest. Pass only needed fixture paths to specialists; never inject CONTEXT.md wholesale.",
+  "controlDocs": {
+    "projectInstructions": "GEMINI.md",
+    "invariants": "src/docs/INVARIANTS.md",
+    "state": "src/docs/STATE.md",
+    "decisions": "src/docs/DECISIONS.md",
+    "archiveContext": "CONTEXT.md",
+    "phase2TravelAgentSpec": {
+      "path": "TRAVEL_AGENT.md",
+      "bytes": 22133,
+      "status": "present_phase2_design_only",
+      "phase": 2,
+      "note": "Design specification only until Phase 1 Node/Postgres + bookability gates pass; does NOT authorize live extraction/refresh."
+    }
+  },
+  "dataFixtures": [
+    {
+      "id": "china-rankings",
+      "path": "bundle/data/china-rankings.csv",
+      "purpose": "Exact utility parity benchmark (Ranks 1-5 under lambda=66, normalized_exp)",
+      "verifier": "src/scripts/verify/verify_utility_parity.py"
+    },
+    {
+      "id": "utility-tuning",
+      "path": "bundle/data/utility-tuning.csv",
+      "purpose": "172-pool SMM calibration benchmark (target avg stops ~3.69, avg anchor nights ~4.13)",
+      "verifier": "src/scripts/verify/verify_utility_parity.py"
+    },
+    {
+      "id": "europe-matrix",
+      "path": "bundle/data/europe-matrix.csv",
+      "purpose": "66 Europe anchor-pair matrix stats & delta cost parity",
+      "verifier": "src/scripts/verify/verify_europe_matrix.py"
+    },
+    {
+      "id": "expert-corpus",
+      "path": "bundle/data/expert-corpus.csv",
+      "purpose": "244 published routes / 205 families stratification (guidebook vs operator pace)",
+      "verifier": "src/scripts/verify/verify_expert_corpus.py"
+    },
+    {
+      "id": "utility-v2",
+      "path": "bundle/data/utility-v2.csv",
+      "purpose": "V1 vs V2 lambda/pace comparison baseline",
+      "verifier": "src/scripts/verify/verify_utility_parity.py"
+    },
+    {
+      "id": "china-date-grid",
+      "path": "bundle/data/CHINA_DATE_GRID.csv",
+      "purpose": "China Mar-Jun 2027 modeled date-grid baseline (quarantined model)",
+      "verifier": "src/scripts/verify/verify_utility_parity.py"
+    }
+  ],
+  "uiBaselines": [
+    {
+      "id": "robbie-single-trip",
+      "path": "static-examples/robbie-honeymoon-trip.html",
+      "spec": "bundle/docs/UI_TEMPLATE_ROBBIE.md",
+      "purpose": "Canonical single-trip 9-section template & CSS tokens (design baseline only; never hardcode personal/trip data)"
+    },
+    {
+      "id": "five-cities-grid",
+      "path": "static-examples/five-cities-summer-2027.html",
+      "spec": "bundle/docs/UI_TEMPLATE_FIVE_CITIES.md",
+      "purpose": "Canonical grid/city template & teal hairline tokens"
+    },
+    {
+      "id": "china-report",
+      "path": "static-examples/china-trip-report.html",
+      "spec": "bundle/docs/CHINA_UTILITY.md",
+      "purpose": "Multi-shape plan switcher & YouTube-only social-feel baseline"
+    },
+    {
+      "id": "china-excursions",
+      "path": "static-examples/china-excursions-getyourguide.html",
+      "spec": "bundle/docs/UI_TEMPLATE_ROBBIE.md",
+      "purpose": "16:10 excursion anchor basket & exact listing URL baseline"
+    }
+  ]
+}

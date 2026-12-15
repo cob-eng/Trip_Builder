@@ -1,0 +1,38 @@
+# Isolated project-local dev toolchains (portable Node, Python venv, Postgres binaries & pgdata)
+.dev/
+
+# Environment files & secrets (keep *.env.example tracked)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+*credentials*.json
+
+# Databases, dumps & local binaries/archives
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.pgdump
+*.bak
+*.exe
+*.dll
+*.msi
+*.zip
+*.tar.gz
+
+# Node / Next.js / TypeScript build outputs (keeps src/dist/*.html offline demos tracked)
+node_modules/
+.next/
+src/packages/*/dist/
+*.tsbuildinfo
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/

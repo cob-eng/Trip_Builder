@@ -1,0 +1,27 @@
+{
+  "name": "@tripbuilder/workers",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cache-first, rate-limit-resilient extraction workers and read-only provider adapters for TripBuilderPort.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/__tests__/workers.test.js"
+  },
+  "dependencies": {
+    "@tripbuilder/db": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}

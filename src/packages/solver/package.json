@@ -1,0 +1,23 @@
+{
+  "name": "@tripbuilder/solver",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure TypeScript multi-city trip optimizer: tuned utility v2, two-level quality z-scores, corridor prefiltering, exact time-expanded DAG DP, re-optimized marginals, payment routing, and booking DAG guardrails.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/__tests__/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

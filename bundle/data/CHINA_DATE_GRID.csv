@@ -1,0 +1,65 @@
+departure,return_21n,scenario,utility_value,longhaul_cash_pp_mid,positioning,domestic_hops_mid,hotels_twin,ground_food_excursions,visa_2pax,allin_cash_route_mid,allin_award_route_cash_mid,united_miles_2pax,aa_miles_2pax,award_fees_2pax,award_label,truth
+2027-03-15,2027-04-05,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,5185,1200,330,625,2269,1859,280,7763,5531,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-03-15,2027-04-05,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,5182,1200,330,559,2114,1783,280,7466,5234,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-03-15,2027-04-05,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,5115,1200,330,574,2100,1861,280,7545,5313,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-03-15,2027-04-05,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4459,1200,330,1100,2214,1954,280,8278,6046,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-03-22,2027-04-12,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,5225,1200,330,625,2306,1859,280,7800,5568,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-03-22,2027-04-12,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,5222,1200,330,559,2148,1783,280,7500,5268,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-03-22,2027-04-12,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,5155,1200,330,574,2134,1861,280,7579,5347,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-03-22,2027-04-12,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4499,1200,330,1100,2251,1954,280,8315,6083,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-03-29,2027-04-19,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,5185,1200,330,625,2406,1859,280,7900,5668,99000,75000,168,KNOWN Dec13,modeled mid; ranges in report
+2027-03-29,2027-04-19,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,5182,1200,330,559,2241,1783,280,7593,5361,99000,75000,168,KNOWN Dec13,modeled mid; ranges in report
+2027-03-29,2027-04-19,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,5115,1200,330,574,2226,1861,280,7671,5439,99000,75000,168,KNOWN Dec13,modeled mid; ranges in report
+2027-03-29,2027-04-19,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4459,1200,330,1100,2347,1954,280,8411,6179,99000,75000,168,KNOWN Dec13,modeled mid; ranges in report
+2027-03-31,2027-04-21,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,5185,1200,330,625,2480,1859,280,7974,5742,99000,75000,168,KNOWN Dec13,modeled mid; ranges in report
+2027-03-31,2027-04-21,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,5182,1200,330,559,2310,1783,280,7662,5430,99000,75000,168,KNOWN Dec13,modeled mid; ranges in report
+2027-03-31,2027-04-21,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,5115,1200,330,574,2295,1861,280,7740,5508,99000,75000,168,KNOWN Dec13,modeled mid; ranges in report
+2027-03-31,2027-04-21,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4459,1200,330,1100,2420,1954,280,8484,6252,99000,75000,168,KNOWN Dec13,modeled mid; ranges in report
+2027-04-05,2027-04-26,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,5295,1200,330,625,2480,1859,280,7974,5742,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-05,2027-04-26,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,5292,1200,330,559,2310,1783,280,7662,5430,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-05,2027-04-26,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,5225,1200,330,574,2295,1861,280,7740,5508,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-05,2027-04-26,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4569,1200,330,1100,2420,1954,280,8484,6252,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-07,2027-04-28,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,5307,1225,330,625,2480,1859,280,8024,5742,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-07,2027-04-28,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,5304,1225,330,559,2310,1783,280,7712,5430,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-07,2027-04-28,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,5237,1225,330,574,2295,1861,280,7790,5508,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-07,2027-04-28,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4581,1225,330,1100,2420,1954,280,8534,6252,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-12,2027-05-03,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,5285,1250,330,625,2480,1859,280,8074,5742,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-12,2027-05-03,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,5282,1250,330,559,2310,1783,280,7762,5430,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-12,2027-05-03,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,5215,1250,330,574,2295,1861,280,7840,5508,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-12,2027-05-03,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4559,1250,330,1100,2420,1954,280,8584,6252,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-19,2027-05-10,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,4685,1350,330,625,2980,1859,280,8774,6242,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-19,2027-05-10,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,4682,1350,330,559,2810,1783,280,8462,5930,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-19,2027-05-10,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,4615,1350,330,574,2795,1861,280,8540,6008,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-19,2027-05-10,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,3959,1350,330,1100,2920,1954,280,9284,6752,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-26,2027-05-17,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,4835,1350,330,625,2930,1859,280,8724,6192,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-26,2027-05-17,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,4832,1350,330,559,2756,1783,280,8408,5876,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-26,2027-05-17,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,4765,1350,330,574,2741,1861,280,8486,5954,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-04-26,2027-05-17,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4109,1350,330,1100,2868,1954,280,9232,6700,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-03,2027-05-24,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,4985,1300,330,625,2862,1859,280,8556,6124,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-03,2027-05-24,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,4982,1300,330,559,2686,1783,280,8238,5806,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-03,2027-05-24,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,4915,1300,330,574,2671,1861,280,8316,5884,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-03,2027-05-24,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4259,1300,330,1100,2800,1954,280,9064,6632,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-10,2027-05-31,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,5055,1300,330,625,2562,1859,280,8256,5824,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-10,2027-05-31,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,5052,1300,330,559,2386,1783,280,7938,5506,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-10,2027-05-31,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,4985,1300,330,574,2371,1861,280,8016,5584,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-10,2027-05-31,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4329,1300,330,1100,2500,1954,280,8764,6332,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-17,2027-06-07,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,4995,1300,330,625,2562,1859,280,8256,5824,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-17,2027-06-07,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,4992,1300,330,559,2386,1783,280,7938,5506,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-17,2027-06-07,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,4925,1300,330,574,2371,1861,280,8016,5584,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-17,2027-06-07,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4269,1300,330,1100,2500,1954,280,8764,6332,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-24,2027-06-14,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,4945,1450,330,625,2530,1859,280,8524,5792,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-24,2027-06-14,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,4942,1450,330,559,2356,1783,280,8208,5476,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-24,2027-06-14,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,4875,1450,330,574,2341,1861,280,8286,5554,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-24,2027-06-14,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4219,1450,330,1100,2468,1954,280,9032,6300,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-31,2027-06-21,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,4845,1650,330,625,2406,1859,280,8800,5668,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-31,2027-06-21,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,4842,1650,330,559,2241,1783,280,8493,5361,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-31,2027-06-21,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,4775,1650,330,574,2226,1861,280,8571,5439,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-05-31,2027-06-21,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4119,1650,330,1100,2347,1954,280,9311,6179,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-06-07,2027-06-28,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,4792,1650,330,625,2339,1859,280,8733,5601,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-06-07,2027-06-28,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,4789,1650,330,559,2178,1783,280,8430,5298,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-06-07,2027-06-28,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,4722,1650,330,574,2164,1861,280,8509,5377,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-06-07,2027-06-28,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4066,1650,330,1100,2282,1954,280,9246,6114,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-06-10,2027-07-01,Priors winner BJ5 CD5 CQ4 ZJJ3 HK4,4785,1750,330,625,2339,1859,280,8933,5601,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-06-10,2027-07-01,Balanced BJ4 XA3 CD4 CQ4 ZJJ3 HK3,4782,1750,330,559,2178,1783,280,8630,5298,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-06-10,2027-07-01,Guilin BJ4 CD4 CQ4 ZJJ3 GL3 HK3,4715,1750,330,574,2164,1861,280,8709,5377,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report
+2027-06-10,2027-07-01,Current BJ3 XA2 CD2 CQ2 CS2 ZJJ4 SH2 HK4,4059,1750,330,1100,2282,1954,280,9446,6114,99000,75000,168,MODELED floor conditional saver space; availability GAP,modeled mid; ranges in report

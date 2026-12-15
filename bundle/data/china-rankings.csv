@@ -1,0 +1,27 @@
+Tier,Rank,Itinerary (nights),Value $,Modeled cost $,Door hrs,Utils,Stops
+Priors (tuned λ66),1,Beijing 5 -> Chengdu 5 -> Chongqing 4 -> Zhangjiajie 3 -> Hong Kong 4,5185,3092,18.4,149.5,5
+Priors (tuned λ66),2,Beijing 4 -> Xi'an 3 -> Chengdu 4 -> Chongqing 4 -> Zhangjiajie 3 -> Hong Kong 3,5182,3045,20.4,153.4,6
+Priors (tuned λ66),3,Beijing 4 -> Chengdu 4 -> Chongqing 4 -> Zhangjiajie 3 -> Guilin/Yangshuo 3 -> Hong Kong 3,5115,3012,25.2,154.4,6
+Priors (tuned λ66),4,Beijing 5 -> Luoyang 2 -> Chengdu 4 -> Chongqing 4 -> Zhangjiajie 3 -> Hong Kong 3,5107,3070,20.4,152.7,6
+Priors (tuned λ66),5,Beijing 4 -> Xi'an 3 -> Chengdu 4 -> Chongqing 3 -> Zhangjiajie 3 -> Guangzhou 2 -> Hong Kong 2,5104,3026,22.5,156.7,7
+Guilin required (tuned λ66),1,Beijing 4 -> Chengdu 4 -> Chongqing 4 -> Zhangjiajie 3 -> Guilin/Yangshuo 3 -> Hong Kong 3,5115,3012,25.2,154.4,6
+Guilin required (tuned λ66),2,Beijing 5 -> Xi'an 3 -> Chongqing 4 -> Zhangjiajie 3 -> Guilin/Yangshuo 3 -> Hong Kong 3,5049,3077,22.5,153.0,6
+Guilin required (tuned λ66),3,Beijing 4 -> Xi'an 3 -> Chengdu 3 -> Chongqing 3 -> Zhangjiajie 3 -> Guilin/Yangshuo 3 -> Hong Kong 2,5030,3020,27.2,157.9,7
+Guilin required (tuned λ66),4,Beijing 5 -> Chongqing 4 -> Zhangjiajie 4 -> Guilin/Yangshuo 4 -> Hong Kong 4,5022,3060,20.4,147.6,5
+Guilin required (tuned λ66),5,Beijing 4 -> Luoyang 2 -> Chengdu 4 -> Chongqing 3 -> Zhangjiajie 3 -> Guilin/Yangshuo 3 -> Hong Kong 2,4972,2995,27.3,156.7,7
+(a) No must-hits only,1,Beijing 5 -> Chengdu 4 -> Chongqing 4 -> Guilin/Yangshuo 4 -> Hong Kong 4,5359,3099,14.4,150.2,5
+(a) No must-hits only,2,Beijing 4 -> Xi'an 3 -> Chengdu 4 -> Chongqing 4 -> Guilin/Yangshuo 3 -> Hong Kong 3,5343,3057,16.4,154.0,6
+(a) No must-hits only,3,Beijing 4 -> Xi'an 3 -> Chengdu 4 -> Chongqing 4 -> Guangzhou 3 -> Hong Kong 3,5253,3082,16.6,153.1,6
+(a) No must-hits only,4,Beijing 5 -> Xi'an 3 -> Chengdu 5 -> Chongqing 4 -> Hong Kong 4,5252,3134,14.4,149.1,5
+(a) No must-hits only,5,Beijing 5 -> Xi'an 4 -> Chongqing 4 -> Guilin/Yangshuo 4 -> Hong Kong 4,5249,3114,11.7,147.4,5
+(b) No must-hits + no floors/anchor-depth (min 1n),1,Beijing 4 -> Xi'an 3 -> Chengdu 4 -> Chongqing 4 -> Guilin/Yangshuo 3 -> Hong Kong 3,5300,3057,16.4,153.3,6
+(b) No must-hits + no floors/anchor-depth (min 1n),2,Beijing 5 -> Chengdu 5 -> Chongqing 4 -> Guilin/Yangshuo 4 -> Hong Kong 3,5254,2989,14.4,146.9,5
+(b) No must-hits + no floors/anchor-depth (min 1n),3,Beijing 4 -> Luoyang 3 -> Chengdu 4 -> Chongqing 4 -> Guilin/Yangshuo 3 -> Hong Kong 3,5214,3017,16.5,151.5,6
+(b) No must-hits + no floors/anchor-depth (min 1n),4,Beijing 4 -> Xi'an 3 -> Chengdu 4 -> Chongqing 4 -> Guangzhou 3 -> Hong Kong 3,5210,3082,16.6,152.4,6
+(b) No must-hits + no floors/anchor-depth (min 1n),5,Beijing 5 -> Xi'an 4 -> Chengdu 5 -> Chongqing 4 -> Hong Kong 3,5141,3024,14.4,145.8,5
+"(c) Flat A/tau all cities (A=8.5, tau=3.8)",1,Beijing 3 -> Luoyang 4 -> Chongqing 4 -> Changsha 4 -> Zhangjiajie 4 -> Hong Kong 2,4767,2784,17.0,141.4,6
+"(c) Flat A/tau all cities (A=8.5, tau=3.8)",2,Beijing 3 -> Luoyang 4 -> Chengdu 4 -> Chongqing 4 -> Changsha 4 -> Hong Kong 2,4744,2816,16.8,141.4,6
+"(c) Flat A/tau all cities (A=8.5, tau=3.8)",3,Beijing 3 -> Luoyang 4 -> Xi'an 4 -> Chongqing 4 -> Changsha 4 -> Hong Kong 2,4743,2802,17.2,141.4,6
+"(c) Flat A/tau all cities (A=8.5, tau=3.8)",4,Beijing 4 -> Luoyang 4 -> Chengdu 4 -> Chongqing 4 -> Guilin/Yangshuo 3 -> Hong Kong 2,4718,2892,16.5,142.1,6
+"(c) Flat A/tau all cities (A=8.5, tau=3.8)",5,Beijing 4 -> Luoyang 4 -> Xi'an 4 -> Chongqing 4 -> Guilin/Yangshuo 3 -> Hong Kong 2,4718,2879,16.9,142.1,6
+Priors (tuned λ66),—,CURRENT: Beijing 3 -> Xi'an 2 -> Chengdu 2 -> Chongqing 2 -> Changsha 2 -> Zhangjiajie 4 -> Shanghai 2 -> Hong Kong 4,4459,3514,25.5,159.5,8

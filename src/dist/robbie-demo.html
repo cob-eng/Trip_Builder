@@ -1,0 +1,1742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Lisbon &amp; Athens — Summer 2027</title>
+<style>
+/* ==========================================================================
+   TripBuilderPort — Robbie Canonical Single-Trip Report Tokens & Layout
+   Light + Dark mode token swap, Cormorant Garamond centered display headers,
+   Public Sans left-aligned dense detail, 390px mobile zero-overflow, >=44px
+   touch targets, 16:10 excursion cards, sticky total bar, and print rules.
+   ========================================================================== */
+
+:root {
+  --bg: #f7f5f0;
+  --card: #ffffff;
+  --ink: #1c2b33;
+  --muted: #5d6f78;
+  --line: #e3ded2;
+  --accent: #c24b78;
+  --accent-soft: #fbeef3;
+  --sea: #14506e;
+  --sea-soft: #e8f1f5;
+  --good: #1e7a4f;
+  --warn: #9a6206;
+  --warn-soft: #fdf3e0;
+  --radius: 18px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10181d;
+    --card: #182329;
+    --ink: #edf2f4;
+    --muted: #a7b6bd;
+    --line: #2a3941;
+    --accent: #f08bb0;
+    --accent-soft: #33202a;
+    --sea: #8fc6de;
+    --sea-soft: #1b2e3a;
+    --good: #6fd3a3;
+    --warn: #f2c169;
+    --warn-soft: #332a17;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body.robbie-page,
+.robbie-shell {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Public Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-x: clip;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.robbie-main,
+main.robbie-main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 18px 48px;
+  width: 100%;
+}
+
+.robbie-shell h1,
+.robbie-shell h2,
+.robbie-shell h3,
+.robbie-page h1,
+.robbie-page h2,
+.robbie-page h3 {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  line-height: 1.12;
+  margin: 0;
+}
+
+.robbie-shell button,
+.robbie-page button {
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.robbie-shell a,
+.robbie-page a {
+  color: var(--sea);
+}
+
+.robbie-shell :focus-visible,
+.robbie-page :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.center {
+  text-align: center;
+}
+
+.eyebrow {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* 1. Hero + Route Pills + Freshness Banner + Section Nav */
+.hero {
+  padding: 40px 0 12px;
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: clamp(2.1rem, 7vw, 3.5rem);
+  margin: 10px 0 8px;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.hero .sub {
+  color: var(--muted);
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.hairline {
+  height: 1px;
+  background: var(--line);
+  border: 0;
+  margin: 24px auto;
+  max-width: 240px;
+}
+
+.route {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 20px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.route li {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.route li span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.banner {
+  margin: 18px auto 0;
+  max-width: 700px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.banner strong {
+  color: var(--warn);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 18px 0 0;
+}
+
+.nav a {
+  background: var(--sea-soft);
+  color: var(--sea);
+  border-radius: 999px;
+  padding: 10px 16px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+/* 2. Presets + Stops + Hotels + 2+2 Splits */
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 28px 0 6px;
+}
+
+.preset {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 14px;
+  text-align: center;
+  color: var(--ink);
+  min-height: 44px;
+}
+
+.preset[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.preset .name {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 600;
+  display: block;
+}
+
+.preset .price {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  display: block;
+  margin: 4px 0;
+}
+
+.preset .note {
+  font-size: 0.82rem;
+  color: var(--muted);
+  display: block;
+}
+
+.preset .showing-badge {
+  display: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.preset[aria-pressed="true"] .showing-badge {
+  display: inline-block;
+}
+
+/* Nights / split controls: 4-across (no 3+1 wrap) */
+.nights-split-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.nights-split-grid button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 8px 6px;
+  font-weight: 600;
+  font-size: 0.84rem;
+  text-align: center;
+}
+
+.nights-split-grid button[aria-pressed="true"] {
+  border-color: var(--sea);
+  background: var(--sea-soft);
+  color: var(--sea);
+}
+
+.plan-code-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.plan-code-box input {
+  flex: 1 1 200px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+}
+
+.preset-note {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.86rem;
+  margin: 8px 0 0;
+}
+
+section.section-block,
+section.stop {
+  margin-top: 40px;
+}
+
+.section-head,
+.stop-head {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.section-head h2,
+.stop-head h2 {
+  font-size: clamp(1.75rem, 4.5vw, 2.15rem);
+  margin: 4px 0 4px;
+}
+
+.section-head .sub,
+.stop-head .dates {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 0 auto;
+  max-width: 640px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.card h3 {
+  font-size: 1.3rem;
+  margin-bottom: 8px;
+  text-align: left;
+}
+
+.group-head {
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sea);
+  margin: 16px 0 4px;
+}
+
+.group-head:first-child {
+  margin-top: 4px;
+}
+
+.group-sub {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+.hotels {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+label.hotel {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+  min-height: 44px;
+  text-align: left;
+}
+
+label.hotel.selected,
+label.hotel:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+label.hotel input {
+  margin-top: 4px;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.hotel .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.hotel .hname {
+  font-weight: 600;
+}
+
+.hotel .hmeta {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.hotel .hprice {
+  text-align: right;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.hotel .gross {
+  font-weight: 700;
+}
+
+.hotel .net {
+  font-size: 0.84rem;
+  color: var(--good);
+  font-weight: 600;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: var(--sea-soft);
+  color: var(--sea);
+  vertical-align: 1px;
+  margin-left: 6px;
+}
+
+.tag.pink {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tag.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.tag.good {
+  background: color-mix(in srgb, var(--good) 14%, var(--card));
+  color: var(--good);
+}
+
+.split-toggle {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.split-toggle button {
+  flex: 1;
+  min-width: 160px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.split-toggle button[aria-pressed="true"] {
+  border-color: var(--sea);
+  background: var(--sea-soft);
+  color: var(--sea);
+}
+
+/* 3. Ways to Shape It & 4. Payment Routing */
+.shape-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.shape-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  color: var(--ink);
+  min-height: 44px;
+}
+
+.shape-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.shape-title {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.shape-giveup {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.pay-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pay-row:last-child {
+  border-bottom: 0;
+}
+
+.toggle-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.toggle-line input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+/* 5. Excursions & Sights (16:10 Cards + Clean No-Photo Fallback) */
+.exc-group {
+  margin-top: 22px;
+}
+
+.exc-group h3 {
+  font-size: 1.5rem;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.exc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.exc {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  min-height: 44px;
+}
+
+.exc[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.exc img.ephoto {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+
+.exc-no-photo {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: var(--sea-soft);
+  color: var(--sea);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+
+.exc-no-photo .city-kicker {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.exc-no-photo .card-lead {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.exc-no-photo .no-photo-note {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.exc-body {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+}
+
+.exc .state {
+  flex: none;
+  font-weight: 700;
+  font-size: 0.78rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  min-height: 28px;
+}
+
+.exc[aria-pressed="true"] .state {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.exc .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.exc .ename {
+  font-weight: 600;
+}
+
+.exc .eprice {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.exc-src {
+  margin: 6px 4px 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* 6. Getting Between Stops & 8. Extension Scout & 9. Gaps */
+.hop {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.hop .route-line {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.gap {
+  background: var(--warn-soft);
+  border: 1px dashed var(--warn);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.small {
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+
+/* 7. Breakdown Table & Export Actions */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.robbie-shell table,
+.robbie-page table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94rem;
+}
+
+.robbie-shell th,
+.robbie-shell td,
+.robbie-page th,
+.robbie-page td {
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+td.r,
+th.r {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+tr.total td {
+  font-weight: 700;
+  border-bottom: none;
+  font-size: 1.04rem;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.actions button {
+  flex: 1;
+  min-width: 150px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--sea);
+  background: var(--sea);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 12px 14px;
+}
+
+.actions button.secondary {
+  background: var(--card);
+  color: var(--sea);
+}
+
+@media (prefers-color-scheme: dark) {
+  .actions button {
+    color: #0d1a22;
+  }
+  .actions button.secondary {
+    color: var(--sea);
+  }
+}
+
+/* Sticky Total Bar */
+.totalbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+}
+
+.totalbar .inner {
+  max-width: 880px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.totalbar .label {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.totalbar .amount {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.totalbar a {
+  font-weight: 700;
+  text-decoration: none;
+  padding: 10px 6px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+footer.robbie-footer {
+  margin-top: 44px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Mobile 390px Zero-Overflow Rules */
+@media (max-width: 640px) {
+  .exc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .robbie-main,
+  main.robbie-main {
+    padding: 0 14px 48px;
+  }
+
+  .hero {
+    padding-top: 20px;
+  }
+
+  .hero h1 {
+    font-size: 2.1rem;
+  }
+
+  .route {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .route li {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .presets {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .preset {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    text-align: left;
+  }
+
+  .preset .preset-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .preset .name {
+    font-size: 1.2rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .preset .price {
+    font-size: 1.15rem;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .nights-split-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .nights-split-grid button {
+    font-size: 0.78rem;
+    padding: 6px 4px;
+  }
+
+  label.hotel {
+    flex-wrap: wrap;
+  }
+
+  .hotel .hprice {
+    width: 100%;
+    text-align: left;
+    padding-left: 32px;
+  }
+
+  .exc-body {
+    flex-wrap: wrap;
+  }
+
+  .exc .eprice {
+    order: 3;
+    width: 100%;
+    text-align: left;
+    padding-left: 56px;
+  }
+
+  .totalbar .inner {
+    gap: 8px;
+  }
+
+  .totalbar .amount {
+    font-size: 1.2rem;
+  }
+}
+
+/* Print Rules */
+@media print {
+  .totalbar,
+  .nav,
+  .actions,
+  .presets,
+  .split-toggle,
+  .shape-grid button:not([aria-pressed="true"]) {
+    display: none !important;
+  }
+
+  body.robbie-page,
+  .robbie-shell {
+    background: #ffffff !important;
+    color: #1c2b33 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .card,
+  .hop,
+  .gap {
+    break-inside: avoid;
+    border-color: #cccccc !important;
+  }
+}
+
+</style>
+</head>
+<body class="robbie-page">
+<main class="robbie-main">
+  <!-- 1. Hero + Route Pills + Freshness Banner + Section Nav -->
+  <header class="hero" id="top">
+    <div class="eyebrow">Verified Trip Snapshot · 2 Travelers</div>
+    <h1>Lisbon &amp; Athens — Summer 2027</h1>
+    <p class="sub">8 nights across Atlantic hills and Aegean ruins, with verified stay picks, generic payment routing, lossless plan codes, and honest named gaps.</p>
+    <ul class="route">
+      <li>Lisbon <span>4 nights · Jun 3–7</span></li><li>Athens <span>4 nights · Jun 7–11</span></li>
+    </ul>
+    <div class="banner">
+      <strong>Freshness &amp; truth scope:</strong> Indicative cached &amp; direct quotes; prices move (checked 2026-12-15). Cheapest found on named sources at check time; manual portals contingent; checkout terms not verified. Estimates and gaps are strictly excluded from totals and CSV exports.
+    </div>
+    <nav class="nav" aria-label="Trip sections">
+      <a href="#stops">Hotels &amp; presets</a>
+      <a href="#shape">Worth deciding</a>
+      <a href="#payment">Payment routing</a>
+      <a href="#excursions">Excursions &amp; sights</a>
+      <a href="#hops">Getting between stops</a>
+      <a href="#breakdown">Breakdown &amp; CSV</a>
+      <a href="#extensions">Extension scout</a>
+      <a href="#gaps">Named gaps</a>
+    </nav>
+  </header>
+
+  <!-- 2. Value / Mid / Luxury Presets + Stops -->
+  <section class="section-block" id="stops">
+    <div class="section-head">
+      <div class="eyebrow">Step 1 · Stays</div>
+      <h2>Choose a preset or pick per stop</h2>
+      <p class="sub">Compact full-width rows on phone with a Showing badge; credits are capped cleanly at room gross.</p>
+    </div>
+    <div class="presets" role="group" aria-label="Hotel tier presets">
+      <button type="button" class="preset js-preset-btn" data-preset="value" aria-pressed="true">
+        <span class="preset-main"><span class="name">Value <span class="showing-badge">Showing</span></span><span class="note">Smart baseline, lower outlay</span></span>
+        <span class="price" id="preset-price-value">--</span>
+      </button>
+      <button type="button" class="preset js-preset-btn" data-preset="mid" aria-pressed="false">
+        <span class="preset-main"><span class="name">Mid-Range <span class="showing-badge">Showing</span></span><span class="note">Premium feel (no Edit credit)</span></span>
+        <span class="price" id="preset-price-mid">--</span>
+      </button>
+      <button type="button" class="preset js-preset-btn" data-preset="luxury" aria-pressed="false">
+        <span class="preset-main"><span class="name">Luxury <span class="showing-badge">Showing</span></span><span class="note">Flagship hotels &amp; perks</span></span>
+        <span class="price" id="preset-price-luxury">--</span>
+      </button>
+    </div>
+    <section class="stop" id="stop-lisbon">
+  <div class="stop-head">
+    <div class="eyebrow">Portugal</div>
+    <h2>Lisbon</h2>
+    <div class="dates">Jun 3–7, 2027 · 4 nights</div>
+  </div>
+  <div class="card">
+    <h3>Hotel picks in Lisbon</h3>
+    <div class="hotels"><label class="hotel" data-stop="lisbon" data-hotel="lis-value">
+  <input type="radio" name="hotel-lisbon" value="lis-value" checked>
+  <div class="grow">
+    <div class="hname">AlmaLusa Baixa/Chiado <span class="tag">value</span> <span class="tag good">cached</span></div>
+    <div class="hmeta">Baixa · flat walkable core · Free cancellation until May 28, 2027 · Daily breakfast · Walkable historic center</div>
+    <div class="hmeta">Source: Hotel Direct Quote Cache · Checked 2026-12-15</div>
+  </div>
+  <div class="hprice">
+    <div class="gross">$960</div>
+    <div class="net">Net $760 (−$200)</div>
+  </div>
+</label><label class="hotel" data-stop="lisbon" data-hotel="lis-mid">
+  <input type="radio" name="hotel-lisbon" value="lis-mid">
+  <div class="grow">
+    <div class="hname">The Ivens Autograph Collection <span class="tag">mid</span> <span class="tag good">cached</span> <span class="tag warn">no Edit credit</span></div>
+    <div class="hmeta">Chiado · dining &amp; tram hub · Free cancellation until May 30, 2027 · Boutique design · Prime Chiado location</div>
+    <div class="hmeta">Source: Hotel Direct Quote Cache · Checked 2026-12-15</div>
+  </div>
+  <div class="hprice">
+    <div class="gross">$1,460</div>
+    <div class="net">Net $1,460</div>
+  </div>
+</label><label class="hotel" data-stop="lisbon" data-hotel="lis-lux">
+  <input type="radio" name="hotel-lisbon" value="lis-lux">
+  <div class="grow">
+    <div class="hname">Four Seasons Hotel Ritz Lisbon <span class="tag">luxury</span> <span class="tag good">cached</span> <span class="tag warn">contingent</span></div>
+    <div class="hmeta">Parque Eduardo VII · Free cancellation until May 27, 2027 · Full breakfast · Rooftop track &amp; spa</div>
+    <div class="hmeta">Source: Preferred Partner Cache · Checked 2026-12-15</div>
+  </div>
+  <div class="hprice">
+    <div class="gross">$2,680</div>
+    <div class="net">Net $2,430 (−$250)</div>
+  </div>
+</label></div>
+    <div class="nights-split-grid" role="group" aria-label="Stay split controls for Lisbon">
+  <button type="button" class="js-split-off" data-stop="lisbon" aria-pressed="true">4n single</button>
+  <button type="button" class="js-split-on" data-stop="lisbon" aria-pressed="false">2+2 split</button>
+  <button type="button" disabled>4 nights</button>
+  <button type="button" class="js-split-btn" data-stop="lisbon" aria-pressed="false">Split OFF</button>
+</div>
+    <p class="small">Generic 2+2 split toggle demonstrates splitting 4 nights into two 2-night stays where an annual 2-night hotel credit applies. · <a href="https://www.youtube.com/results?search_query=lisbon+baixa+chiado+walking+tour" rel="noopener noreferrer">Watch neighborhood feel on YouTube</a> · <a href="https://www.almalusahotels.com/" rel="noopener noreferrer">Direct stay page</a></p>
+  </div>
+</section><section class="stop" id="stop-athens">
+  <div class="stop-head">
+    <div class="eyebrow">Greece</div>
+    <h2>Athens</h2>
+    <div class="dates">Jun 7–11, 2027 · 4 nights</div>
+  </div>
+  <div class="card">
+    <h3>Hotel picks in Athens</h3>
+    <div class="hotels"><label class="hotel" data-stop="athens" data-hotel="ath-value">
+  <input type="radio" name="hotel-athens" value="ath-value" checked>
+  <div class="grow">
+    <div class="hname">Ergon House Athens <span class="tag">value</span> <span class="tag good">cached</span></div>
+    <div class="hmeta">Plaka / Syntagma · Free cancellation until Jun 1, 2027 · Artisan food market courtyard · 8 min walk to Acropolis</div>
+    <div class="hmeta">Source: Hotel Direct Quote Cache · Checked 2026-12-15</div>
+  </div>
+  <div class="hprice">
+    <div class="gross">$890</div>
+    <div class="net">Net $890</div>
+  </div>
+</label><label class="hotel" data-stop="athens" data-hotel="ath-mid">
+  <input type="radio" name="hotel-athens" value="ath-mid">
+  <div class="grow">
+    <div class="hname">The Dolli at Acropolis <span class="tag">mid</span> <span class="tag good">cached</span> <span class="tag warn">no Edit credit</span></div>
+    <div class="hmeta">Mitropoleos · Acropolis rooftop · Free cancellation until May 31, 2027 · Acropolis rooftop pool · Breakfast included</div>
+    <div class="hmeta">Source: Hotel Direct Quote Cache · Checked 2026-12-15</div>
+  </div>
+  <div class="hprice">
+    <div class="gross">$1,620</div>
+    <div class="net">Net $1,620</div>
+  </div>
+</label><label class="hotel" data-stop="athens" data-hotel="ath-lux">
+  <input type="radio" name="hotel-athens" value="ath-lux">
+  <div class="grow">
+    <div class="hname">Hotel Grande Bretagne <span class="tag">luxury</span> <span class="tag good">cached</span> <span class="tag warn">contingent</span></div>
+    <div class="hmeta">Syntagma Square · Free cancellation until Jun 1, 2027 · Roof Garden breakfast · Thermal suite access</div>
+    <div class="hmeta">Source: Preferred Partner Cache · Checked 2026-12-15</div>
+  </div>
+  <div class="hprice">
+    <div class="gross">$2,440</div>
+    <div class="net">Net $2,190 (−$250)</div>
+  </div>
+</label></div>
+    
+    <p class="small">Direct refundable stays; summer peak dates fluctuate rapidly. · <a href="https://www.youtube.com/results?search_query=athens+plaka+acropolis+walking+tour" rel="noopener noreferrer">Watch neighborhood feel on YouTube</a> · <a href="https://house.ergonfoods.com/" rel="noopener noreferrer">Direct stay page</a></p>
+  </div>
+</section>
+  </section>
+
+  <!-- 3. Ways to Shape It (Worth Deciding) -->
+  <section class="section-block" id="shape">
+    <div class="section-head">
+      <div class="eyebrow">Step 2 · Worth Deciding</div>
+      <h2>Ways to shape it</h2>
+      <p class="sub">Each option names its explicit give-up. Selecting unpriced nights immediately relabels the total bar as a Partial Total and excludes unpriced nights.</p>
+    </div>
+    <div class="shape-grid"><button type="button" class="shape-btn js-shape-btn" data-shape="shape-baseline" aria-pressed="true">
+  <span class="shape-title">Balanced 4n Lisbon + 4n Athens <span class="tag good">cached</span></span>
+  <span class="small">8 nights split evenly across two walkable anchor capitals.</span>
+  <span class="shape-giveup"><strong>Give-up:</strong> Skips Porto and overnight Peloponnese / island stays.</span>
+  <span class="small"><strong>Price impact:</strong> Baseline ($0 delta)</span>
+</button><button type="button" class="shape-btn js-shape-btn" data-shape="shape-stretch" aria-pressed="false">
+  <span class="shape-title">Stretch: Early-June Midweek Shift <span class="tag good">cached</span></span>
+  <span class="small">Shift departure 1 day earlier to trim Friday hotel surge.</span>
+  <span class="shape-giveup"><strong>Give-up:</strong> Requires midweek departure from home gateway.</span>
+  <span class="small"><strong>Price impact:</strong> $-115 (cached)</span>
+</button><button type="button" class="shape-btn js-shape-btn" data-shape="shape-slow-deep" aria-pressed="false">
+  <span class="shape-title">Slow &amp; Deep: +2 Nights Nafplio Coast <span class="tag warn">gap</span></span>
+  <span class="small">Add 2 nights in Nafplio (Peloponnese) after Athens.</span>
+  <span class="shape-giveup"><strong>Give-up:</strong> Extends trip to 10 nights; Nafplio stays are unpriced.</span>
+  <span class="small"><strong>Price impact:</strong> Excluded (2 unpriced nights — relabels Partial Total)</span>
+</button></div>
+  </section>
+
+  <!-- 4. Payment Routing -->
+  <section class="section-block" id="payment">
+    <div class="section-head">
+      <div class="eyebrow">Step 3 · Generic Payment Routing</div>
+      <h2>Credits, contingent flags &amp; eraser toggle</h2>
+      <p class="sub">Generic traveler-entered rules only. Zero personal account data or balances. Offer-specific terms must be checked before checkout.</p>
+    </div>
+    <div class="card">
+      <div class="pay-row">
+  <div>
+    <strong>Lisbon (4 nights)</strong>
+    <div class="small">Apply generic 2+ night hotel credit (or 2+2 split if two credits are held)</div>
+  </div>
+  <div class="r"><strong>−$200</strong></div>
+</div><div class="pay-row">
+  <div>
+    <strong>Athens (4 nights)</strong> <span class="tag warn">contingent</span>
+    <div class="small">Direct refundable stay unless manual portal matches direct rate within 2% — Verify offer tile terms manually before committing points or credits</div>
+  </div>
+  <div class="r"><strong>$0</strong></div>
+</div>
+      <label class="toggle-line">
+  <input type="checkbox" id="js-eraser-toggle">
+  <div>
+    <strong>Generic Flexible Travel Eraser Offset</strong> <span class="tag warn">contingent</span>
+    <div class="small">User-entered points redeemed at 1.0c against remaining verified spend (up to $350 offset · Generic illustrative rule — verify issuer redemption terms; zero personal account data)</div>
+  </div>
+</label>
+    </div>
+  </section>
+
+  <!-- 5. Excursions & Sights -->
+  <section class="section-block" id="excursions">
+    <div class="section-head">
+      <div class="eyebrow">Step 4 · Experiences</div>
+      <h2>Excursions &amp; sights</h2>
+      <p class="sub">Anchors default on; optional add-ons default off. Rough estimates are quarantined out of verified totals.</p>
+    </div>
+    <div class="exc-group">
+  <h3>Lisbon</h3>
+  <div class="exc-grid"><div>
+  <button type="button" class="exc js-exc-btn" data-exc="exc-sintra" aria-pressed="true">
+    <div class="exc-no-photo">
+      <span class="city-kicker">Lisbon · anchor</span>
+      <span class="card-lead">Sintra, Pena Palace &amp; Cabo da Roca Small-Group Day</span>
+      <span class="no-photo-note">Clean text card — zero remote or AI images embedded</span>
+    </div>
+    <div class="exc-body">
+      <span class="state">On</span>
+      <div class="grow">
+        <div class="ename">Sintra, Pena Palace &amp; Cabo da Roca Small-Group Day</div>
+        <div class="small">Early-entry small van departing central Lisbon ahead of tour buses. · 8h (for 2 travelers)</div>
+      </div>
+      <div class="eprice">$188</div>
+    </div>
+  </button>
+  <div class="exc-src">Source: <a href="https://www.getyourguide.com/lisbon-l42/" rel="noopener noreferrer">GetYourGuide (verified listing)</a> · Checked 2026-12-15 · Label: cached</div>
+</div><div>
+  <button type="button" class="exc js-exc-btn" data-exc="exc-alfama-food" aria-pressed="false">
+    <div class="exc-no-photo">
+      <span class="city-kicker">Lisbon · addon</span>
+      <span class="card-lead">Baixa &amp; Mouraria Evening Petiscos &amp; Wine Walk</span>
+      <span class="no-photo-note">Clean text card — zero remote or AI images embedded</span>
+    </div>
+    <div class="exc-body">
+      <span class="state">Off</span>
+      <div class="grow">
+        <div class="ename">Baixa &amp; Mouraria Evening Petiscos &amp; Wine Walk</div>
+        <div class="small">4 family-run tascas covering bifanas, tinned fish, and Douro reds. · 3.5h (for 2 travelers)</div>
+      </div>
+      <div class="eprice">$164</div>
+    </div>
+  </button>
+  <div class="exc-src">Source: <a href="https://devourtours.com/destinations/portugal/lisbon/" rel="noopener noreferrer">Devour Tours Lisbon</a> · Checked 2026-12-15 · Label: cached</div>
+</div></div>
+</div><div class="exc-group">
+  <h3>Athens</h3>
+  <div class="exc-grid"><div>
+  <button type="button" class="exc js-exc-btn" data-exc="exc-acropolis" aria-pressed="true">
+    <div class="exc-no-photo">
+      <span class="city-kicker">Athens · anchor</span>
+      <span class="card-lead">Early-Morning Acropolis &amp; Acropolis Museum Guided Walk</span>
+      <span class="no-photo-note">Clean text card — zero remote or AI images embedded</span>
+    </div>
+    <div class="exc-body">
+      <span class="state">On</span>
+      <div class="grow">
+        <div class="ename">Early-Morning Acropolis &amp; Acropolis Museum Guided Walk</div>
+        <div class="small">8:00 AM south-slope entry ahead of midday heat and large groups. · 4h (for 2 travelers (tickets + guide))</div>
+      </div>
+      <div class="eprice">$156</div>
+    </div>
+  </button>
+  <div class="exc-src">Source: <a href="https://www.getyourguide.com/athens-l91/" rel="noopener noreferrer">GetYourGuide (verified listing)</a> · Checked 2026-12-15 · Label: cached</div>
+</div><div>
+  <button type="button" class="exc js-exc-btn" data-exc="exc-sounion" aria-pressed="false">
+    <div class="exc-no-photo">
+      <span class="city-kicker">Athens · luxury addon</span>
+      <span class="card-lead">Cape Sounion Temple of Poseidon Sunset Private Car</span>
+      <span class="no-photo-note">Clean text card — zero remote or AI images embedded</span>
+    </div>
+    <div class="exc-body">
+      <span class="state">Off</span>
+      <div class="grow">
+        <div class="ename">Cape Sounion Temple of Poseidon Sunset Private Car</div>
+        <div class="small">Coastal Riviera drive with unhurried sunset overlook. · 5h (rough estimate (quarantined — not in total))</div>
+      </div>
+      <div class="eprice">Excluded</div>
+    </div>
+  </button>
+  <div class="exc-src">Source: <a href="https://www.visitgreece.gr/" rel="noopener noreferrer">Local operator rough estimate</a> · Checked 2026-12-15 · Label: estimate</div>
+</div></div>
+</div>
+  </section>
+
+  <!-- 6. Getting Between Stops -->
+  <section class="section-block" id="hops">
+    <div class="section-head">
+      <div class="eyebrow">Step 5 · Transfers</div>
+      <h2>Getting between stops</h2>
+      <p class="sub">Verified fares enter the ledger; unpriced long-haul open-jaw segments remain named gaps.</p>
+    </div>
+    <div class="hop">
+  <div class="route-line">Lisbon → Athens <span class="tag good">cached</span></div>
+  <div class="small">Jun 7, 2027 · flight · 4h 05m nonstop</div>
+  <p><strong>$348</strong> (Airline Direct Fare Cache (2 travelers, cabin bag), checked 2026-12-15)</p>
+  <div class="small">Documented leads: Aegean nonstop LIS-ATH · Verify checked-bag fee before ticketing</div>
+</div><div class="gap">
+  <div class="route-line">Home Gateway → Lisbon / return from Athens <span class="tag warn">gap</span></div>
+  <div class="small">Jun 2–11, 2027 · flight · Open-jaw transatlantic</div>
+  <p><strong>Named gap (not in total):</strong> Long-haul open-jaw depends on departure city and award space</p>
+  <div class="small">Documented leads: Compare open-jaw cash fare vs two one-way awards · Sample all weekdays (avoid Tuesday bias)</div>
+</div>
+  </section>
+
+  <!-- 7. Breakdown + CSV / Copy Summary / Print / Lossless Plan Code -->
+  <section class="section-block" id="breakdown">
+    <div class="section-head">
+      <div class="eyebrow">Step 6 · Truth Ledger</div>
+      <h2>Selected breakdown &amp; exports</h2>
+      <p class="sub" id="js-breakdown-subtitle">Recalculates live on every toggle.</p>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Item</th><th>Truth</th><th class="r">Gross USD</th><th class="r">Credits</th><th class="r">Net USD</th></tr>
+          </thead>
+          <tbody id="js-ledger-body"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button type="button" id="js-csv-btn">Download RFC-4180 CSV</button>
+        <button type="button" class="secondary" id="js-copy-btn">Copy Plain Summary</button>
+        <button type="button" class="secondary" id="js-print-btn">Print / PDF</button>
+        <button type="button" class="secondary" id="js-copy-code-btn">Copy Plan Code</button>
+      </div>
+      <div class="plan-code-box">
+        <input type="text" id="js-plan-code-input" aria-label="Lossless Plan Code" placeholder="Paste TBP1 Plan Code to restore exact selections...">
+        <button type="button" class="secondary" id="js-load-code-btn">Load Plan Code</button>
+      </div>
+      <p class="small" id="js-export-feedback" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 8. Extension Scout at Bottom -->
+  <section class="section-block" id="extensions">
+    <div class="section-head">
+      <div class="eyebrow">Step 7 · Optional Ideas</div>
+      <h2>Extension scout</h2>
+      <p class="sub">Within-trip swaps, day trips, or contingent flight changes. Unpriced extensions stay strictly excluded from totals.</p>
+    </div>
+    <div class="gap">
+  <label class="toggle-line" style="margin-top:0">
+    <input type="checkbox" class="js-ext-toggle" data-ext="ext-porto">
+    <div>
+      <strong>Add 2 nights in Porto (Alfa Pendular rail from Lisbon)</strong> <span class="tag warn">within trip swap</span> <span class="tag warn">not in total</span>
+      <div class="small">2h 50m direct rail · <strong>Give-up:</strong> Cuts Lisbon from 4n to 2n or extends total trip length</div>
+      <div class="small"><strong>Gap:</strong> June 2027 CP rail booking window opens 60 days prior (Modeled ~$240 hotels + ~$70 rail for 2 (excluded from totals))</div>
+    </div>
+  </label>
+</div><div class="gap">
+  <label class="toggle-line" style="margin-top:0">
+    <input type="checkbox" class="js-ext-toggle" data-ext="ext-delphi">
+    <div>
+      <strong>Delphi Classical Sanctuary Day Arc from Athens</strong> <span class="tag warn">day trip</span> <span class="tag warn">not in total</span>
+      <div class="small">2h 40m each way surface · <strong>Give-up:</strong> Full day away from Athens neighborhoods (no extra hotel night)</div>
+      <div class="small"><strong>Gap:</strong> 2027 summer operator schedule not yet released (Modeled ~$130 for 2 (excluded from totals))</div>
+    </div>
+  </label>
+</div><div class="gap">
+  <label class="toggle-line" style="margin-top:0">
+    <input type="checkbox" class="js-ext-toggle" data-ext="ext-meteora">
+    <div>
+      <strong>Meteora Monasteries Overnight (+2n surface loop)</strong> <span class="tag warn">contingent flight change</span> <span class="tag warn">not in total</span>
+      <div class="small">4h surface each way from Athens · <strong>Give-up:</strong> Requires shifting return flight out by 2 days</div>
+      <div class="small"><strong>Gap:</strong> Contingent on long-haul return flight change rules (Unpriced summer hotel + flight-change fee (excluded))</div>
+    </div>
+  </label>
+</div>
+  </section>
+
+  <!-- 9. Named Gaps & Source Provenance -->
+  <section class="section-block" id="gaps">
+    <div class="section-head">
+      <div class="eyebrow">Step 8 · Honesty Ledger</div>
+      <h2>Named gaps &amp; quarantined items</h2>
+      <p class="sub">Every missing quote or rough estimate is named below and excluded from numeric totals and CSV sums.</p>
+    </div>
+    <div class="gap">
+  <strong>[UNPRICED_HOP] Transatlantic open-jaw long-haul flights</strong>
+  <p class="small">Origin-dependent long-haul fares are named here and excluded from the regional ledger. — <em>Affected:</em> Home -&gt; LIS / ATH -&gt; Home. <em>Next step:</em> Search your exact origin airport across all weekdays before ticketing</p>
+</div><div class="gap">
+  <strong>[UNVERIFIED_OFFER_TERMS] Issuer hotel-collection offer tile terms</strong>
+  <p class="small">General program benefits never settle offer-specific credit stacking or portal parity. — <em>Affected:</em> Hotel collection credits &amp; optional eraser offset. <em>Next step:</em> Verify exact portal checkout terms before paying or transferring points</p>
+</div>
+    <div id="js-dynamic-quarantine"></div>
+  </section>
+
+  <footer class="robbie-footer">
+    <p>100% offline static HTML demo generated by TripBuilderPort · Checked 2026-12-15 · No automated checkout or booking performed.</p>
+  </footer>
+</main>
+
+<aside class="totalbar" aria-label="Selected total bar">
+  <div class="inner">
+    <div class="label" id="js-total-label">Calculating verified total...</div>
+    <div class="amount" id="js-total-amount">--</div>
+    <a href="#breakdown">Ledger ↓</a>
+  </div>
+</aside>
+
+<script>
+(function(){
+  const TRIP = {"id": "lisbon-athens-summer-2027", "title": "Lisbon \u0026 Athens — Summer 2027", "subtitle": "8 nights across Atlantic hills and Aegean ruins, with verified stay picks, generic payment routing, lossless plan codes, and honest named gaps.", "travelers": 2, "routePills": [{"stop": "Lisbon", "nightsLabel": "4 nights · Jun 3–7"}, {"stop": "Athens", "nightsLabel": "4 nights · Jun 7–11"}], "freshnessLabel": "Indicative cached \u0026 direct quotes; prices move", "checkedAt": "2026-12-15", "claimDisclaimer": "Cheapest found on named sources at check time; manual portals contingent; checkout terms not verified.", "defaultPreset": "value", "stops": [{"id": "lisbon", "city": "Lisbon", "country": "Portugal", "datesLabel": "Jun 3–7, 2027", "nights": 4, "defaultHotelByPreset": {"value": "lis-value", "mid": "lis-mid", "luxury": "lis-lux"}, "paymentNote": "Generic 2+2 split toggle demonstrates splitting 4 nights into two 2-night stays where an annual 2-night hotel credit applies.", "youtubeFeelUrl": "https://www.youtube.com/results?search_query=lisbon+baixa+chiado+walking+tour", "bookingUrl": "https://www.almalusahotels.com/", "hotels": [{"id": "lis-value", "name": "AlmaLusa Baixa/Chiado", "neighborhood": "Baixa · flat walkable core", "tier": "value", "nights": 4, "grossUsd": 960, "creditUsd": 200, "creditLabel": "Generic 2+ night hotel credit", "contingentCredit": false, "nonEditCreditNote": "", "splitEligible": true, "splitGrossUsd": 980, "splitCreditUsd": 400, "splitLabel": "2+2 split stay", "perks": ["Daily breakfast", "Walkable historic center"], "cancellation": "Free cancellation until May 28, 2027", "provenance": {"source": "Hotel Direct Quote Cache", "checkedAt": "2026-12-15", "truthLabel": "cached"}}, {"id": "lis-mid", "name": "The Ivens Autograph Collection", "neighborhood": "Chiado · dining \u0026 tram hub", "tier": "mid", "nights": 4, "grossUsd": 1460, "creditUsd": 0, "creditLabel": "", "contingentCredit": false, "nonEditCreditNote": "no Edit credit", "splitEligible": true, "splitGrossUsd": 1490, "splitCreditUsd": 0, "splitLabel": "2+2 split stay (no Edit credit)", "perks": ["Boutique design", "Prime Chiado location"], "cancellation": "Free cancellation until May 30, 2027", "provenance": {"source": "Hotel Direct Quote Cache", "checkedAt": "2026-12-15", "truthLabel": "cached"}}, {"id": "lis-lux", "name": "Four Seasons Hotel Ritz Lisbon", "neighborhood": "Parque Eduardo VII", "tier": "luxury", "nights": 4, "grossUsd": 2680, "creditUsd": 250, "creditLabel": "Luxury collection credit", "contingentCredit": true, "nonEditCreditNote": "", "splitEligible": false, "perks": ["Full breakfast", "Rooftop track \u0026 spa"], "cancellation": "Free cancellation until May 27, 2027", "provenance": {"source": "Preferred Partner Cache", "checkedAt": "2026-12-15", "truthLabel": "cached"}}]}, {"id": "athens", "city": "Athens", "country": "Greece", "datesLabel": "Jun 7–11, 2027", "nights": 4, "defaultHotelByPreset": {"value": "ath-value", "mid": "ath-mid", "luxury": "ath-lux"}, "paymentNote": "Direct refundable stays; summer peak dates fluctuate rapidly.", "youtubeFeelUrl": "https://www.youtube.com/results?search_query=athens+plaka+acropolis+walking+tour", "bookingUrl": "https://house.ergonfoods.com/", "hotels": [{"id": "ath-value", "name": "Ergon House Athens", "neighborhood": "Plaka / Syntagma", "tier": "value", "nights": 4, "grossUsd": 890, "creditUsd": 0, "creditLabel": "", "contingentCredit": false, "nonEditCreditNote": "", "splitEligible": false, "perks": ["Artisan food market courtyard", "8 min walk to Acropolis"], "cancellation": "Free cancellation until Jun 1, 2027", "provenance": {"source": "Hotel Direct Quote Cache", "checkedAt": "2026-12-15", "truthLabel": "cached"}}, {"id": "ath-mid", "name": "The Dolli at Acropolis", "neighborhood": "Mitropoleos · Acropolis rooftop", "tier": "mid", "nights": 4, "grossUsd": 1620, "creditUsd": 0, "creditLabel": "", "contingentCredit": false, "nonEditCreditNote": "no Edit credit", "splitEligible": false, "perks": ["Acropolis rooftop pool", "Breakfast included"], "cancellation": "Free cancellation until May 31, 2027", "provenance": {"source": "Hotel Direct Quote Cache", "checkedAt": "2026-12-15", "truthLabel": "cached"}}, {"id": "ath-lux", "name": "Hotel Grande Bretagne", "neighborhood": "Syntagma Square", "tier": "luxury", "nights": 4, "grossUsd": 2440, "creditUsd": 250, "creditLabel": "Luxury collection credit", "contingentCredit": true, "nonEditCreditNote": "", "splitEligible": false, "perks": ["Roof Garden breakfast", "Thermal suite access"], "cancellation": "Free cancellation until Jun 1, 2027", "provenance": {"source": "Preferred Partner Cache", "checkedAt": "2026-12-15", "truthLabel": "cached"}}]}], "shapes": [{"id": "shape-baseline", "mode": "baseline", "title": "Balanced 4n Lisbon + 4n Athens", "summary": "8 nights split evenly across two walkable anchor capitals.", "giveUp": "Skips Porto and overnight Peloponnese / island stays.", "deltaUsd": 0, "unpricedNights": 0, "truthLabel": "cached", "sourceNote": "All 8 nights priced in stop cards above."}, {"id": "shape-stretch", "mode": "stretch", "title": "Stretch: Early-June Midweek Shift", "summary": "Shift departure 1 day earlier to trim Friday hotel surge.", "giveUp": "Requires midweek departure from home gateway.", "deltaUsd": -115, "unpricedNights": 0, "truthLabel": "cached", "sourceNote": "Cached hotel calendar comparison for Jun 2–10."}, {"id": "shape-slow-deep", "mode": "slow_deep", "title": "Slow \u0026 Deep: +2 Nights Nafplio Coast", "summary": "Add 2 nights in Nafplio (Peloponnese) after Athens.", "giveUp": "Extends trip to 10 nights; Nafplio stays are unpriced.", "deltaUsd": null, "unpricedNights": 2, "truthLabel": "gap", "sourceNote": "Selecting unpriced nights triggers Partial Total relabeling automatically."}], "paymentRouting": [{"stopId": "lisbon", "stopLabel": "Lisbon (4 nights)", "strategy": "Apply generic 2+ night hotel credit (or 2+2 split if two credits are held)", "creditUsd": 200, "contingent": false, "contingentReason": ""}, {"stopId": "athens", "stopLabel": "Athens (4 nights)", "strategy": "Direct refundable stay unless manual portal matches direct rate within 2%", "creditUsd": 0, "contingent": true, "contingentReason": "Verify offer tile terms manually before committing points or credits"}], "eraserOption": {"label": "Generic Flexible Travel Eraser Offset", "description": "User-entered points redeemed at 1.0c against remaining verified spend", "maxOffsetUsd": 350, "contingent": true, "note": "Generic illustrative rule — verify issuer redemption terms; zero personal account data"}, "excursions": [{"id": "exc-sintra", "stopId": "lisbon", "city": "Lisbon", "title": "Sintra, Pena Palace \u0026 Cabo da Roca Small-Group Day", "summary": "Early-entry small van departing central Lisbon ahead of tour buses.", "category": "anchor", "defaultEnabled": true, "priceUsd": 188, "perGroupNote": "for 2 travelers", "durationLabel": "8h", "source": "GetYourGuide (verified listing)", "sourceUrl": "https://www.getyourguide.com/lisbon-l42/", "checkedAt": "2026-12-15", "truthLabel": "cached"}, {"id": "exc-alfama-food", "stopId": "lisbon", "city": "Lisbon", "title": "Baixa \u0026 Mouraria Evening Petiscos \u0026 Wine Walk", "summary": "4 family-run tascas covering bifanas, tinned fish, and Douro reds.", "category": "addon", "defaultEnabled": false, "priceUsd": 164, "perGroupNote": "for 2 travelers", "durationLabel": "3.5h", "source": "Devour Tours Lisbon", "sourceUrl": "https://devourtours.com/destinations/portugal/lisbon/", "checkedAt": "2026-12-15", "truthLabel": "cached"}, {"id": "exc-acropolis", "stopId": "athens", "city": "Athens", "title": "Early-Morning Acropolis \u0026 Acropolis Museum Guided Walk", "summary": "8:00 AM south-slope entry ahead of midday heat and large groups.", "category": "anchor", "defaultEnabled": true, "priceUsd": 156, "perGroupNote": "for 2 travelers (tickets + guide)", "durationLabel": "4h", "source": "GetYourGuide (verified listing)", "sourceUrl": "https://www.getyourguide.com/athens-l91/", "checkedAt": "2026-12-15", "truthLabel": "cached"}, {"id": "exc-sounion", "stopId": "athens", "city": "Athens", "title": "Cape Sounion Temple of Poseidon Sunset Private Car", "summary": "Coastal Riviera drive with unhurried sunset overlook.", "category": "luxury_addon", "defaultEnabled": false, "priceUsd": 310, "perGroupNote": "rough estimate (quarantined — not in total)", "durationLabel": "5h", "source": "Local operator rough estimate", "sourceUrl": "https://www.visitgreece.gr/", "checkedAt": "2026-12-15", "truthLabel": "estimate"}], "hops": [{"id": "hop-lis-ath", "fromCity": "Lisbon", "toCity": "Athens", "mode": "flight", "durationLabel": "4h 05m nonstop", "datesLabel": "Jun 7, 2027", "fareUsd": 348, "truthLabel": "cached", "source": "Airline Direct Fare Cache (2 travelers, cabin bag)", "checkedAt": "2026-12-15", "gapReason": "", "leads": ["Aegean nonstop LIS-ATH", "Verify checked-bag fee before ticketing"]}, {"id": "hop-openjaw", "fromCity": "Home Gateway", "toCity": "Lisbon / return from Athens", "mode": "flight", "durationLabel": "Open-jaw transatlantic", "datesLabel": "Jun 2–11, 2027", "fareUsd": null, "truthLabel": "gap", "source": "Manual origin airline / award search required", "checkedAt": "2026-12-15", "gapReason": "Long-haul open-jaw depends on departure city and award space", "leads": ["Compare open-jaw cash fare vs two one-way awards", "Sample all weekdays (avoid Tuesday bias)"]}], "extensions": [{"id": "ext-porto", "title": "Add 2 nights in Porto (Alfa Pendular rail from Lisbon)", "kind": "within_trip_swap", "transitLabel": "2h 50m direct rail", "giveUp": "Cuts Lisbon from 4n to 2n or extends total trip length", "estimatedDeltaNote": "Modeled ~$240 hotels + ~$70 rail for 2 (excluded from totals)", "truthLabel": "gap", "gapReason": "June 2027 CP rail booking window opens 60 days prior"}, {"id": "ext-delphi", "title": "Delphi Classical Sanctuary Day Arc from Athens", "kind": "day_trip", "transitLabel": "2h 40m each way surface", "giveUp": "Full day away from Athens neighborhoods (no extra hotel night)", "estimatedDeltaNote": "Modeled ~$130 for 2 (excluded from totals)", "truthLabel": "estimate", "gapReason": "2027 summer operator schedule not yet released"}, {"id": "ext-meteora", "title": "Meteora Monasteries Overnight (+2n surface loop)", "kind": "contingent_flight_change", "transitLabel": "4h surface each way from Athens", "giveUp": "Requires shifting return flight out by 2 days", "estimatedDeltaNote": "Unpriced summer hotel + flight-change fee (excluded)", "truthLabel": "gap", "gapReason": "Contingent on long-haul return flight change rules"}], "gaps": [{"id": "gap-openjaw", "code": "UNPRICED_HOP", "title": "Transatlantic open-jaw long-haul flights", "detail": "Origin-dependent long-haul fares are named here and excluded from the regional ledger.", "affectedItem": "Home -\u003e LIS / ATH -\u003e Home", "actionHint": "Search your exact origin airport across all weekdays before ticketing"}, {"id": "gap-offer-terms", "code": "UNVERIFIED_OFFER_TERMS", "title": "Issuer hotel-collection offer tile terms", "detail": "General program benefits never settle offer-specific credit stacking or portal parity.", "affectedItem": "Hotel collection credits \u0026 optional eraser offset", "actionHint": "Verify exact portal checkout terms before paying or transferring points"}]};
+  const VERIFIED = new Set(["live","cached","manual"]);
+  const state = {
+    preset: TRIP.defaultPreset || "value",
+    selectedHotelByStop: {},
+    splitByStop: {},
+    selectedShapeId: TRIP.shapes[0].id,
+    eraserEnabled: false,
+    enabledExcursionIds: new Set(TRIP.excursions.filter(function(e){return e.defaultEnabled;}).map(function(e){return e.id;})),
+    selectedExtensionIds: new Set()
+  };
+  TRIP.stops.forEach(function(s){
+    state.selectedHotelByStop[s.id] = s.defaultHotelByPreset[state.preset] || s.hotels[0].id;
+    state.splitByStop[s.id] = false;
+  });
+
+  function roundUsd(n){ return Math.round(n * 100) / 100; }
+  function fmtUsd(n){
+    return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+  }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function csvCell(v){
+    if(v === null || v === undefined) return "";
+    var s = typeof v === "number" ? (Number.isInteger(v) ? String(v) : v.toFixed(2)) : String(v);
+    if(typeof v === "string"){
+      var t = s.replace(/^ +/, "");
+      var c = t.charAt(0);
+      if(c==="=" || c==="+" || c==="-" || c==="@" || c==="\t" || c==="\r" || s.charAt(0)==="\t" || s.charAt(0)==="\r"){ s = "'" + s; }
+    }
+    if(/[",\r\n]/.test(s)) return '"' + s.replace(/"/g,'""') + '"';
+    return s;
+  }
+  function resolveHotel(stop, map){
+    var id = map[stop.id];
+    return stop.hotels.find(function(h){return h.id === id;}) || stop.hotels[0];
+  }
+
+  function computeTotals(customMap){
+    var map = customMap || state.selectedHotelByStop;
+    var hGross = 0, hCred = 0, hopsUsd = 0, excUsd = 0, shapeDelta = 0;
+    var unpriced = [], quarantined = [], rows = [];
+
+    TRIP.stops.forEach(function(stop){
+      var h = resolveHotel(stop, map);
+      var useSplit = Boolean(state.splitByStop[stop.id] && h.splitEligible);
+      var gross = useSplit && typeof h.splitGrossUsd === "number" ? h.splitGrossUsd : h.grossUsd;
+      var rawCredit = useSplit && typeof h.splitCreditUsd === "number" ? h.splitCreditUsd : h.creditUsd;
+      if(!VERIFIED.has(h.provenance.truthLabel) || gross === null){
+        unpriced.push(stop.city + " hotel excluded (" + h.provenance.truthLabel + ")");
+        quarantined.push({label: stop.city + " — " + h.name, truth: h.provenance.truthLabel, reason: "Not in verified total"});
+        rows.push({item: stop.city + " · " + h.name, status: "EXCLUDED", gross: null, credit: null, net: null});
+        return;
+      }
+      var cap = Math.max(0, Math.min(rawCredit, gross));
+      hGross += gross;
+      hCred += cap;
+      rows.push({item: stop.city + " · " + h.name + (useSplit ? " (2+2 split)" : ""), status: h.provenance.truthLabel, gross: gross, credit: cap, net: roundUsd(gross - cap)});
+    });
+
+    var sh = TRIP.shapes.find(function(s){return s.id === state.selectedShapeId;});
+    if(sh && sh.mode !== "baseline"){
+      if(sh.unpricedNights > 0 || !VERIFIED.has(sh.truthLabel) || sh.deltaUsd === null){
+        var msg = sh.unpricedNights > 0 ? sh.title + " adds " + sh.unpricedNights + " unpriced night(s)" : sh.title + " excluded";
+        unpriced.push(msg);
+        quarantined.push({label: "Shape: " + sh.title, truth: sh.truthLabel, reason: msg});
+        rows.push({item: "Shape · " + sh.title, status: "GAP (not in total)", gross: null, credit: null, net: null});
+      } else {
+        shapeDelta = sh.deltaUsd;
+        rows.push({item: "Shape · " + sh.title, status: sh.truthLabel, gross: shapeDelta, credit: 0, net: shapeDelta});
+      }
+    }
+
+    TRIP.hops.forEach(function(hop){
+      if(!VERIFIED.has(hop.truthLabel) || hop.fareUsd === null){
+        unpriced.push("Hop " + hop.fromCity + " -> " + hop.toCity + " (" + (hop.gapReason || "gap") + ")");
+        quarantined.push({label: "Hop: " + hop.fromCity + " -> " + hop.toCity, truth: hop.truthLabel, reason: hop.gapReason || "Unpriced"});
+        rows.push({item: "Hop · " + hop.fromCity + " -> " + hop.toCity, status: "GAP (not in total)", gross: null, credit: null, net: null});
+      } else {
+        hopsUsd += hop.fareUsd;
+        rows.push({item: "Hop · " + hop.fromCity + " -> " + hop.toCity, status: hop.truthLabel, gross: hop.fareUsd, credit: 0, net: hop.fareUsd});
+      }
+    });
+
+    TRIP.excursions.forEach(function(e){
+      if(!state.enabledExcursionIds.has(e.id)) return;
+      if(!VERIFIED.has(e.truthLabel) || e.priceUsd === null){
+        unpriced.push("Excursion " + e.title + " (" + e.truthLabel + ")");
+        quarantined.push({label: "Excursion: " + e.title, truth: e.truthLabel, reason: "Quarantined (" + e.truthLabel + ") — not in total"});
+        rows.push({item: "Excursion · " + e.title, status: "EXCLUDED (" + e.truthLabel + ")", gross: null, credit: null, net: null});
+      } else {
+        excUsd += e.priceUsd;
+        rows.push({item: "Excursion · " + e.title, status: e.truthLabel, gross: e.priceUsd, credit: 0, net: e.priceUsd});
+      }
+    });
+
+    TRIP.extensions.forEach(function(ext){
+      if(!state.selectedExtensionIds.has(ext.id)) return;
+      unpriced.push("Extension " + ext.title + " (" + ext.gapReason + ")");
+      quarantined.push({label: "Extension: " + ext.title, truth: ext.truthLabel, reason: ext.gapReason});
+      rows.push({item: "Extension · " + ext.title, status: "GAP (not in total)", gross: null, credit: null, net: null});
+    });
+
+    var vGross = roundUsd(hGross + hopsUsd + excUsd + shapeDelta);
+    var preEraser = Math.max(0, roundUsd(vGross - hCred));
+    var eraser = state.eraserEnabled && TRIP.eraserOption ? roundUsd(Math.min(TRIP.eraserOption.maxOffsetUsd, preEraser)) : 0;
+    if(eraser > 0){
+      rows.push({item: TRIP.eraserOption.label, status: "contingent offset", gross: 0, credit: eraser, net: -eraser});
+    }
+    var vCred = roundUsd(hCred + eraser);
+    var vNet = Math.max(0, roundUsd(vGross - vCred));
+    var isPartial = unpriced.length > 0;
+    return {
+      verifiedGross: vGross,
+      verifiedCredits: vCred,
+      verifiedNet: vNet,
+      isPartial: isPartial,
+      label: isPartial ? "Partial total (verified items only; unpriced nights/gaps excluded)" : "Verified selected total (net after capped credits)",
+      quarantined: quarantined,
+      rows: rows
+    };
+  }
+
+  function render(){
+    var t = computeTotals();
+    document.getElementById("js-total-amount").textContent = fmtUsd(t.verifiedNet);
+    document.getElementById("js-total-label").textContent = t.label;
+    document.getElementById("js-breakdown-subtitle").textContent = t.label;
+
+    var tbody = document.getElementById("js-ledger-body");
+    var html = t.rows.map(function(r){
+      return "<tr><td>" + esc(r.item) + "</td><td>" + esc(r.status) + "</td><td class='r'>" +
+        (r.gross === null ? "—" : esc(fmtUsd(r.gross))) + "</td><td class='r'>" +
+        (r.credit === null ? "—" : (r.credit > 0 ? "−" + esc(fmtUsd(r.credit)) : "$0")) + "</td><td class='r'>" +
+        (r.net === null ? "Excluded" : esc(fmtUsd(r.net))) + "</td></tr>";
+    }).join("");
+    html += "<tr class='total'><td colspan='2'>" + esc(t.label) + "</td><td class='r'>" + esc(fmtUsd(t.verifiedGross)) +
+      "</td><td class='r'>−" + esc(fmtUsd(t.verifiedCredits)) + "</td><td class='r'>" + esc(fmtUsd(t.verifiedNet)) + "</td></tr>";
+    tbody.innerHTML = html;
+
+    document.getElementById("js-dynamic-quarantine").innerHTML = t.quarantined.map(function(q){
+      return "<div class='gap'><strong>[" + esc(q.truth.toUpperCase()) + " QUARANTINED] " + esc(q.label) + "</strong><div class='small'>" + esc(q.reason) + "</div></div>";
+    }).join("");
+
+    ["value","mid","luxury"].forEach(function(tier){
+      var map = {};
+      TRIP.stops.forEach(function(s){ map[s.id] = s.defaultHotelByPreset[tier] || s.hotels[0].id; });
+      var pt = computeTotals(map);
+      var el = document.getElementById("preset-price-" + tier);
+      if(el) el.textContent = fmtUsd(pt.verifiedNet) + (pt.isPartial ? " partial" : "");
+    });
+  }
+
+  function buildCsv(){
+    var t = computeTotals();
+    var rows = [["Stop","Dates","Hotel","Gross USD","Credits","Note"]];
+    TRIP.stops.forEach(function(stop){
+      var h = resolveHotel(stop, state.selectedHotelByStop);
+      var useSplit = Boolean(state.splitByStop[stop.id] && h.splitEligible);
+      var gross = useSplit && typeof h.splitGrossUsd === "number" ? h.splitGrossUsd : h.grossUsd;
+      var credit = useSplit && typeof h.splitCreditUsd === "number" ? h.splitCreditUsd : h.creditUsd;
+      if(!VERIFIED.has(h.provenance.truthLabel) || gross === null){
+        rows.push(["Gap", stop.datesLabel, "Gap: " + h.name, "", "", "EXCLUDED (not in total)"]);
+      } else {
+        var cap = Math.max(0, Math.min(credit, gross));
+        rows.push([stop.city, stop.datesLabel, h.name, gross, cap, "Truth: " + h.provenance.truthLabel + " | Source: " + h.provenance.source + " | Checked: " + h.provenance.checkedAt + (useSplit ? " | 2+2 split active" : "")]);
+      }
+    });
+    TRIP.hops.forEach(function(hop){
+      if(!VERIFIED.has(hop.truthLabel) || hop.fareUsd === null){
+        rows.push(["Gap", hop.datesLabel, "Hop: " + hop.fromCity + " -> " + hop.toCity, "", "", "GAP (not in total): " + (hop.gapReason || "unpriced")]);
+      } else {
+        rows.push([hop.fromCity + " -> " + hop.toCity, hop.datesLabel, hop.mode + " transfer", hop.fareUsd, 0, "Truth: " + hop.truthLabel + " | Source: " + hop.source + " | Checked: " + hop.checkedAt]);
+      }
+    });
+    TRIP.excursions.forEach(function(e){
+      if(!state.enabledExcursionIds.has(e.id)) return;
+      var meta = "Source: " + e.source + " | URL: " + e.sourceUrl + " | Checked: " + e.checkedAt;
+      if(!VERIFIED.has(e.truthLabel) || e.priceUsd === null){
+        rows.push(["Gap", e.city, "Excursion: " + e.title, "", "", "EXCLUDED (not in total) | " + meta]);
+      } else {
+        rows.push([e.city, "Excursion", e.title, e.priceUsd, 0, "Truth: " + e.truthLabel + " | " + meta]);
+      }
+    });
+    TRIP.gaps.forEach(function(g){ rows.push(["Gap", g.code, g.title, "", "", "GAP (not in total): " + g.detail]); });
+    rows.push([t.isPartial ? "PARTIAL TOTAL (gaps excluded)" : "VERIFIED TOTAL", TRIP.checkedAt, "Net USD: " + t.verifiedNet, t.verifiedGross, t.verifiedCredits, t.label]);
+    return rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n") + "\r\n";
+  }
+
+  function setSplit(stopId, on){
+    state.splitByStop[stopId] = Boolean(on);
+    var offBtn = document.querySelector('.js-split-off[data-stop="' + stopId + '"]');
+    var onBtn = document.querySelector('.js-split-on[data-stop="' + stopId + '"]');
+    var togBtn = document.querySelector('.js-split-btn[data-stop="' + stopId + '"]');
+    if(offBtn) offBtn.setAttribute("aria-pressed", String(!state.splitByStop[stopId]));
+    if(onBtn) onBtn.setAttribute("aria-pressed", String(state.splitByStop[stopId]));
+    if(togBtn){
+      togBtn.setAttribute("aria-pressed", String(state.splitByStop[stopId]));
+      togBtn.textContent = state.splitByStop[stopId] ? "Split ON" : "Split OFF";
+    }
+    render();
+  }
+
+  document.querySelectorAll(".js-preset-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var tier = btn.getAttribute("data-preset");
+      state.preset = tier;
+      document.querySelectorAll(".js-preset-btn").forEach(function(b){ b.setAttribute("aria-pressed", String(b === btn)); });
+      TRIP.stops.forEach(function(s){
+        var pick = s.defaultHotelByPreset[tier] || s.hotels[0].id;
+        state.selectedHotelByStop[s.id] = pick;
+        var radio = document.querySelector('input[name="hotel-' + s.id + '"][value="' + pick + '"]');
+        if(radio) radio.checked = true;
+      });
+      render();
+    });
+  });
+
+  document.querySelectorAll('label.hotel input[type="radio"]').forEach(function(inp){
+    inp.addEventListener("change", function(){
+      var stopId = inp.closest("label.hotel").getAttribute("data-stop");
+      state.selectedHotelByStop[stopId] = inp.value;
+      render();
+    });
+  });
+
+  document.querySelectorAll(".js-split-off").forEach(function(btn){
+    btn.addEventListener("click", function(){ setSplit(btn.getAttribute("data-stop"), false); });
+  });
+  document.querySelectorAll(".js-split-on").forEach(function(btn){
+    btn.addEventListener("click", function(){ setSplit(btn.getAttribute("data-stop"), true); });
+  });
+  document.querySelectorAll(".js-split-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){ setSplit(btn.getAttribute("data-stop"), !state.splitByStop[btn.getAttribute("data-stop")]); });
+  });
+
+  document.querySelectorAll(".js-shape-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      state.selectedShapeId = btn.getAttribute("data-shape");
+      document.querySelectorAll(".js-shape-btn").forEach(function(b){ b.setAttribute("aria-pressed", String(b === btn)); });
+      render();
+    });
+  });
+
+  document.getElementById("js-eraser-toggle").addEventListener("change", function(e){
+    state.eraserEnabled = e.target.checked;
+    render();
+  });
+
+  document.querySelectorAll(".js-exc-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var id = btn.getAttribute("data-exc");
+      if(state.enabledExcursionIds.has(id)){
+        state.enabledExcursionIds.delete(id);
+        btn.setAttribute("aria-pressed", "false");
+        btn.querySelector(".state").textContent = "Off";
+      } else {
+        state.enabledExcursionIds.add(id);
+        btn.setAttribute("aria-pressed", "true");
+        btn.querySelector(".state").textContent = "On";
+      }
+      render();
+    });
+  });
+
+  document.querySelectorAll(".js-ext-toggle").forEach(function(inp){
+    inp.addEventListener("change", function(){
+      var id = inp.getAttribute("data-ext");
+      if(inp.checked) state.selectedExtensionIds.add(id);
+      else state.selectedExtensionIds.delete(id);
+      render();
+    });
+  });
+
+  document.getElementById("js-csv-btn").addEventListener("click", function(){
+    var csv = buildCsv();
+    var blob = new Blob([csv], {type: "text/csv;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = TRIP.id + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    document.getElementById("js-export-feedback").textContent = "Downloaded RFC-4180 CSV with gaps & estimates quarantined.";
+  });
+
+  document.getElementById("js-copy-btn").addEventListener("click", function(){
+    var t = computeTotals();
+    var text = TRIP.title + "\n" + t.label + ": " + fmtUsd(t.verifiedNet) + " (Gross " + fmtUsd(t.verifiedGross) + ", Credits -" + fmtUsd(t.verifiedCredits) + ")\nChecked: " + TRIP.checkedAt;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){
+        document.getElementById("js-export-feedback").textContent = "Copied plain summary to clipboard.";
+      });
+    } else {
+      document.getElementById("js-export-feedback").textContent = text;
+    }
+  });
+
+  document.getElementById("js-print-btn").addEventListener("click", function(){ window.print(); });
+
+  document.getElementById("js-copy-code-btn").addEventListener("click", function(){
+    var env = {
+      v: 1,
+      kind: "robbie",
+      payload: {
+        preset: state.preset,
+        selectedHotelByStop: state.selectedHotelByStop,
+        splitByStop: state.splitByStop,
+        selectedShapeId: state.selectedShapeId,
+        eraserEnabled: state.eraserEnabled,
+        enabledExcursionIds: Array.from(state.enabledExcursionIds),
+        selectedExtensionIds: Array.from(state.selectedExtensionIds)
+      }
+    };
+    var code = "TBP1." + btoa(unescape(encodeURIComponent(JSON.stringify(env)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+    document.getElementById("js-plan-code-input").value = code;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).then(function(){
+        document.getElementById("js-export-feedback").textContent = "Copied lossless Plan Code to clipboard.";
+      });
+    } else {
+      document.getElementById("js-export-feedback").textContent = "Generated lossless Plan Code.";
+    }
+  });
+
+  document.getElementById("js-load-code-btn").addEventListener("click", function(){
+    var raw = (document.getElementById("js-plan-code-input").value || "").trim();
+    if(!raw.startsWith("TBP1.")){ document.getElementById("js-export-feedback").textContent = "Invalid Plan Code."; return; }
+    try {
+      var b64 = raw.slice(5).replace(/-/g,"+").replace(/_/g,"/");
+      while(b64.length % 4) b64 += "=";
+      var env = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      if(!env || env.v !== 1 || env.kind !== "robbie" || !env.payload) throw new Error("bad");
+      var p = env.payload;
+      state.preset = p.preset || state.preset;
+      state.selectedHotelByStop = p.selectedHotelByStop || state.selectedHotelByStop;
+      state.splitByStop = p.splitByStop || state.splitByStop;
+      state.selectedShapeId = p.selectedShapeId || state.selectedShapeId;
+      state.eraserEnabled = Boolean(p.eraserEnabled);
+      state.enabledExcursionIds = new Set(p.enabledExcursionIds || []);
+      state.selectedExtensionIds = new Set(p.selectedExtensionIds || []);
+      render();
+      document.getElementById("js-export-feedback").textContent = "Restored Plan Code losslessly.";
+    } catch(err){
+      document.getElementById("js-export-feedback").textContent = "Invalid Plan Code.";
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,971 @@
+/* ==========================================================================
+   TripBuilderPort — Robbie Canonical Single-Trip Report Tokens & Layout
+   Light + Dark mode token swap, Cormorant Garamond centered display headers,
+   Public Sans left-aligned dense detail, 390px mobile zero-overflow, >=44px
+   touch targets, 16:10 excursion cards, sticky total bar, and print rules.
+   ========================================================================== */
+
+:root {
+  --bg: #f7f5f0;
+  --card: #ffffff;
+  --ink: #1c2b33;
+  --muted: #5d6f78;
+  --line: #e3ded2;
+  --accent: #c24b78;
+  --accent-soft: #fbeef3;
+  --sea: #14506e;
+  --sea-soft: #e8f1f5;
+  --good: #1e7a4f;
+  --warn: #9a6206;
+  --warn-soft: #fdf3e0;
+  --radius: 18px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10181d;
+    --card: #182329;
+    --ink: #edf2f4;
+    --muted: #a7b6bd;
+    --line: #2a3941;
+    --accent: #f08bb0;
+    --accent-soft: #33202a;
+    --sea: #8fc6de;
+    --sea-soft: #1b2e3a;
+    --good: #6fd3a3;
+    --warn: #f2c169;
+    --warn-soft: #332a17;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body.robbie-page,
+.robbie-shell {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Public Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-x: clip;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.robbie-main,
+main.robbie-main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 18px 48px;
+  width: 100%;
+}
+
+.robbie-shell h1,
+.robbie-shell h2,
+.robbie-shell h3,
+.robbie-page h1,
+.robbie-page h2,
+.robbie-page h3 {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  line-height: 1.12;
+  margin: 0;
+}
+
+.robbie-shell button,
+.robbie-page button {
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.robbie-shell a,
+.robbie-page a {
+  color: var(--sea);
+}
+
+.robbie-shell :focus-visible,
+.robbie-page :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.center {
+  text-align: center;
+}
+
+.eyebrow {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* 1. Hero + Route Pills + Freshness Banner + Section Nav */
+.hero {
+  padding: 40px 0 12px;
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: clamp(2.1rem, 7vw, 3.5rem);
+  margin: 10px 0 8px;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.hero .sub {
+  color: var(--muted);
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.hairline {
+  height: 1px;
+  background: var(--line);
+  border: 0;
+  margin: 24px auto;
+  max-width: 240px;
+}
+
+.route {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 20px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.route li {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.route li span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.banner {
+  margin: 18px auto 0;
+  max-width: 700px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.banner strong {
+  color: var(--warn);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 18px 0 0;
+}
+
+.nav a {
+  background: var(--sea-soft);
+  color: var(--sea);
+  border-radius: 999px;
+  padding: 10px 16px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+/* 2. Presets + Stops + Hotels + 2+2 Splits */
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 28px 0 6px;
+}
+
+.preset {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 14px;
+  text-align: center;
+  color: var(--ink);
+  min-height: 44px;
+}
+
+.preset[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.preset .name {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 600;
+  display: block;
+}
+
+.preset .price {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  display: block;
+  margin: 4px 0;
+}
+
+.preset .note {
+  font-size: 0.82rem;
+  color: var(--muted);
+  display: block;
+}
+
+.preset .showing-badge {
+  display: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.preset[aria-pressed="true"] .showing-badge {
+  display: inline-block;
+}
+
+/* Nights / split controls: 4-across (no 3+1 wrap) */
+.nights-split-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.nights-split-grid button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 8px 6px;
+  font-weight: 600;
+  font-size: 0.84rem;
+  text-align: center;
+}
+
+.nights-split-grid button[aria-pressed="true"] {
+  border-color: var(--sea);
+  background: var(--sea-soft);
+  color: var(--sea);
+}
+
+.plan-code-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.plan-code-box input {
+  flex: 1 1 200px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+}
+
+.preset-note {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.86rem;
+  margin: 8px 0 0;
+}
+
+section.section-block,
+section.stop {
+  margin-top: 40px;
+}
+
+.section-head,
+.stop-head {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.section-head h2,
+.stop-head h2 {
+  font-size: clamp(1.75rem, 4.5vw, 2.15rem);
+  margin: 4px 0 4px;
+}
+
+.section-head .sub,
+.stop-head .dates {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 0 auto;
+  max-width: 640px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.card h3 {
+  font-size: 1.3rem;
+  margin-bottom: 8px;
+  text-align: left;
+}
+
+.group-head {
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sea);
+  margin: 16px 0 4px;
+}
+
+.group-head:first-child {
+  margin-top: 4px;
+}
+
+.group-sub {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+.hotels {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+label.hotel {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+  min-height: 44px;
+  text-align: left;
+}
+
+label.hotel.selected,
+label.hotel:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+label.hotel input {
+  margin-top: 4px;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.hotel .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.hotel .hname {
+  font-weight: 600;
+}
+
+.hotel .hmeta {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.hotel .hprice {
+  text-align: right;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.hotel .gross {
+  font-weight: 700;
+}
+
+.hotel .net {
+  font-size: 0.84rem;
+  color: var(--good);
+  font-weight: 600;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: var(--sea-soft);
+  color: var(--sea);
+  vertical-align: 1px;
+  margin-left: 6px;
+}
+
+.tag.pink {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tag.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.tag.good {
+  background: color-mix(in srgb, var(--good) 14%, var(--card));
+  color: var(--good);
+}
+
+.split-toggle {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.split-toggle button {
+  flex: 1;
+  min-width: 160px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.split-toggle button[aria-pressed="true"] {
+  border-color: var(--sea);
+  background: var(--sea-soft);
+  color: var(--sea);
+}
+
+/* 3. Ways to Shape It & 4. Payment Routing */
+.shape-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.shape-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  color: var(--ink);
+  min-height: 44px;
+}
+
+.shape-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.shape-title {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.shape-giveup {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.pay-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pay-row:last-child {
+  border-bottom: 0;
+}
+
+.toggle-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.toggle-line input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+/* 5. Excursions & Sights (16:10 Cards + Clean No-Photo Fallback) */
+.exc-group {
+  margin-top: 22px;
+}
+
+.exc-group h3 {
+  font-size: 1.5rem;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.exc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.exc {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  min-height: 44px;
+}
+
+.exc[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.exc img.ephoto {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+
+.exc-no-photo {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: var(--sea-soft);
+  color: var(--sea);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+
+.exc-no-photo .city-kicker {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.exc-no-photo .card-lead {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.exc-no-photo .no-photo-note {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.exc-body {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+}
+
+.exc .state {
+  flex: none;
+  font-weight: 700;
+  font-size: 0.78rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  min-height: 28px;
+}
+
+.exc[aria-pressed="true"] .state {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.exc .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.exc .ename {
+  font-weight: 600;
+}
+
+.exc .eprice {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.exc-src {
+  margin: 6px 4px 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* 6. Getting Between Stops & 8. Extension Scout & 9. Gaps */
+.hop {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.hop .route-line {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.gap {
+  background: var(--warn-soft);
+  border: 1px dashed var(--warn);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.small {
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+
+/* 7. Breakdown Table & Export Actions */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.robbie-shell table,
+.robbie-page table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94rem;
+}
+
+.robbie-shell th,
+.robbie-shell td,
+.robbie-page th,
+.robbie-page td {
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+td.r,
+th.r {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+tr.total td {
+  font-weight: 700;
+  border-bottom: none;
+  font-size: 1.04rem;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.actions button {
+  flex: 1;
+  min-width: 150px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--sea);
+  background: var(--sea);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 12px 14px;
+}
+
+.actions button.secondary {
+  background: var(--card);
+  color: var(--sea);
+}
+
+@media (prefers-color-scheme: dark) {
+  .actions button {
+    color: #0d1a22;
+  }
+  .actions button.secondary {
+    color: var(--sea);
+  }
+}
+
+/* Sticky Total Bar */
+.totalbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+}
+
+.totalbar .inner {
+  max-width: 880px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.totalbar .label {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.totalbar .amount {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.totalbar a {
+  font-weight: 700;
+  text-decoration: none;
+  padding: 10px 6px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+footer.robbie-footer {
+  margin-top: 44px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Mobile 390px Zero-Overflow Rules */
+@media (max-width: 640px) {
+  .exc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .robbie-main,
+  main.robbie-main {
+    padding: 0 14px 48px;
+  }
+
+  .hero {
+    padding-top: 20px;
+  }
+
+  .hero h1 {
+    font-size: 2.1rem;
+  }
+
+  .route {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .route li {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .presets {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .preset {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    text-align: left;
+  }
+
+  .preset .preset-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .preset .name {
+    font-size: 1.2rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .preset .price {
+    font-size: 1.15rem;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .nights-split-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .nights-split-grid button {
+    font-size: 0.78rem;
+    padding: 6px 4px;
+  }
+
+  label.hotel {
+    flex-wrap: wrap;
+  }
+
+  .hotel .hprice {
+    width: 100%;
+    text-align: left;
+    padding-left: 32px;
+  }
+
+  .exc-body {
+    flex-wrap: wrap;
+  }
+
+  .exc .eprice {
+    order: 3;
+    width: 100%;
+    text-align: left;
+    padding-left: 56px;
+  }
+
+  .totalbar .inner {
+    gap: 8px;
+  }
+
+  .totalbar .amount {
+    font-size: 1.2rem;
+  }
+}
+
+/* Print Rules */
+@media print {
+  .totalbar,
+  .nav,
+  .actions,
+  .presets,
+  .split-toggle,
+  .shape-grid button:not([aria-pressed="true"]) {
+    display: none !important;
+  }
+
+  body.robbie-page,
+  .robbie-shell {
+    background: #ffffff !important;
+    color: #1c2b33 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .card,
+  .hop,
+  .gap {
+    break-inside: avoid;
+    border-color: #cccccc !important;
+  }
+}

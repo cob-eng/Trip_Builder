@@ -1,0 +1,23 @@
+{
+  "name": "@tripbuilder/truth",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Strict truth-labeling, integer minor-unit money brands, ledger reconciliation, date alignment, and claim-ceiling enforcement.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/__tests__/truth.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

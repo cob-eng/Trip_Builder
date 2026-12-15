@@ -1,0 +1,379 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import type { DestinationGridCard, NightsOption } from '../types.js';
+import { formatUsd } from '../exporters/csv-export.js';
+
+export const SAMPLED_SUMMER_2027_DATES = [
+  'Jun 1, 2027',
+  'Jun 15, 2027',
+  'Jun 29, 2027',
+  'Jul 13, 2027',
+  'Jul 27, 2027',
+  'Aug 10, 2027',
+] as const;
+
+const REGIONS = [
+  'ALL',
+  'Europe',
+  'Asia',
+  'Americas',
+  'Middle East & Africa',
+  'Oceania',
+] as const;
+
+export interface DestinationsGridViewProps {
+  destinations: DestinationGridCard[];
+  title?: string | undefined;
+}
+
+/**
+ * Exact 110 Destinations night-toggle formula:
+ *   2 * sampled_flight_pp + nights * cached_hotel_nightly
+ * Strictly returns null when a destination does not have a same-date aligned baseline.
+ */
+export function computeDisplayedDestinationTotal(
+  card: DestinationGridCard,
+  nights: NightsOption
+): number | null {
+  if (card.alignedHeadlineUsd === null) return null;
+  if (nights === 5) return card.alignedHeadlineUsd;
+  const flightPp =
+    typeof card.sampledFlightPp === 'number'
+      ? card.sampledFlightPp
+      : card.flightUsd !== null
+        ? card.flightUsd / 2
+        : null;
+  const hotelNightly =
+    typeof card.cachedHotelNightly === 'number'
+      ? card.cachedHotelNightly
+      : card.hotel5nUsd !== null
+        ? card.hotel5nUsd / 5
+        : null;
+  if (flightPp === null || hotelNightly === null) return null;
+  return Math.round(2 * flightPp + nights * hotelNightly);
+}
+
+export function DestinationsGridView({
+  destinations,
+  title = '110 Destinations · Summer 2027',
+}: DestinationsGridViewProps): React.JSX.Element {
+  const [query, setQuery] = useState<string>('');
+  const [region, setRegion] = useState<(typeof REGIONS)[number]>('ALL');
+  const [alignedOnly, setAlignedOnly] = useState<boolean>(false);
+  const [nights, setNights] = useState<NightsOption>(5);
+  const [activeCity, setActiveCity] = useState<DestinationGridCard | null>(
+    null
+  );
+
+  const totalAligned = useMemo(
+    () => destinations.filter((d) => d.alignedHeadlineUsd !== null).length,
+    [destinations]
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return destinations.filter((d) => {
+      if (region !== 'ALL' && d.region !== region) return false;
+      if (alignedOnly && d.alignedHeadlineUsd === null) return false;
+      if (q) {
+        const hay =
+          `${d.city} ${d.country} ${d.region} ${d.sensoryLine}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [destinations, query, region, alignedOnly]);
+
+  const visibleAligned = useMemo(
+    () => filtered.filter((d) => d.alignedHeadlineUsd !== null).length,
+    [filtered]
+  );
+
+  const activePrice = activeCity
+    ? computeDisplayedDestinationTotal(activeCity, nights)
+    : null;
+
+  return (
+    <div className="fc-shell">
+      <main className="fc-wrap">
+        <header className="fc-hero">
+          <div className="fc-kicker">Summer 2027 · Truth-Labeled Grid</div>
+          <h1>{title}</h1>
+          <p className="fc-lede">
+            Headline totals appear strictly where a checked flight and checked
+            hotel align on the exact same sampled departure ({totalAligned}/
+            {destinations.length}). All other cities name their gap instead of
+            summing mismatched dates.
+          </p>
+          <hr className="motif" aria-hidden="true" />
+        </header>
+
+        <section className="fc-truth-note" aria-label="Truth discipline">
+          <strong>Truth discipline:</strong> Sampled across 6 summer 2027 dates
+          (Jun 1 – Aug 10, 2027). Unaligned or partial destinations are excluded
+          from headline totals and display an explicit named gap. Indicative
+          observations only; fares move and checkout is not verified.
+        </section>
+
+        <section className="fc-controls" aria-label="Filters and stay length">
+          <div className="fc-search-row">
+            <input
+              type="search"
+              className="fc-search"
+              placeholder="Search city, country, or region..."
+              aria-label="Search destinations"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+
+          <div className="fc-chips" role="group" aria-label="Region filters">
+            {REGIONS.map((reg) => (
+              <button
+                key={reg}
+                type="button"
+                className="fc-chip"
+                aria-pressed={region === reg}
+                onClick={() => setRegion(reg)}
+              >
+                {reg === 'ALL' ? 'All regions' : reg}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="fc-chip"
+              aria-pressed={alignedOnly}
+              onClick={() => setAlignedOnly((v) => !v)}
+            >
+              Aligned only ({totalAligned})
+            </button>
+          </div>
+
+          <div className="fc-nights-bar">
+            <div
+              className="fc-nights-group"
+              role="group"
+              aria-label="Stay length"
+            >
+              <span>
+                <strong>Stay length:</strong>
+              </span>
+              {([5, 7, 10, 14] as const).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={nights === n}
+                  onClick={() => setNights(n)}
+                >
+                  {n} nights{n === 5 ? ' (sampled)' : ''}
+                </button>
+              ))}
+            </div>
+            <div className="fc-meta-count">
+              {filtered.length} shown · {visibleAligned} aligned
+            </div>
+          </div>
+
+          <div className="fc-dates-strip" aria-label="Sampled departure dates">
+            <span>Sampled dates:</span>
+            {SAMPLED_SUMMER_2027_DATES.map((dt) => (
+              <span className="fc-date-pill" key={dt}>
+                {dt}
+              </span>
+            ))}
+          </div>
+
+          {nights !== 5 ? (
+            <div className="fc-extrap-banner" role="status">
+              <strong>Hotel-nightly extrapolation ({nights} nights):</strong>{' '}
+              Computed via exact formula{' '}
+              <code>2 * sampled_flight_pp + {nights} * cached_hotel_nightly</code>{' '}
+              from the 5-night sampled baseline. Labeled as hotel-nightly
+              extrapolation — never presented as a direct {nights}-night live
+              quote.
+            </div>
+          ) : null}
+        </section>
+
+        <section className="fc-grid" aria-label="Destinations">
+          {filtered.map((card) => {
+            const displayUsd = computeDisplayedDestinationTotal(card, nights);
+            return (
+              <button
+                key={card.id}
+                type="button"
+                className="fc-card"
+                onClick={() => setActiveCity(card)}
+              >
+                <div className="fc-card-top">
+                  <div className="fc-card-title">
+                    <div className="fc-city-name">{card.city}</div>
+                    <div className="fc-city-sub">
+                      {card.country} · {card.region}
+                    </div>
+                  </div>
+                  <div className="fc-price-col">
+                    {displayUsd !== null ? (
+                      <>
+                        <div className="fc-price-big">
+                          {formatUsd(displayUsd)}
+                        </div>
+                        <div className="fc-price-sub">
+                          {card.alignedDate}
+                          {nights > 5 ? ' · extrap.' : ' · 5n'}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="fc-price-gap">Named gap</div>
+                        <div className="fc-price-sub">
+                          {card.gapCode ?? 'DATE_MISMATCH'}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <p className="fc-sensory">{card.sensoryLine}</p>
+                <div className="fc-badges">
+                  {displayUsd !== null ? (
+                    <span className="fc-badge aligned">
+                      {nights === 5
+                        ? `Aligned · ${card.truthLabel}`
+                        : `Hotel-nightly extrapolation (${nights}n)`}
+                    </span>
+                  ) : (
+                    <span className="fc-badge gap">
+                      Excluded · {card.gapCode ?? 'GAP'}
+                    </span>
+                  )}
+                  <span className="fc-badge">{card.bestSeason}</span>
+                </div>
+              </button>
+            );
+          })}
+        </section>
+      </main>
+
+      {/* City Detail Sheet */}
+      {activeCity ? (
+        <div
+          className="fc-sheet-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveCity(null);
+          }}
+        >
+          <div
+            className="fc-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="fc-sheet-heading"
+          >
+            <button
+              type="button"
+              className="fc-sheet-close"
+              onClick={() => setActiveCity(null)}
+              aria-label="Close city detail"
+            >
+              Close
+            </button>
+            <div className="fc-sheet-head">
+              <div className="fc-kicker">
+                {activeCity.region} · {activeCity.country}
+              </div>
+              <h2 id="fc-sheet-heading">{activeCity.city}</h2>
+              <p className="fc-lede">{activeCity.sensoryLine}</p>
+              <hr className="motif" aria-hidden="true" />
+            </div>
+
+            {activePrice !== null ? (
+              <p>
+                <strong>
+                  {nights === 5
+                    ? `Same-date aligned 5n headline total: ${formatUsd(activePrice)}`
+                    : `Hotel-nightly extrapolation (${nights}n): ${formatUsd(activePrice)}`}
+                </strong>{' '}
+                · Departure {activeCity.alignedDate} ({activeCity.truthLabel})
+              </p>
+            ) : (
+              <p style={{ color: 'var(--warn)' }}>
+                <strong>Named Gap (excluded — no aligned total):</strong>{' '}
+                {activeCity.gapReason ??
+                  'Flight and hotel quotes do not share the same sampled departure date.'}
+              </p>
+            )}
+
+            <table className="fc-ledger">
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th>Date &amp; Source</th>
+                  <th className="num">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Flight (roundtrip)</td>
+                  <td>
+                    {activeCity.flightDate ?? 'Unchecked'} ·{' '}
+                    {activeCity.flightSource}
+                  </td>
+                  <td className="num">
+                    {activeCity.flightUsd !== null
+                      ? formatUsd(activeCity.flightUsd)
+                      : 'Gap'}
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    Hotel ({nights}n
+                    {nights > 5 ? ' extrapolated' : ' sampled'})
+                  </td>
+                  <td>
+                    {activeCity.hotelDate ?? 'Unchecked'} ·{' '}
+                    {activeCity.hotelSource}
+                  </td>
+                  <td className="num">
+                    {activeCity.hotel5nUsd !== null
+                      ? formatUsd(
+                          Math.round((activeCity.hotel5nUsd / 5) * nights)
+                        )
+                      : 'Gap'}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <p
+              style={{
+                marginTop: 12,
+                fontSize: 13,
+                color: 'var(--mut)',
+              }}
+            >
+              <strong>Best season:</strong> {activeCity.bestSeason}
+              <br />
+              <strong>Checked:</strong> {activeCity.checkedAt}
+              <br />
+              <strong>Nearby corridors:</strong>{' '}
+              {activeCity.nearbyCorridors.length > 0
+                ? activeCity.nearbyCorridors.join(', ')
+                : 'Standalone gateway'}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      <aside className="fc-sticky" aria-label="Grid truth summary">
+        <div className="fc-sticky-inner">
+          <span>
+            {visibleAligned}/{filtered.length} shown have same-date aligned
+            headline totals · {filtered.length - visibleAligned} named gaps
+            excluded
+          </span>
+          <span>Sampled baseline: 5n summer 2027</span>
+        </div>
+      </aside>
+    </div>
+  );
+}

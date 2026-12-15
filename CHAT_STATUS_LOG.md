@@ -1,0 +1,109 @@
+# TripBuilderPort — Append-Only Chat Status & Evidence Log
+
+> Append-only operational log for Jacob + Chat. Every entry is timestamped; all secrets, credentials, tokens, and personal data are strictly redacted. `REFRESH_PAUSED=true` enforced unless explicitly authorized.
+
+---
+
+## [2026-12-15 16:16:14 EST] Phase 1 Complete — Isolated Dev Env, Live Postgres 16.11, Build/Test/Verify & Vercel Readiness Audit
+
+### Compact Summary (`DONE / DOING / BLOCKED / NEXT / RISK`)
+- **DONE:**
+  - Isolated user-scope `.dev/` toolchain (zero admin): Node `v22.24.0`, npm `10.9.9`, Python `3.12.6` venv, PostgreSQL `16.11`, Git `2.44.0.windows.1`. Missing on host (admin required if containers desired later): `docker`, `WSL2`.
+  - Monorepo install/build/typecheck/test: `npm.cmd install` (`49` packages, `src/package-lock.json` 40,747 B); `npm.cmd run build:vercel` **6/6** workspaces (`next build` 9/9 routes in `2.1s`); `npm.cmd run typecheck` **0 errors** (6/6 workspaces); `npm.cmd run test` **48/48 PASS** (`solver` 25/25, `truth` 10/10, `ui` 6/6, `workers` 7/7).
+  - Live Postgres `16.11` (`127.0.0.1:5432`, db `tripbuilder`): `001_core_schema.sql` & `002_validation_tables.sql` applied cleanly → **7 tables** (`bookability_audits`, `cities`, `excursions`, `expert_routes`, `price_observations`, `provider_refresh_runs`, `trip_snapshots`) + **1 view** (`v_aligned_summer_destinations`).
+  - Deterministic Python verification (`scripts/verify/run_all.py`): **8/8 PASS** (utility parity China Ranks 1–5 & 172 tuning pools `3.69` stops / `4.13n` anchors; DAG DP 300 June solutions `0` violations + Santorini marginal `$+532.10` vs `$130` naive; Europe 66-pair matrix; Expert 244-route / 205-family corpus; bookability `0/15` fail-closed + alignment gate; Postgres DDL; TS cross-package contracts/purity; offline HTML demos `robbie-demo.html` 67 KB & `destinations-110-demo.html` 88 KB).
+  - Live UI browser audit (`http://127.0.0.1:3000`, desktop `1280x800` + mobile `390x844`, `0` console errors): `/` Dream Flow blank slate + Pareto solve + quarantine banner; `/trips/demo` Robbie live recalc `$2,342 -> $3,772 -> $3,936` + `"no Edit credit"` + named gaps + zero overflow; `/explore` `17/110` aligned vs `93` named gaps + `7n`/`10n` extrapolation notes + zero overflow; `/dev/verify` → HTTP `404` (`ENABLE_DEV_VERIFY_ROUTES=false`). Upgraded `/api/solve` to `solveTripDP` afterward and re-verified build/tests/gates.
+  - Vercel readiness (no deploy/account/payment): `src/apps/web/vercel.json` (`Root Directory=src/apps/web`, `framework=nextjs`, `maxDuration: 15`, `0` crons), `src/package.json` (`build:vercel`, Node `22.x`), names-only `src/.env.example` (`9` keys, `0` secrets), `src/packages/db/src/pool.ts` (Neon `max: 3` on `VERCEL` + `createMigrationPool`), `src/docs/VERCEL_DEPLOY.md`.
+  - Phase 2 `TRAVEL_AGENT.md` (22,133 B) reviewed design-only (`ADR-006`, manifest `present_phase2_design_only`).
+  - Independent `code-reviewer` + `security-auditor` (`flash`, verifier != builder): all 3 CRITICAL, 1 HIGH, 5 WARNING, 3 MEDIUM findings fixed and re-verified.
+- **DOING (2 Running Local Daemons):**
+  1. Portable PostgreSQL `16.11` (`127.0.0.1:5432`, started `16:06:09 EST`).
+  2. Next.js `15.5.29` production server (`http://127.0.0.1:3000`, `REFRESH_PAUSED=true`, `ENABLE_DEV_VERIFY_ROUTES=false`, started `16:08:12 EST`).
+- **BLOCKED:** None for Phase 1 local dev (GitHub/Vercel push awaits `git init` + remote setup).
+- **NEXT:** `git init` (confirm `.gitignore` excludes `.dev/` & `.env*`, commit `src/package-lock.json`) when ready to push; optional seeded live `pg` integration test; Phase 2 MCP governor only after Phase 2 greenlight.
+- **RISK:** `REFRESH_PAUSED=true` locked; `/` browser check ran prior to `/api/solve` → `solveTripDP` swap (verified by build + 48/48 tests + 8/8 gates); repo SQL queries verified at DDL/unit level (no seeded live DB query integration run yet).
+
+### Key Raw Evidence Logs (Secrets Redacted)
+
+```text
+=== VERSIONS & GIT ===
+Node:   v22.24.0
+npm:    10.9.9
+Python: Python 3.12.6
+psql:   psql (PostgreSQL) 16.11
+git:    git version 2.44.0.windows.1
+Git:    Not a git repository (no .git directory in C:\Users\isaac\TripBuilderPort)
+
+=== VERCEL CONFIG & ENV AUDIT ===
+VERCEL.JSON OK: framework=nextjs, buildCommand=cd ../.. && npm run build:vercel, maxDuration=15, crons=none
+.ENV.EXAMPLE OK: 9 keys, zero credentials/URLs
+OK  .gitignore (312 bytes)
+OK  GEMINI.md (2195 bytes)
+OK  src\package.json (875 bytes)
+OK  src\package-lock.json (40747 bytes)
+OK  src\.env.example (997 bytes)
+OK  src\apps\web\vercel.json (332 bytes)
+OK  src\apps\web\next.config.ts (549 bytes)
+OK  src\packages\db\src\pool.ts (4195 bytes)
+OK  src\docs\VERCEL_DEPLOY.md (7444 bytes)
+
+=== NEXT.JS BUILD (npm.cmd run build:vercel) ===
+Next.js 15.5.29 — Compiled successfully in 2.1s, Generating static pages (9/9)
+Route (app)               Size   First Load JS
+/                         121 B  136 kB (Static)
+/_not-found               988 B  104 kB (Static)
+/api/destinations         133 B  103 kB (Dynamic)
+/api/refresh/status       133 B  103 kB (Dynamic)
+/api/snapshots            121 B  136 kB (Dynamic)
+/api/solve                133 B  103 kB (Dynamic)
+/dev/verify               133 B  103 kB (Dynamic -> 404 when ENABLE_DEV_VERIFY_ROUTES=false)
+/explore                  121 B  136 kB (Static)
+/trips/[id]               121 B  136 kB (Dynamic)
+
+=== TYPECHECK & NODE UNIT TESTS ===
+typecheck: 6/6 workspaces (db, solver, truth, ui, workers, web) -> 0 errors
+tests:     @tripbuilder/solver 25/25 | @tripbuilder/truth 10/10 | @tripbuilder/ui 6/6 | @tripbuilder/workers 7/7 -> 48/48 PASS
+
+=== PYTHON VERIFICATION GATES (scripts/verify/run_all.py) ===
+[China Rank 1] utils=149.47 (csv 149.5) | val=$5184 (csv $5185)
+[China Rank 2] utils=153.39 (csv 153.4) | val=$5180 (csv $5182)
+[China Rank 3] utils=154.37 (csv 154.4) | val=$5115 (csv $5115)
+[Utility Tuning 172 pools] baseline avg stops=4.99 -> tuned avg stops=3.69 | tuned avg anchor nights=4.13
+[June 30-day grid] Checked 300 solutions across 30 departures: 0 invariant violations.
+[Asymmetric Return-Hop Marginal] Santorini naive outbound=$130 vs true re-optimized marginal=$+532.10 | give-ups: Lisbon: 7n -> 4n (-3n)
+[Europe Matrix] Pairs: 66 | v1=3.97 | recal=3.71 | v2=4.92 | v2 median dcost=+4.5%
+[Expert Corpus] Total routes: 244 | Complete: 241 | Route families: 205 | 12-15n Guidebook EU=4.88 Asia=4.74 vs Operator EU=8.57 Asia=7.57
+[Bookability Gate] 0/15 blocked fail-closed; overnight arrival +1 rejected with gap_reason='unaligned_dates'
+[Postgres DDL] 001_core_schema.sql (11693 chars) & 002_validation_tables.sql (3604 chars) OK
+[TS Contracts] ['@tripbuilder/db','@tripbuilder/solver','@tripbuilder/truth','@tripbuilder/ui','@tripbuilder/workers'] PASS
+[Offline HTML] destinations-110-demo.html (88 KB) -> OK | robbie-demo.html (67 KB) -> OK
+ALL VERIFICATION GATES PASSED (8/8).
+
+=== LIVE POSTGRES 16.11 SCHEMA & DAEMON LOG ===
+BASE TABLE|bookability_audits
+BASE TABLE|cities
+BASE TABLE|excursions
+BASE TABLE|expert_routes
+BASE TABLE|price_observations
+BASE TABLE|provider_refresh_runs
+BASE TABLE|trip_snapshots
+VIEW|v_aligned_summer_destinations
+2026-12-15 16:06:10.657 EST LOG: database system is ready to accept connections
+2026-12-15 16:12:58.838 EST LOG: checkpoint complete: wrote 1007 buffers (6.1%); 0 WAL file(s) added
+
+=== LIVE NEXT.JS DAEMON LOG ===
+> @tripbuilder/web@1.0.0 start
+> next start -H 127.0.0.1 -p 3000
+▲ Next.js 15.5.29 — Local: http://127.0.0.1:3000 — Ready in 720ms (0 errors, 0 warnings)
+
+=== BROWSER CONSOLE & LOGS SUMMARY ===
+ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404 on /dev/verify and aborted Next.js _rsc prefetches on navigation).
+```
+
+---
+
+## [2026-12-15 16:18:50 EST] Git Baseline Milestone — `known-good-2026-12-15`
+
+- **Milestone Gate:** ALL GREEN before commit/tag (`build:vercel` 6/6 + Next.js 9/9 routes in `1.5s`; `typecheck` 6/6 `0` errors; `npm run test` **48/48 PASS**; `scripts/verify/run_all.py` **8/8 PASS**; secret scan **348 files, 0 hits**; `.gitignore` excludes `.dev/`, `.env*`, keys, DBs, binaries/zips while tracking `src/package-lock.json`, `src/.env.example`, and `CHAT_STATUS_LOG.md`).
+- **Git Config:** Local repo initialized on branch `main`, zero remote, zero push; annotated tag `known-good-2026-12-15` created for rollback.
+- **Policy Added (`GEMINI.md`):** Every all-tests-pass milestone gets a local commit + annotated tag + `CHAT_STATUS_LOG.md` entry; never tag red.

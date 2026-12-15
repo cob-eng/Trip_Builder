@@ -1,0 +1,173 @@
+pool,kind,region,anchors,baseline_route,baseline_stops,baseline_model_total,baseline_dcost_pct,tuned_route,tuned_stops,tuned_model_total,tuned_dcost_pct,tuned_classic
+london-paris,trip,europe,"London+Paris","London 4n → Paris 3n → Bruges 2n → Amsterdam 2n → Edinburgh 3n",5,7486,-7.8,"London 4n → Bruges 3n → Paris 4n → Edinburgh 3n",4,7385,-9.1,1
+rome-barcelona,trip,europe,"Rome+Barcelona","Florence 2n → Rome 4n → Barcelona 3n → Madrid 2n → Lisbon 3n",5,6674,-1.6,"Rome 4n → Barcelona 3n → Madrid 3n → Lisbon 4n",4,6509,-4.0,1
+berlin-prague,trip,europe,"Berlin+Prague","Berlin 4n → Dresden 2n → Prague 3n → Vienna 2n → Budapest 3n",5,5451,-3.7,"Berlin 4n → Prague 3n → Vienna 3n → Budapest 4n",4,5488,-3.1,1
+lisbon-madrid,trip,europe,"Lisbon+Madrid","Barcelona 2n → Madrid 3n → Lagos 2n → Lisbon 4n → Porto 3n",5,5957,5.6,"Madrid 5n → Lisbon 5n → Porto 4n",3,5638,-0.0,1
+athens-istanbul,trip,europe,"Athens+Istanbul","Meteora 2n → Delphi 2n → Athens 4n → Istanbul 3n → Cappadocia 3n",5,5604,0.3,"Cappadocia 4n → Istanbul 5n → Athens 5n",3,5650,1.1,1
+tokyo-kyoto,trip,asia,"Tokyo+Kyoto","Tokyo 4n → Takayama 2n → Kanazawa 2n → Kyoto 3n → Osaka 3n",5,6293,-6.0,"Tokyo 4n → Takayama 3n → Kyoto 4n → Osaka 3n",4,6309,-5.7,1
+seoul-busan,trip,asia,"Seoul+Busan","Jeju 3n → Seoul 4n → Haeinsa 2n → Gyeongju 2n → Busan 3n",5,5656,-14.0,"Busan 4n → Gyeongju 3n → Seoul 4n → Haeinsa 3n",4,5457,-17.1,1
+bangkok-chiang-mai,trip,asia,"Bangkok+Chiang Mai","Krabi 2n → Bangkok 5n → Ayutthaya 2n → Chiang Mai 3n → Chiang Rai 2n",5,5285,-0.7,"Chiang Mai 5n → Bangkok 7n → Ayutthaya 2n",3,5134,-3.6,1
+hong-kong-taipei,trip,asia,"Hong Kong+Taipei","Hong Kong 4n → Guangzhou 2n → Tainan 2n → Taipei 3n → Shanghai 3n",5,6177,-3.5,"Hong Kong 4n → Guangzhou 3n → Taipei 4n → Shanghai 3n",4,6185,-3.3,1
+beijing-shanghai,trip,asia,"Beijing+Shanghai","Shanghai 3n → Suzhou 1n → Beijing 4n → Chengdu 3n → Xi'an 3n",5,5695,-1.9,"Shanghai 3n → Beijing 4n → Chengdu 4n → Xi'an 3n",4,5677,-1.8,1
+pair-Lisbon-Barcelona,pair,europe,"Lisbon+Barcelona","Florence 2n → Barcelona 3n → Madrid 2n → Lisbon 4n → Porto 3n",5,6177,4.0,"Barcelona 4n → Madrid 3n → Lisbon 4n → Porto 3n",4,6020,1.4,0
+pair-Lisbon-Paris,pair,europe,"Lisbon+Paris","Paris 3n → Bruges 2n → Porto 3n → Lisbon 4n → Lagos 2n",5,6244,-2.7,"Paris 4n → Lisbon 5n → Porto 5n",3,6102,-4.9,0
+pair-Lisbon-Amsterdam,pair,europe,"Lisbon+Amsterdam","Amsterdam 3n → Bruges 2n → Porto 3n → Lisbon 4n → Lagos 2n",5,6123,-0.9,"Amsterdam 4n → Lisbon 5n → Porto 5n",3,5966,-3.4,0
+pair-Lisbon-Prague,pair,europe,"Lisbon+Prague","Porto 2n → Lisbon 4n → Dresden 2n → Prague 3n → Vienna 3n",5,5558,2.4,"Lisbon 4n → Dresden 3n → Prague 3n → Vienna 4n",4,5508,1.4,0
+pair-Lisbon-Rome,pair,europe,"Lisbon+Rome","Florence 2n → Rome 3n → Madrid 2n → Lisbon 4n → Porto 3n",5,6225,0.8,"Rome 4n → Madrid 3n → Lisbon 4n → Porto 3n",4,6145,1.1,0
+pair-Lisbon-London,pair,europe,"Lisbon+London","London 3n → Bruges 2n → Porto 3n → Lisbon 4n → Lagos 2n",5,6344,-2.8,"London 3n → Porto 3n → Lisbon 5n → Lagos 3n",4,6150,-1.5,0
+pair-Lisbon-Madrid,pair,europe,"Lisbon+Madrid","Barcelona 2n → Madrid 3n → Lagos 2n → Lisbon 4n → Porto 3n",5,5957,5.6,"Madrid 5n → Lisbon 5n → Porto 4n",3,5638,-0.0,0
+pair-Lisbon-Berlin,pair,europe,"Lisbon+Berlin","Berlin 3n → Dresden 2n → Prague 3n → Lisbon 4n → Porto 2n",5,5605,-4.2,"Berlin 3n → Dresden 3n → Prague 3n → Lisbon 5n",4,5527,-4.5,0
+pair-Lisbon-Athens,pair,europe,"Lisbon+Athens","Lisbon 4n → Meteora 2n → Delphi 2n → Nafplio 2n → Athens 4n",5,5415,1.4,"Lisbon 4n → Meteora 3n → Delphi 2n → Athens 5n",4,5337,-0.1,0
+pair-Lisbon-Istanbul,pair,europe,"Lisbon+Istanbul","Porto 3n → Lisbon 4n → Istanbul 3n → Pamukkale 2n → Selcuk 2n",5,5704,-2.5,"Porto 4n → Lisbon 5n → Istanbul 5n",3,5872,0.4,0
+pair-Lisbon-Marrakech,pair,europe,"Lisbon+Marrakech","Barcelona 2n → Madrid 2n → Lisbon 4n → Porto 3n → Marrakech 3n",5,6086,9.2,"Marrakech 4n → Lisbon 5n → Porto 5n",3,5563,-0.2,0
+pair-Barcelona-Paris,pair,europe,"Barcelona+Paris","Paris 3n → Bruges 2n → Amsterdam 2n → Barcelona 4n → Madrid 3n",5,7011,-2.7,"Paris 4n → Barcelona 5n → Madrid 5n",3,6806,-5.6,0
+pair-Barcelona-Amsterdam,pair,europe,"Barcelona+Amsterdam","Paris 2n → Bruges 2n → Amsterdam 3n → Barcelona 4n → Madrid 3n",5,6947,0.3,"Madrid 4n → Barcelona 4n → Amsterdam 3n → Bruges 3n",4,6639,-4.1,0
+pair-Barcelona-Prague,pair,europe,"Barcelona+Prague","Barcelona 4n → Dresden 2n → Prague 3n → Vienna 2n → Budapest 3n",5,5750,-3.6,"Barcelona 4n → Prague 3n → Vienna 3n → Budapest 4n",4,5754,-3.5,0
+pair-Barcelona-Rome,pair,europe,"Barcelona+Rome","Madrid 2n → Barcelona 4n → Florence 2n → Rome 3n → Vienna 3n",5,6681,-1.5,"Barcelona 4n → Rome 4n → Vienna 6n",3,6343,-6.5,0
+pair-Barcelona-London,pair,europe,"Barcelona+London","London 3n → Bruges 2n → Paris 3n → Barcelona 4n → Dublin 2n",5,7454,-0.1,"London 3n → Bruges 3n → Amsterdam 3n → Barcelona 5n",4,7150,-4.1,0
+pair-Barcelona-Madrid,pair,europe,"Barcelona+Madrid","Florence 2n → Barcelona 4n → Madrid 3n → Lisbon 3n → Porto 2n",5,6304,1.0,"Barcelona 4n → Madrid 3n → Lisbon 4n → Porto 3n",4,6020,-3.6,0
+pair-Barcelona-Berlin,pair,europe,"Barcelona+Berlin","Berlin 3n → Dresden 2n → Prague 3n → Barcelona 4n → Madrid 2n",5,6115,-5.1,"Barcelona 4n → Prague 3n → Dresden 3n → Berlin 4n",4,5947,-7.7,0
+pair-Barcelona-Athens,pair,europe,"Barcelona+Athens","Barcelona 4n → Meteora 2n → Delphi 2n → Nafplio 2n → Athens 4n",5,5667,-1.9,"Barcelona 4n → Meteora 3n → Delphi 2n → Athens 5n",4,5590,-3.3,0
+pair-Barcelona-Istanbul,pair,europe,"Barcelona+Istanbul","Barcelona 4n → Selcuk 2n → Pamukkale 2n → Istanbul 3n → Athens 3n",5,5932,-6.5,"Barcelona 4n → Istanbul 5n → Athens 5n",3,5961,-6.1,0
+pair-Barcelona-Marrakech,pair,europe,"Barcelona+Marrakech","Florence 2n → Barcelona 4n → Madrid 2n → Lisbon 3n → Marrakech 3n",5,6426,3.3,"Barcelona 4n → Madrid 3n → Lisbon 4n → Marrakech 3n",4,6194,-0.4,0
+pair-Paris-Amsterdam,pair,europe,"Paris+Amsterdam","London 2n → Paris 4n → Bruges 2n → Amsterdam 3n → Berlin 3n",5,7281,-2.2,"Paris 4n → Bruges 3n → Amsterdam 4n → Berlin 3n",4,6954,-6.6,0
+pair-Paris-Prague,pair,europe,"Paris+Prague","Paris 4n → Vienna 3n → Prague 3n → Dresden 2n → Berlin 2n",5,6215,-1.5,"Paris 4n → Dresden 3n → Prague 3n → Vienna 4n",4,6004,-4.8,0
+pair-Paris-Rome,pair,europe,"Paris+Rome","Paris 4n → Bruges 2n → Amsterdam 2n → Rome 3n → Florence 3n",5,7183,-2.3,"Paris 4n → Rome 5n → Florence 5n",3,7040,-4.2,0
+pair-Paris-London,pair,europe,"Paris+London","London 3n → Paris 4n → Bruges 2n → Amsterdam 2n → Edinburgh 3n",5,7421,-8.6,"London 3n → Bruges 3n → Paris 4n → Edinburgh 4n",4,7219,-11.1,0
+pair-Paris-Madrid,pair,europe,"Paris+Madrid","Paris 4n → Bruges 2n → Amsterdam 2n → Madrid 3n → Porto 3n",5,6784,-0.7,"Paris 4n → Madrid 5n → Porto 5n",3,6325,-5.6,0
+pair-Paris-Berlin,pair,europe,"Paris+Berlin","Paris 4n → Bruges 2n → Prague 3n → Dresden 2n → Berlin 3n",5,6340,-9.0,"Paris 4n → Prague 3n → Dresden 3n → Berlin 4n",4,6196,-11.1,0
+pair-Paris-Athens,pair,europe,"Paris+Athens","Paris 4n → Meteora 2n → Delphi 2n → Nafplio 2n → Athens 4n",5,5948,-4.7,"Paris 4n → Meteora 3n → Delphi 2n → Athens 5n",4,5870,-6.0,0
+pair-Paris-Istanbul,pair,europe,"Paris+Istanbul","Paris 4n → Bruges 2n → Istanbul 4n → Pamukkale 2n → Selcuk 2n",5,6428,-5.5,"Paris 4n → Istanbul 5n → Pamukkale 2n → Selcuk 3n",4,6193,-9.0,0
+pair-Paris-Marrakech,pair,europe,"Paris+Marrakech","Paris 4n → Bruges 2n → Amsterdam 3n → Lagos 2n → Marrakech 3n",5,6967,2.6,"Paris 4n → Bruges 3n → Lagos 3n → Marrakech 4n",4,6590,-3.0,0
+pair-Amsterdam-Prague,pair,europe,"Amsterdam+Prague","Amsterdam 4n → Vienna 3n → Prague 3n → Dresden 2n → Berlin 2n",5,6056,0.2,"Amsterdam 4n → Dresden 3n → Prague 3n → Vienna 4n",4,5834,-3.4,0
+pair-Amsterdam-Rome,pair,europe,"Amsterdam+Rome","Paris 2n → Bruges 2n → Amsterdam 4n → Rome 3n → Florence 3n",5,7079,0.5,"Amsterdam 4n → Bruges 3n → Rome 4n → Florence 3n",4,6838,-3.0,0
+pair-Amsterdam-London,pair,europe,"Amsterdam+London","London 3n → Paris 2n → Bruges 2n → Amsterdam 4n → Edinburgh 3n",5,7334,-5.0,"London 3n → Bruges 3n → Amsterdam 4n → Edinburgh 4n",4,6967,-9.7,0
+pair-Amsterdam-Madrid,pair,europe,"Amsterdam+Madrid","Paris 2n → Bruges 2n → Amsterdam 4n → Madrid 3n → Porto 3n",5,6680,3.3,"Amsterdam 4n → Madrid 5n → Porto 5n",3,6194,-4.3,0
+pair-Amsterdam-Berlin,pair,europe,"Amsterdam+Berlin","Berlin 3n → Dresden 2n → Prague 3n → Amsterdam 4n → Bruges 2n",5,6158,-6.6,"Amsterdam 4n → Prague 3n → Dresden 3n → Berlin 4n",4,6030,-8.5,0
+pair-Amsterdam-Athens,pair,europe,"Amsterdam+Athens","Amsterdam 4n → Meteora 2n → Delphi 2n → Nafplio 2n → Athens 4n",5,5797,-3.2,"Amsterdam 4n → Meteora 3n → Delphi 2n → Athens 5n",4,5719,-4.5,0
+pair-Amsterdam-Istanbul,pair,europe,"Amsterdam+Istanbul","Amsterdam 4n → Bruges 2n → Istanbul 4n → Pamukkale 2n → Selcuk 2n",5,6256,-4.5,"Amsterdam 4n → Istanbul 5n → Pamukkale 2n → Selcuk 3n",4,6040,-7.8,0
+pair-Amsterdam-Marrakech,pair,europe,"Amsterdam+Marrakech","Berlin 3n → Amsterdam 4n → Bruges 2n → Paris 2n → Marrakech 3n",5,6968,7.2,"Marrakech 4n → Bruges 3n → Amsterdam 4n → Berlin 3n",4,6582,1.3,0
+pair-Prague-Rome,pair,europe,"Prague+Rome","Berlin 2n → Dresden 2n → Prague 4n → Rome 3n → Vienna 3n",5,5889,-2.9,"Rome 3n → Vienna 4n → Prague 4n → Dresden 3n",4,5670,-6.5,0
+pair-Prague-London,pair,europe,"Prague+London","London 3n → Vienna 3n → Prague 4n → Dresden 2n → Berlin 2n",5,6156,-7.3,"London 3n → Dresden 3n → Prague 4n → Vienna 4n",4,5935,-7.3,0
+pair-Prague-Madrid,pair,europe,"Prague+Madrid","Berlin 2n → Dresden 2n → Prague 4n → Vienna 3n → Madrid 3n",5,5693,1.0,"Madrid 3n → Vienna 4n → Prague 4n → Dresden 3n",4,5554,-1.5,0
+pair-Prague-Berlin,pair,europe,"Prague+Berlin","Berlin 3n → Dresden 2n → Prague 4n → Vienna 2n → Budapest 3n",5,5370,-5.2,"Berlin 3n → Prague 4n → Vienna 3n → Budapest 4n",4,5407,-4.5,0
+pair-Prague-Athens,pair,europe,"Prague+Athens","Vienna 3n → Prague 4n → Dresden 2n → Delphi 2n → Athens 3n",5,5412,2.9,"Vienna 3n → Athens 4n → Prague 4n → Dresden 3n",4,5401,2.7,0
+pair-Prague-Istanbul,pair,europe,"Prague+Istanbul","Berlin 2n → Dresden 2n → Prague 4n → Istanbul 3n → Vienna 3n",5,5688,-1.0,"Vienna 4n → Istanbul 4n → Prague 4n → Dresden 2n",4,5643,-1.8,0
+pair-Prague-Marrakech,pair,europe,"Prague+Marrakech","Marrakech 3n → Dresden 2n → Prague 4n → Vienna 2n → Budapest 3n",5,5543,-0.9,"Marrakech 3n → Prague 4n → Vienna 3n → Budapest 4n",4,5545,-0.8,0
+pair-Rome-London,pair,europe,"Rome+London","London 3n → Bruges 2n → Amsterdam 2n → Rome 4n → Florence 3n",5,7223,-5.4,"London 3n → Bruges 3n → Rome 4n → Florence 4n",4,7030,-7.9,0
+pair-Rome-Madrid,pair,europe,"Rome+Madrid","Florence 2n → Rome 4n → Madrid 3n → Lisbon 3n → Porto 2n",5,6365,-0.9,"Rome 4n → Madrid 3n → Lisbon 4n → Porto 3n",4,6145,-4.3,0
+pair-Rome-Berlin,pair,europe,"Rome+Berlin","Florence 2n → Rome 4n → Prague 3n → Dresden 2n → Berlin 3n",5,6150,-6.2,"Rome 4n → Prague 3n → Dresden 3n → Berlin 4n",4,5985,-8.7,0
+pair-Rome-Athens,pair,europe,"Rome+Athens","Rome 4n → Meteora 2n → Delphi 2n → Nafplio 2n → Athens 4n",5,5686,-2.8,"Rome 4n → Meteora 3n → Delphi 2n → Athens 5n",4,5608,-4.1,0
+pair-Rome-Istanbul,pair,europe,"Rome+Istanbul","Florence 2n → Rome 4n → Selcuk 2n → Istanbul 3n → Athens 3n",5,6215,-3.2,"Rome 4n → Istanbul 5n → Athens 5n",3,5993,-6.7,0
+pair-Rome-Marrakech,pair,europe,"Rome+Marrakech","Florence 2n → Rome 4n → Vienna 3n → Lisbon 2n → Marrakech 3n",5,6490,1.9,"Rome 4n → Vienna 4n → Lisbon 3n → Marrakech 3n",4,6276,-1.4,0
+pair-London-Madrid,pair,europe,"London+Madrid","London 4n → Bruges 2n → Amsterdam 2n → Madrid 3n → Porto 3n",5,6958,-1.2,"London 4n → Madrid 5n → Porto 5n",3,6519,-7.4,0
+pair-London-Berlin,pair,europe,"London+Berlin","London 4n → Bruges 2n → Prague 3n → Dresden 2n → Berlin 3n",5,6515,-9.5,"London 4n → Prague 3n → Dresden 3n → Berlin 4n",4,6387,-11.3,0
+pair-London-Athens,pair,europe,"London+Athens","London 4n → Meteora 2n → Delphi 2n → Nafplio 2n → Athens 4n",5,6139,-3.0,"London 4n → Meteora 3n → Delphi 2n → Athens 5n",4,6061,0.6,0
+pair-London-Istanbul,pair,europe,"London+Istanbul","London 4n → Bruges 2n → Amsterdam 2n → Istanbul 4n → Pamukkale 2n",5,6947,0.1,"London 4n → Istanbul 6n → Pamukkale 4n",3,6388,-4.5,0
+pair-London-Marrakech,pair,europe,"London+Marrakech","London 4n → Amsterdam 2n → Bruges 2n → Paris 3n → Marrakech 3n",5,7536,7.9,"London 4n → Bruges 3n → Amsterdam 3n → Marrakech 4n",4,7096,1.6,0
+pair-Madrid-Berlin,pair,europe,"Madrid+Berlin","Berlin 3n → Dresden 2n → Prague 2n → Madrid 4n → Porto 3n",5,5801,-4.9,"Berlin 4n → Dresden 3n → Prague 3n → Madrid 4n",4,5756,-5.6,0
+pair-Madrid-Athens,pair,europe,"Madrid+Athens","Madrid 4n → Meteora 2n → Delphi 2n → Nafplio 2n → Athens 4n",5,5497,-0.1,"Madrid 4n → Meteora 3n → Delphi 2n → Athens 5n",4,5420,-1.5,0
+pair-Madrid-Istanbul,pair,europe,"Madrid+Istanbul","Madrid 4n → Barcelona 3n → Istanbul 3n → Pamukkale 2n → Selcuk 2n",5,6139,1.2,"Madrid 4n → Istanbul 5n → Pamukkale 2n → Selcuk 3n",4,5745,-5.3,0
+pair-Madrid-Marrakech,pair,europe,"Madrid+Marrakech","Barcelona 2n → Madrid 4n → Lisbon 3n → Porto 2n → Marrakech 3n",5,6167,5.2,"Marrakech 3n → Madrid 4n → Lisbon 4n → Porto 3n",4,5848,-0.2,0
+pair-Berlin-Athens,pair,europe,"Berlin+Athens","Berlin 4n → Dresden 3n → Meteora 2n → Delphi 2n → Athens 3n",5,5432,-2.5,"Berlin 4n → Dresden 3n → Delphi 2n → Athens 5n",4,5400,-3.1,0
+pair-Berlin-Istanbul,pair,europe,"Berlin+Istanbul","Berlin 4n → Dresden 2n → Prague 3n → Istanbul 3n → Pamukkale 2n",5,5767,-5.9,"Berlin 4n → Istanbul 4n → Prague 3n → Dresden 3n",4,5761,-6.0,0
+pair-Berlin-Marrakech,pair,europe,"Berlin+Marrakech","Berlin 4n → Dresden 2n → Prague 2n → Vienna 3n → Marrakech 3n",5,5854,-3.1,"Berlin 4n → Dresden 3n → Prague 4n → Marrakech 3n",4,5675,-6.1,0
+pair-Athens-Istanbul,pair,europe,"Athens+Istanbul","Nafplio 2n → Athens 4n → Delphi 2n → Istanbul 4n → Meteora 2n",5,5551,-0.7,"Nafplio 2n → Athens 5n → Istanbul 4n → Meteora 3n",4,5485,-1.9,0
+pair-Athens-Marrakech,pair,europe,"Athens+Marrakech","Marrakech 3n → Meteora 3n → Delphi 2n → Nafplio 2n → Athens 4n",5,5416,-0.7,"Marrakech 4n → Meteora 3n → Delphi 2n → Athens 5n",4,5394,-1.1,0
+pair-Istanbul-Marrakech,pair,europe,"Istanbul+Marrakech","Marrakech 3n → Selcuk 2n → Cappadocia 2n → Istanbul 4n → Athens 3n",5,5955,-1.1,"Marrakech 3n → Athens 4n → Istanbul 4n → Cappadocia 3n",4,5895,-2.1,0
+pair-Vienna-Lisbon,pair,europe,"Vienna+Lisbon","Porto 2n → Lisbon 3n → Prague 2n → Vienna 4n → Budapest 3n",5,5608,1.8,"Lisbon 4n → Vienna 5n → Budapest 5n",3,5424,-1.6,0
+pair-Vienna-Barcelona,pair,europe,"Vienna+Barcelona","Barcelona 3n → Dresden 2n → Prague 2n → Vienna 4n → Budapest 3n",5,5698,-4.6,"Barcelona 4n → Vienna 5n → Budapest 5n",3,5672,-5.0,0
+pair-Vienna-Paris,pair,europe,"Vienna+Paris","Paris 3n → Prague 3n → Vienna 4n → Budapest 4n",4,5842,-8.9,"Paris 3n → Vienna 5n → Budapest 6n",3,5716,-10.9,0
+pair-Vienna-Amsterdam,pair,europe,"Vienna+Amsterdam","Bruges 2n → Amsterdam 3n → Prague 2n → Vienna 4n → Budapest 3n",5,5961,-3.2,"Amsterdam 3n → Vienna 5n → Budapest 6n",3,5610,-7.3,0
+pair-Vienna-Prague,pair,europe,"Vienna+Prague","Berlin 2n → Dresden 2n → Prague 3n → Vienna 4n → Budapest 3n",5,5310,-0.7,"Budapest 4n → Vienna 4n → Prague 3n → Dresden 3n",4,5208,-2.7,0
+pair-Vienna-Rome,pair,europe,"Vienna+Rome","Rome 3n → Dresden 2n → Prague 2n → Vienna 4n → Budapest 3n",5,5718,-5.4,"Rome 4n → Vienna 5n → Budapest 5n",3,5699,-5.7,0
+pair-Vienna-London,pair,europe,"Vienna+London","London 3n → Bruges 2n → Prague 2n → Vienna 4n → Budapest 3n",5,6183,-5.4,"London 3n → Vienna 5n → Budapest 6n",3,5836,-6.9,0
+pair-Vienna-Madrid,pair,europe,"Vienna+Madrid","Madrid 3n → Dresden 2n → Prague 2n → Vienna 4n → Budapest 3n",5,5582,-2.1,"Madrid 4n → Vienna 5n → Budapest 5n",3,5504,-3.4,0
+pair-Vienna-Berlin,pair,europe,"Vienna+Berlin","Berlin 3n → Dresden 2n → Prague 2n → Vienna 4n → Budapest 3n",5,5405,-5.5,"Berlin 4n → Vienna 5n → Budapest 5n",3,5444,-4.8,0
+pair-Vienna-Athens,pair,europe,"Vienna+Athens","Vienna 4n → Budapest 3n → Delphi 2n → Nafplio 2n → Athens 3n",5,5335,0.5,"Vienna 4n → Budapest 5n → Athens 5n",3,5239,-1.3,0
+pair-Vienna-Istanbul,pair,europe,"Vienna+Istanbul","Vienna 4n → Budapest 3n → Istanbul 3n → Prague 2n → Dresden 2n",5,5627,-3.2,"Vienna 5n → Istanbul 4n → Budapest 5n",3,5536,-4.8,0
+pair-Vienna-Marrakech,pair,europe,"Vienna+Marrakech","Marrakech 3n → Dresden 2n → Prague 2n → Vienna 4n → Budapest 3n",5,5578,-1.5,"Marrakech 4n → Vienna 5n → Budapest 5n",3,5488,-3.1,0
+pair-Budapest-Lisbon,pair,europe,"Budapest+Lisbon","Porto 2n → Lisbon 3n → Prague 2n → Vienna 3n → Budapest 4n",5,5567,7.6,"Lisbon 4n → Vienna 4n → Budapest 6n",3,5374,3.9,0
+pair-Budapest-Barcelona,pair,europe,"Budapest+Barcelona","Barcelona 3n → Dresden 2n → Prague 2n → Vienna 3n → Budapest 4n",5,5657,0.8,"Barcelona 4n → Vienna 4n → Budapest 6n",3,5622,0.2,0
+pair-Budapest-Paris,pair,europe,"Budapest+Paris","Paris 3n → Bruges 2n → Amsterdam 2n → Vienna 3n → Budapest 4n",5,6296,7.3,"Paris 3n → Vienna 5n → Budapest 6n",3,5716,-2.6,0
+pair-Budapest-Amsterdam,pair,europe,"Budapest+Amsterdam","Paris 2n → Bruges 2n → Amsterdam 3n → Vienna 3n → Budapest 4n",5,6232,10.2,"Amsterdam 3n → Vienna 5n → Budapest 6n",3,5610,-0.8,0
+pair-Budapest-Prague,pair,europe,"Budapest+Prague","Berlin 2n → Dresden 2n → Prague 3n → Vienna 3n → Budapest 4n",5,5268,4.6,"Vienna 4n → Prague 3n → Dresden 2n → Budapest 5n",4,5215,3.6,0
+pair-Budapest-Rome,pair,europe,"Budapest+Rome","Rome 3n → Dresden 2n → Prague 2n → Vienna 3n → Budapest 4n",5,5677,-0.1,"Rome 4n → Vienna 4n → Budapest 6n",3,5649,-0.5,0
+pair-Budapest-London,pair,europe,"Budapest+London","London 3n → Bruges 2n → Amsterdam 2n → Vienna 3n → Budapest 4n",5,6396,9.9,"London 3n → Vienna 5n → Budapest 6n",3,5836,0.2,0
+pair-Budapest-Madrid,pair,europe,"Budapest+Madrid","Barcelona 2n → Madrid 3n → Prague 2n → Vienna 3n → Budapest 4n",5,5870,9.9,"Madrid 4n → Vienna 4n → Budapest 6n",3,5454,2.2,0
+pair-Budapest-Berlin,pair,europe,"Budapest+Berlin","Berlin 3n → Dresden 2n → Prague 2n → Vienna 3n → Budapest 4n",5,5364,-0.1,"Berlin 4n → Vienna 4n → Budapest 6n",3,5394,0.5,0
+pair-Budapest-Athens,pair,europe,"Budapest+Athens","Vienna 3n → Budapest 4n → Meteora 2n → Delphi 2n → Athens 3n",5,5263,5.0,"Vienna 4n → Budapest 5n → Athens 5n",3,5239,4.5,0
+pair-Budapest-Istanbul,pair,europe,"Budapest+Istanbul","Vienna 3n → Budapest 4n → Istanbul 3n → Pamukkale 2n → Selcuk 2n",5,5504,1.3,"Vienna 4n → Istanbul 4n → Budapest 6n",3,5469,0.6,0
+pair-Budapest-Marrakech,pair,europe,"Budapest+Marrakech","Marrakech 3n → Dresden 2n → Prague 2n → Vienna 3n → Budapest 4n",5,5537,4.5,"Marrakech 4n → Vienna 4n → Budapest 6n",3,5438,2.6,0
+pair-Copenhagen-Lisbon,pair,europe,"Copenhagen+Lisbon","Copenhagen 4n → Madrid 2n → Lagos 2n → Lisbon 3n → Porto 3n",5,6243,1.7,"Copenhagen 4n → Madrid 3n → Lisbon 4n → Porto 3n",4,6171,0.6,0
+pair-Copenhagen-Barcelona,pair,europe,"Copenhagen+Barcelona","Copenhagen 4n → Dresden 2n → Berlin 2n → Barcelona 3n → Madrid 3n",5,6633,-3.3,"Copenhagen 4n → Dresden 3n → Barcelona 4n → Madrid 3n",4,6456,-5.9,0
+pair-Copenhagen-Paris,pair,europe,"Copenhagen+Paris","Paris 3n → Bruges 2n → Amsterdam 2n → Copenhagen 4n → Berlin 3n",5,7106,-4.4,"Copenhagen 4n → Paris 5n → Berlin 5n",3,7166,-3.6,0
+pair-Copenhagen-Amsterdam,pair,europe,"Copenhagen+Amsterdam","Paris 2n → Bruges 2n → Amsterdam 3n → Copenhagen 4n → Berlin 3n",5,7041,-0.8,"Copenhagen 4n → Bruges 3n → Amsterdam 4n → Berlin 3n",4,6817,-4.0,0
+pair-Copenhagen-Prague,pair,europe,"Copenhagen+Prague","Copenhagen 4n → Dresden 2n → Prague 3n → Vienna 2n → Budapest 3n",5,5751,-3.7,"Copenhagen 4n → Prague 3n → Vienna 3n → Budapest 4n",4,5769,-3.4,0
+pair-Copenhagen-Rome,pair,europe,"Copenhagen+Rome","Copenhagen 4n → Rome 3n → Florence 2n → Dresden 3n → Berlin 2n",5,6588,-5.9,"Copenhagen 4n → Dresden 3n → Rome 4n → Florence 3n",4,6562,-6.3,0
+pair-Copenhagen-London,pair,europe,"Copenhagen+London","London 3n → Bruges 2n → Amsterdam 2n → Copenhagen 4n → Berlin 3n",5,7205,-7.9,"London 3n → Bruges 3n → Copenhagen 4n → Berlin 4n",4,7019,-10.3,0
+pair-Copenhagen-Madrid,pair,europe,"Copenhagen+Madrid","Copenhagen 4n → Barcelona 2n → Madrid 3n → Lisbon 3n → Porto 2n",5,6499,1.1,"Copenhagen 4n → Madrid 3n → Lisbon 4n → Porto 3n",4,6171,-4.0,0
+pair-Copenhagen-Berlin,pair,europe,"Copenhagen+Berlin","Copenhagen 4n → Vienna 3n → Prague 2n → Dresden 2n → Berlin 3n",5,6070,-6.7,"Copenhagen 4n → Prague 3n → Dresden 3n → Berlin 4n",4,5962,-8.3,0
+pair-Copenhagen-Athens,pair,europe,"Copenhagen+Athens","Copenhagen 4n → Meteora 2n → Delphi 2n → Nafplio 2n → Athens 4n",5,5735,-1.1,"Copenhagen 4n → Meteora 3n → Delphi 2n → Athens 5n",4,5658,-2.4,0
+pair-Copenhagen-Istanbul,pair,europe,"Copenhagen+Istanbul","Copenhagen 4n → Selcuk 2n → Istanbul 3n → Dresden 3n → Berlin 2n",5,6150,-5.1,"Copenhagen 4n → Istanbul 4n → Dresden 3n → Berlin 3n",4,6223,-4.0,0
+pair-Copenhagen-Marrakech,pair,europe,"Copenhagen+Marrakech","Copenhagen 4n → Dresden 3n → Berlin 2n → Lagos 2n → Marrakech 3n",5,6336,-0.4,"Berlin 3n → Dresden 4n → Copenhagen 4n → Marrakech 3n",4,6222,-2.2,0
+pair-Stockholm-Lisbon,pair,europe,"Stockholm+Lisbon","Stockholm 4n → Madrid 2n → Lagos 2n → Lisbon 3n → Porto 3n",5,6227,2.1,"Stockholm 4n → Madrid 3n → Lisbon 4n → Porto 3n",4,6154,1.0,0
+pair-Stockholm-Barcelona,pair,europe,"Stockholm+Barcelona","Stockholm 4n → Berlin 2n → Florence 2n → Barcelona 3n → Madrid 3n",5,6961,1.8,"Stockholm 4n → Berlin 3n → Barcelona 4n → Madrid 3n",4,6820,-0.3,0
+pair-Stockholm-Paris,pair,europe,"Stockholm+Paris","Paris 3n → Bruges 2n → Amsterdam 3n → Copenhagen 2n → Stockholm 4n",5,7330,-0.7,"Paris 4n → Bruges 3n → Amsterdam 3n → Stockholm 4n",4,7200,-2.4,0
+pair-Stockholm-Amsterdam,pair,europe,"Stockholm+Amsterdam","Paris 3n → Bruges 2n → Amsterdam 3n → Copenhagen 2n → Stockholm 4n",5,7330,3.9,"Stockholm 4n → Copenhagen 3n → Amsterdam 4n → Bruges 3n",4,7005,-0.8,0
+pair-Stockholm-Prague,pair,europe,"Stockholm+Prague","Stockholm 4n → Dresden 2n → Prague 3n → Vienna 2n → Budapest 3n",5,5771,-3.3,"Stockholm 4n → Prague 3n → Vienna 3n → Budapest 4n",4,5783,-3.1,0
+pair-Stockholm-Rome,pair,europe,"Stockholm+Rome","Stockholm 4n → Vienna 3n → Meteora 2n → Rome 3n → Florence 2n",5,6644,-4.5,"Stockholm 4n → Rome 4n → Vienna 6n",3,6439,-7.4,0
+pair-Stockholm-London,pair,europe,"Stockholm+London","London 3n → Paris 3n → Bruges 2n → Amsterdam 2n → Stockholm 4n",5,7613,-0.5,"London 3n → Bruges 3n → Amsterdam 3n → Stockholm 5n",4,7221,-5.6,0
+pair-Stockholm-Madrid,pair,europe,"Stockholm+Madrid","Stockholm 4n → Barcelona 2n → Madrid 3n → Lisbon 3n → Porto 2n",5,6485,0.4,"Stockholm 4n → Madrid 3n → Lisbon 4n → Porto 3n",4,6154,-3.7,0
+pair-Stockholm-Berlin,pair,europe,"Stockholm+Berlin","Stockholm 4n → Vienna 3n → Prague 2n → Dresden 2n → Berlin 3n",5,6076,-7.2,"Stockholm 4n → Prague 3n → Dresden 3n → Berlin 4n",4,5976,-8.7,0
+pair-Stockholm-Athens,pair,europe,"Stockholm+Athens","Stockholm 4n → Meteora 2n → Delphi 2n → Nafplio 2n → Athens 4n",5,5713,-2.9,"Stockholm 4n → Meteora 3n → Delphi 2n → Athens 5n",4,5635,-4.2,0
+pair-Stockholm-Istanbul,pair,europe,"Stockholm+Istanbul","Stockholm 4n → Istanbul 3n → Pamukkale 2n → Selcuk 2n → Athens 3n",5,5921,-8.0,"Stockholm 4n → Istanbul 5n → Athens 5n",3,5988,-7.0,0
+pair-Stockholm-Marrakech,pair,europe,"Stockholm+Marrakech","Berlin 2n → Stockholm 4n → Lisbon 3n → Lagos 2n → Marrakech 3n",5,6448,0.8,"Stockholm 4n → Lisbon 4n → Lagos 3n → Marrakech 3n",4,6170,-3.5,0
+pair-Dublin-Lisbon,pair,europe,"Dublin+Lisbon","Dublin 4n → Edinburgh 2n → Porto 3n → Lisbon 3n → Lagos 2n",5,6072,3.9,"Dublin 4n → Lisbon 5n → Porto 5n",3,5710,-2.3,0
+pair-Dublin-Barcelona,pair,europe,"Dublin+Barcelona","Dublin 4n → Madrid 3n → Barcelona 3n → Bruges 2n → Edinburgh 2n",5,6669,1.8,"Dublin 4n → Barcelona 5n → Madrid 5n",3,6426,-1.9,0
+pair-Dublin-Paris,pair,europe,"Dublin+Paris","Dublin 4n → Paris 3n → Bruges 2n → Amsterdam 2n → Edinburgh 3n",5,6953,-1.8,"Dublin 4n → Paris 4n → Bruges 3n → Edinburgh 3n",4,6850,-3.2,0
+pair-Dublin-Amsterdam,pair,europe,"Dublin+Amsterdam","Dublin 4n → Paris 2n → Bruges 2n → Amsterdam 3n → Edinburgh 3n",5,6904,1.9,"Dublin 4n → Bruges 3n → Amsterdam 4n → Edinburgh 3n",4,6616,-2.3,0
+pair-Dublin-Prague,pair,europe,"Dublin+Prague","Dublin 4n → Vienna 3n → Prague 3n → Dresden 2n → Berlin 2n",5,5843,1.5,"Dublin 4n → Dresden 3n → Prague 3n → Vienna 4n",4,5633,-2.1,0
+pair-Dublin-Rome,pair,europe,"Dublin+Rome","Dublin 4n → Edinburgh 2n → Bruges 2n → Rome 3n → Florence 3n",5,6755,0.5,"Dublin 4n → Bruges 3n → Rome 4n → Florence 3n",4,6666,-0.8,0
+pair-Dublin-London,pair,europe,"Dublin+London","London 3n → Bruges 2n → Amsterdam 2n → Dublin 4n → Edinburgh 3n",5,7049,-3.4,"London 3n → Bruges 3n → Dublin 4n → Edinburgh 4n",4,6842,-6.2,0
+pair-Dublin-Madrid,pair,europe,"Dublin+Madrid","Dublin 4n → Madrid 3n → Barcelona 2n → Porto 3n → Edinburgh 2n",5,6496,6.1,"Dublin 4n → Madrid 4n → Barcelona 3n → Porto 3n",4,6342,3.6,0
+pair-Dublin-Berlin,pair,europe,"Dublin+Berlin","Dublin 4n → Edinburgh 2n → Prague 3n → Dresden 2n → Berlin 3n",5,6027,-4.5,"Dublin 4n → Prague 3n → Dresden 3n → Berlin 4n",4,5826,-7.7,0
+pair-Dublin-Athens,pair,europe,"Dublin+Athens","Dublin 4n → Meteora 2n → Delphi 2n → Nafplio 2n → Athens 4n",5,5568,-1.9,"Dublin 4n → Meteora 3n → Delphi 2n → Athens 5n",4,5490,-3.3,0
+pair-Dublin-Istanbul,pair,europe,"Dublin+Istanbul","Dublin 4n → Selcuk 2n → Pamukkale 2n → Istanbul 4n → Edinburgh 2n",5,6058,-2.9,"Dublin 4n → Istanbul 5n → Pamukkale 2n → Selcuk 3n",4,5809,-6.8,0
+pair-Dublin-Marrakech,pair,europe,"Dublin+Marrakech","Dublin 4n → Edinburgh 3n → Bruges 2n → Lagos 2n → Marrakech 3n",5,6466,5.6,"Dublin 4n → Bruges 3n → Lagos 3n → Marrakech 4n",4,6245,1.9,0
+pair-Edinburgh-Lisbon,pair,europe,"Edinburgh+Lisbon","Edinburgh 4n → Madrid 2n → Lagos 2n → Lisbon 3n → Porto 3n",5,5985,4.1,"Edinburgh 4n → Madrid 3n → Lisbon 4n → Porto 3n",4,5912,2.8,0
+pair-Edinburgh-Barcelona,pair,europe,"Edinburgh+Barcelona","Dublin 2n → Madrid 3n → Barcelona 3n → Amsterdam 2n → Edinburgh 4n",5,6772,5.3,"Edinburgh 4n → Barcelona 5n → Madrid 5n",3,6372,-0.9,0
+pair-Edinburgh-Paris,pair,europe,"Edinburgh+Paris","Dublin 2n → Paris 3n → Bruges 2n → Amsterdam 3n → Edinburgh 4n",5,6991,0.7,"Paris 4n → Bruges 3n → Amsterdam 3n → Edinburgh 4n",4,6911,-0.5,0
+pair-Edinburgh-Amsterdam,pair,europe,"Edinburgh+Amsterdam","Dublin 2n → Paris 3n → Bruges 2n → Amsterdam 3n → Edinburgh 4n",5,6991,5.6,"Dublin 3n → Bruges 3n → Amsterdam 4n → Edinburgh 4n",4,6620,-0.0,0
+pair-Edinburgh-Prague,pair,europe,"Edinburgh+Prague","Edinburgh 4n → Vienna 3n → Prague 3n → Dresden 2n → Berlin 2n",5,5779,2.3,"Edinburgh 4n → Dresden 3n → Prague 3n → Vienna 4n",4,5566,-1.5,0
+pair-Edinburgh-Rome,pair,europe,"Edinburgh+Rome","Dublin 2n → Edinburgh 4n → Amsterdam 2n → Rome 3n → Florence 3n",5,6868,4.7,"Florence 4n → Rome 5n → Edinburgh 5n",3,6594,0.5,0
+pair-Edinburgh-London,pair,europe,"Edinburgh+London","London 3n → Paris 3n → Bruges 2n → Amsterdam 2n → Edinburgh 4n",5,7324,2.6,"London 3n → Bruges 3n → Amsterdam 3n → Edinburgh 5n",4,6885,-3.6,0
+pair-Edinburgh-Madrid,pair,europe,"Edinburgh+Madrid","Edinburgh 4n → Barcelona 2n → Madrid 3n → Lisbon 3n → Porto 2n",5,6232,2.8,"Edinburgh 4n → Madrid 3n → Lisbon 4n → Porto 3n",4,5912,-2.5,0
+pair-Edinburgh-Berlin,pair,europe,"Edinburgh+Berlin","Edinburgh 4n → Copenhagen 2n → Prague 3n → Dresden 2n → Berlin 3n",5,6108,-1.2,"Edinburgh 4n → Prague 3n → Dresden 3n → Berlin 4n",4,5760,-6.9,0
+pair-Edinburgh-Athens,pair,europe,"Edinburgh+Athens","Edinburgh 4n → Meteora 2n → Delphi 2n → Nafplio 2n → Athens 4n",5,5506,-1.2,"Edinburgh 4n → Meteora 3n → Delphi 2n → Athens 5n",4,5429,-2.6,0
+pair-Edinburgh-Istanbul,pair,europe,"Edinburgh+Istanbul","Dublin 2n → Istanbul 4n → Pamukkale 2n → Selcuk 2n → Edinburgh 4n",5,6016,-1.9,"Edinburgh 4n → Istanbul 5n → Pamukkale 2n → Selcuk 3n",4,5746,-6.3,0
+pair-Edinburgh-Marrakech,pair,europe,"Edinburgh+Marrakech","Dublin 2n → Edinburgh 4n → Amsterdam 3n → Lagos 2n → Marrakech 3n",5,6652,10.7,"Edinburgh 5n → Lagos 4n → Marrakech 5n",3,6020,0.1,0
+pair-Florence-Lisbon,pair,europe,"Florence+Lisbon","Florence 4n → Rome 2n → Madrid 2n → Lisbon 3n → Porto 3n",5,6258,6.8,"Florence 4n → Madrid 3n → Lisbon 4n → Porto 3n",4,5988,2.2,0
+pair-Florence-Barcelona,pair,europe,"Florence+Barcelona","Madrid 2n → Barcelona 3n → Florence 4n → Vienna 2n → Budapest 3n",5,6303,-3.2,"Barcelona 3n → Florence 4n → Vienna 3n → Budapest 4n",4,6050,-7.1,0
+pair-Florence-Paris,pair,europe,"Florence+Paris","Paris 3n → Bruges 2n → Amsterdam 2n → Rome 3n → Florence 4n",5,7101,0.5,"Paris 4n → Rome 5n → Florence 5n",3,7040,-0.4,0
+pair-Florence-Amsterdam,pair,europe,"Florence+Amsterdam","Paris 2n → Bruges 2n → Amsterdam 3n → Rome 3n → Florence 4n",5,7037,3.9,"Florence 4n → Rome 4n → Amsterdam 3n → Bruges 3n",4,6783,0.2,0
+pair-Florence-Prague,pair,europe,"Florence+Prague","Florence 4n → Vienna 3n → Prague 3n → Dresden 2n → Berlin 2n",5,5819,0.2,"Florence 4n → Vienna 4n → Prague 3n → Dresden 3n",4,5618,-1.9,0
+pair-Florence-Rome,pair,europe,"Florence+Rome","Florence 4n → Rome 3n → Prague 2n → Vienna 2n → Budapest 3n",5,6083,-7.5,"Florence 4n → Rome 3n → Vienna 3n → Budapest 4n",4,5981,-9.1,0
+pair-Florence-London,pair,europe,"Florence+London","London 3n → Bruges 2n → Amsterdam 2n → Rome 3n → Florence 4n",5,7201,-1.6,"London 3n → Bruges 3n → Rome 4n → Florence 4n",4,7030,-4.0,0
+pair-Florence-Madrid,pair,europe,"Florence+Madrid","Florence 4n → Barcelona 2n → Madrid 3n → Lisbon 3n → Porto 2n",5,6295,2.0,"Florence 4n → Madrid 3n → Lisbon 4n → Porto 3n",4,5988,-3.0,0
+pair-Florence-Berlin,pair,europe,"Florence+Berlin","Florence 4n → Rome 3n → Prague 2n → Dresden 2n → Berlin 3n",5,6205,-1.5,"Florence 4n → Prague 3n → Dresden 3n → Berlin 4n",4,5819,-7.7,0
+pair-Florence-Athens,pair,europe,"Florence+Athens","Florence 4n → Meteora 2n → Delphi 2n → Nafplio 2n → Athens 4n",5,5543,-1.8,"Florence 4n → Meteora 3n → Delphi 2n → Athens 5n",4,5465,-3.1,0
+pair-Florence-Istanbul,pair,europe,"Florence+Istanbul","Florence 4n → Selcuk 2n → Pamukkale 2n → Istanbul 3n → Athens 3n",5,5817,-6.3,"Florence 4n → Istanbul 5n → Athens 5n",3,5844,-5.9,0
+pair-Florence-Marrakech,pair,europe,"Florence+Marrakech","Florence 4n → Vienna 3n → Budapest 4n → Marrakech 3n",4,5919,-3.3,"Marrakech 3n → Florence 4n → Vienna 3n → Budapest 4n",4,5949,-2.8,0
+pair-Porto-Lisbon,pair,europe,"Porto+Lisbon","Barcelona 2n → Madrid 3n → Lagos 2n → Lisbon 3n → Porto 4n",5,5968,12.0,"Madrid 4n → Lisbon 5n → Porto 5n",3,5575,4.6,0
+pair-Porto-Barcelona,pair,europe,"Porto+Barcelona","Florence 2n → Barcelona 3n → Madrid 2n → Lisbon 3n → Porto 4n",5,6188,3.8,"Barcelona 4n → Madrid 3n → Lisbon 3n → Porto 4n",4,6031,1.1,0
+pair-Porto-Paris,pair,europe,"Porto+Paris","Paris 3n → Bruges 2n → Madrid 2n → Lisbon 3n → Porto 4n",5,6364,0.1,"Paris 3n → Madrid 3n → Lisbon 4n → Porto 4n",4,6186,-2.7,0
+pair-Porto-Amsterdam,pair,europe,"Porto+Amsterdam","Amsterdam 3n → Bruges 2n → Madrid 2n → Lisbon 3n → Porto 4n",5,6242,2.0,"Amsterdam 3n → Madrid 3n → Lisbon 4n → Porto 4n",4,6110,-0.2,0
+pair-Porto-Prague,pair,europe,"Porto+Prague","Berlin 2n → Dresden 2n → Prague 3n → Vienna 3n → Porto 4n",5,5579,3.8,"Porto 4n → Dresden 3n → Prague 3n → Vienna 4n",4,5445,1.3,0
+pair-Porto-Rome,pair,europe,"Porto+Rome","Florence 2n → Rome 3n → Madrid 2n → Lisbon 3n → Porto 4n",5,6236,1.9,"Rome 4n → Madrid 3n → Lisbon 3n → Porto 4n",4,6156,0.6,0
+pair-Porto-London,pair,europe,"Porto+London","London 3n → Bruges 2n → Amsterdam 2n → Lisbon 3n → Porto 4n",5,6574,-1.7,"London 3n → Lisbon 5n → Porto 6n",3,6037,-6.6,0
+pair-Porto-Madrid,pair,europe,"Porto+Madrid","Barcelona 2n → Madrid 3n → Lagos 2n → Lisbon 3n → Porto 4n",5,5968,7.0,"Madrid 4n → Lisbon 5n → Porto 5n",3,5575,-0.1,0
+pair-Porto-Berlin,pair,europe,"Porto+Berlin","Berlin 3n → Dresden 2n → Prague 2n → Lisbon 3n → Porto 4n",5,5622,-3.0,"Berlin 4n → Dresden 3n → Prague 3n → Porto 4n",4,5573,-3.8,0
+pair-Porto-Athens,pair,europe,"Porto+Athens","Porto 4n → Lisbon 3n → Meteora 2n → Delphi 2n → Athens 3n",5,5456,3.4,"Porto 4n → Lisbon 3n → Delphi 2n → Athens 5n",4,5421,2.7,0
+pair-Porto-Istanbul,pair,europe,"Porto+Istanbul","Porto 4n → Lisbon 3n → Istanbul 3n → Pamukkale 2n → Selcuk 2n",5,5698,-2.1,"Porto 4n → Lisbon 4n → Istanbul 6n",3,5884,1.5,0
+pair-Porto-Marrakech,pair,europe,"Porto+Marrakech","Barcelona 2n → Madrid 2n → Lisbon 3n → Porto 4n → Marrakech 3n",5,6088,9.4,"Marrakech 4n → Lisbon 5n → Porto 5n",3,5563,0.0,0
