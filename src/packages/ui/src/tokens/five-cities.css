@@ -28,24 +28,66 @@ body.five-cities-page {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root,
-  .fc-shell,
-  body.five-cities-page {
-    --bg: #121212;
-    --card: #1c1c1c;
-    --ink: #f5f5f5;
-    --mut: #b0b0b0;
-    --line: #2e2e2e;
-    --control-border: #5a5a5a;
+  html:not([data-theme='light']),
+  html:not([data-theme='light']) .fc-shell,
+  html:not([data-theme='light']) body.five-cities-page {
+    --bg: #0f1722;
+    --card: #16202e;
+    --ink: #f1f5f9;
+    --mut: #9fb0c7;
+    --line: #243246;
+    --control-border: #3b4f6b;
     --acc: #ff5a8a;
     --acc-ink: #1a060d;
-    --acc-soft: #2e1520;
+    --acc-soft: #2b1826;
     --warn: #f4b86a;
-    --warn-soft: #2c2114;
-    --chip: #242424;
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --warn-soft: #2b2116;
+    --chip: #1c2838;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.5);
   }
+}
+
+html[data-theme='dark'],
+html[data-theme='dark'] .fc-shell,
+html[data-theme='dark'] body.five-cities-page {
+  --bg: #0f1722;
+  --card: #16202e;
+  --ink: #f1f5f9;
+  --mut: #9fb0c7;
+  --line: #243246;
+  --control-border: #3b4f6b;
+  --acc: #ff5a8a;
+  --acc-ink: #1a060d;
+  --acc-soft: #2b1826;
+  --warn: #f4b86a;
+  --warn-soft: #2b2116;
+  --chip: #1c2838;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme='dark'] body {
+  background: #0f1722;
+  color: #f1f5f9;
+}
+
+html[data-theme='dark'] .tbp-header {
+  background: rgba(15, 23, 34, 0.92);
+  border-bottom-color: #243246;
+}
+
+html[data-theme='dark'] .fc-sheet-topbar,
+html[data-theme='dark'] .fc-sheet-totalbar {
+  background: rgba(22, 32, 46, 0.92);
+  border-color: #243246;
+}
+
+.tbp-theme-toggle {
+  cursor: pointer;
+  background: transparent;
+  font: inherit;
+  min-height: 40px;
 }
 
 *,
@@ -432,8 +474,8 @@ body.five-cities-page,
 .fc-chip,
 .fc-nights-group button,
 .fc-sheet-close,
-.fc-shell button:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row),
-.five-cities-page button:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row) {
+.fc-shell button:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row):not(.fc-map-filter-btn):not(.fc-map-row-btn):not(.fc-exc-check):not(.fc-trap-toggle):not(.fc-nearby-card):not(.fc-util-btn):not(.fc-exc-more-btn),
+.five-cities-page button:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row):not(.fc-map-filter-btn):not(.fc-map-row-btn):not(.fc-exc-check):not(.fc-trap-toggle):not(.fc-nearby-card):not(.fc-util-btn):not(.fc-exc-more-btn) {
   min-height: 44px;
   padding: 8px 14px;
   border-radius: 999px;
@@ -450,8 +492,8 @@ body.five-cities-page,
 .fc-chip:hover,
 .fc-nights-group button:hover:not(:disabled),
 .fc-sheet-close:hover:not(:disabled),
-.fc-shell button:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row):hover:not(:disabled),
-.five-cities-page button:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row):hover:not(:disabled) {
+.fc-shell button:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row):not(.fc-map-filter-btn):not(.fc-map-row-btn):not(.fc-exc-check):not(.fc-trap-toggle):not(.fc-nearby-card):not(.fc-util-btn):not(.fc-exc-more-btn):hover:not(:disabled),
+.five-cities-page button:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row):not(.fc-map-filter-btn):not(.fc-map-row-btn):not(.fc-exc-check):not(.fc-trap-toggle):not(.fc-nearby-card):not(.fc-util-btn):not(.fc-exc-more-btn):hover:not(:disabled) {
   border-color: var(--acc);
   background: var(--acc-soft);
   color: var(--acc);
@@ -1012,8 +1054,26 @@ body.five-cities-page input[type="range"] {
   .tbp-header,
   .fc-controls,
   .fc-sticky,
-  .fc-sheet-backdrop {
+  .fc-sheet-bar,
+  .fc-sheet-sticky,
+  .fc-report-nav,
+  .fc-report-controls {
     display: none !important;
+  }
+
+  .fc-sheet-backdrop {
+    position: static !important;
+    background: none !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .fc-sheet-report {
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
   }
 
   body.five-cities-page,
@@ -1488,9 +1548,13 @@ body.five-cities-page input[type="range"] {
 }
 
 @media (prefers-color-scheme: dark) {
-  .fc-align-dot.is-aligned {
+  html:not([data-theme='light']) .fc-align-dot.is-aligned {
     background: #34d399;
   }
+}
+
+html[data-theme='dark'] .fc-align-dot.is-aligned {
+  background: #34d399;
 }
 
 .fc-sheet .fc-date-cell.gap .fc-dc-price {
@@ -1713,8 +1777,8 @@ body.five-cities-page input[type="range"] {
 }
 
 .fc-exc-check {
-  min-height: 36px;
-  padding: 5px 12px;
+  min-height: 40px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--control-border);
   background: var(--card);
@@ -1965,5 +2029,834 @@ body.five-cities-page input[type="range"] {
 
   .fc-hp-source {
     padding-left: 0;
+  }
+}
+
+/* ==========================================================================
+   Unified CityMap (Leaflet minimal layout CSS + custom Airbnb-calm pins)
+   ========================================================================== */
+.fc-city-map {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fc-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.fc-map-filter-btn {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.fc-map-filter-btn:hover {
+  background: var(--chip);
+  border-color: var(--ink);
+}
+
+.fc-map-filter-btn.is-active,
+.fc-map-filter-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--card);
+  border-color: var(--ink);
+}
+
+.fc-map-stage {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--chip);
+}
+
+.fc-map-canvas {
+  width: 100%;
+  height: 300px;
+  position: relative;
+  z-index: 1;
+}
+
+.fc-map-empty-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 500;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(34, 34, 34, 0.88);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* Essential Leaflet layout primitives (zero external CSS import dependency) */
+.fc-map-canvas.leaflet-container {
+  overflow: hidden;
+  background: #e8ecef;
+  font-family: inherit;
+  font-size: 12px;
+  color: #222222;
+  outline: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fc-map-canvas .leaflet-pane,
+.fc-map-canvas .leaflet-tile,
+.fc-map-canvas .leaflet-marker-icon,
+.fc-map-canvas .leaflet-marker-shadow,
+.fc-map-canvas .leaflet-tile-container,
+.fc-map-canvas .leaflet-pane > svg,
+.fc-map-canvas .leaflet-pane > canvas,
+.fc-map-canvas .leaflet-zoom-box,
+.fc-map-canvas .leaflet-image-layer,
+.fc-map-canvas .leaflet-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.fc-map-canvas .leaflet-tile,
+.fc-map-canvas .leaflet-marker-icon,
+.fc-map-canvas .leaflet-marker-shadow {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.fc-map-canvas .leaflet-tile-pane { z-index: 200; }
+.fc-map-canvas .leaflet-overlay-pane { z-index: 400; }
+.fc-map-canvas .leaflet-shadow-pane { z-index: 500; }
+.fc-map-canvas .leaflet-marker-pane { z-index: 600; }
+.fc-map-canvas .leaflet-tooltip-pane { z-index: 650; }
+.fc-map-canvas .leaflet-popup-pane { z-index: 700; }
+
+.fc-map-canvas .leaflet-tile {
+  visibility: hidden;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.fc-map-canvas .leaflet-tile-loaded {
+  visibility: inherit;
+}
+
+.fc-map-canvas .leaflet-zoom-animated {
+  transform-origin: 0 0;
+}
+
+.fc-map-canvas .leaflet-control-container {
+  position: relative;
+  z-index: 800;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+.fc-map-canvas .leaflet-top,
+.fc-map-canvas .leaflet-bottom {
+  position: absolute;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.fc-map-canvas .leaflet-top { top: 0; }
+.fc-map-canvas .leaflet-right { right: 0; }
+.fc-map-canvas .leaflet-bottom { bottom: 0; }
+.fc-map-canvas .leaflet-left { left: 0; }
+
+.fc-map-canvas .leaflet-control {
+  position: relative;
+  z-index: 800;
+  pointer-events: auto;
+  float: left;
+  clear: both;
+}
+
+.fc-map-canvas .leaflet-right .leaflet-control {
+  float: right;
+}
+
+.fc-map-canvas .leaflet-top .leaflet-control {
+  margin-top: 10px;
+}
+
+.fc-map-canvas .leaflet-left .leaflet-control {
+  margin-left: 10px;
+}
+
+.fc-map-canvas .leaflet-tile-pane {
+  filter: saturate(0.82) brightness(1.03);
+}
+
+html[data-theme='dark'] .fc-map-canvas .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(195deg) saturate(0.65) brightness(0.92) contrast(0.95);
+}
+
+.fc-pill-short {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .fc-pill-full {
+    display: none;
+  }
+
+  .fc-pill-short {
+    display: inline;
+  }
+}
+
+.fc-map-canvas .leaflet-bar {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.fc-map-canvas .leaflet-bar a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: #ffffff;
+  color: #222222;
+  text-decoration: none;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  border-bottom: 1px solid #ebebeb;
+}
+
+.fc-map-canvas .leaflet-bar a:last-child {
+  border-bottom: none;
+}
+
+.fc-map-canvas .leaflet-bar a:hover {
+  background: #f7f7f7;
+}
+
+.fc-map-canvas .leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.86);
+  color: #444444;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  border-top-left-radius: 6px;
+}
+
+.fc-map-canvas .leaflet-control-attribution a {
+  color: #222222;
+  text-decoration: none;
+}
+
+.fc-map-canvas .leaflet-interactive {
+  cursor: pointer;
+}
+
+.fc-map-canvas .leaflet-tooltip {
+  position: absolute;
+  padding: 6px 10px;
+  background: #ffffff;
+  color: #222222;
+  border: 1px solid #dddddd;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.fc-map-divicon {
+  background: transparent;
+  border: none;
+}
+
+.fc-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 11.5px;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
+  transition: transform 0.12s ease;
+}
+
+.fc-pin:hover {
+  transform: scale(1.08);
+}
+
+.fc-pin-hotel {
+  min-width: 34px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: #222222;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+
+.fc-pin-hotel.is-selected {
+  background: #ff385c;
+  color: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px #ff385c, 0 3px 10px rgba(255, 56, 92, 0.45);
+}
+
+.fc-pin-exc {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #444444;
+  border: 2px solid #767676;
+}
+
+.fc-pin-exc.is-on {
+  background: #ff385c;
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+/* Collapsible Map List */
+.fc-map-list {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--chip);
+}
+
+.fc-map-list-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.fc-map-list-summary::-webkit-details-marker {
+  display: none;
+}
+
+.fc-map-list-chev {
+  font-size: 12px;
+  transition: transform 0.15s ease;
+}
+
+.fc-map-list[open] .fc-map-list-chev {
+  transform: rotate(180deg);
+}
+
+.fc-map-list-body {
+  padding: 4px 12px 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fc-map-list-heading {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mut);
+  margin: 6px 0 4px;
+}
+
+.fc-map-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.fc-map-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 8px;
+}
+
+.fc-map-row.is-active {
+  border-color: var(--ink);
+}
+
+.fc-map-row-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  padding: 4px 2px;
+  cursor: pointer;
+}
+
+.fc-map-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.fc-map-badge-hotel {
+  min-width: 28px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #222222;
+  color: #ffffff;
+}
+
+.fc-map-badge-hotel.is-selected {
+  background: #ff385c;
+}
+
+.fc-map-badge-exc {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  border: 1.5px solid var(--control-border);
+}
+
+.fc-map-badge-exc.is-on {
+  background: #ff385c;
+  color: #ffffff;
+  border-color: #ff385c;
+}
+
+.fc-map-badge.is-unpinned {
+  background: var(--chip);
+  color: var(--mut);
+  border: 1px dashed var(--control-border);
+}
+
+.fc-map-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.fc-map-row-text strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fc-map-row-meta {
+  font-size: 11.5px;
+  color: var(--mut);
+}
+
+.fc-map-locate-link {
+  flex: none;
+  min-height: 40px;
+  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--chip);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.fc-map-locate-link:hover {
+  border-color: var(--ink);
+}
+
+/* ==========================================================================
+   Hotel Cards with Matching-Size Photos (184x138 desktop, 96x72 mobile)
+   ========================================================================== */
+.fc-hotel-pick.has-photo {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 14px;
+}
+
+.fc-hotel-thumb-wrap {
+  position: relative;
+  width: 184px;
+  flex: none;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--chip);
+}
+
+.fc-thumb-pill {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(24, 24, 24, 0.82);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  max-width: calc(100% - 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fc-hp-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fc-hp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding-left: 28px;
+}
+
+.fc-hotel-pick.has-photo .fc-hp-actions {
+  padding-left: 0;
+}
+
+.fc-pin-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-hp-map-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.fc-hp-map-link:hover {
+  background: var(--chip);
+  border-color: var(--ink);
+}
+
+.fc-hp-source-inline {
+  margin-top: 0;
+}
+
+/* ==========================================================================
+   Excursion Toolbar (Subtotal, Delta, Undo, Reset) & Traps Fold
+   ========================================================================== */
+.fc-exc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+}
+
+.fc-exc-subtotal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  font-size: 13.5px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-exc-delta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.fc-exc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fc-util-btn {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.fc-util-btn:hover:not(:disabled) {
+  background: var(--chip);
+  border-color: var(--ink);
+}
+
+.fc-util-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.fc-exc-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 2px;
+}
+
+.fc-traps-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.fc-trap-toggle {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--warn) 55%, var(--line));
+  background: var(--warn-soft);
+  color: var(--warn);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fc-trap-toggle:hover {
+  border-color: var(--warn);
+}
+
+.fc-sheet .fc-exc-row.is-trap {
+  border-style: dashed;
+}
+
+/* ==========================================================================
+   Day-by-Day Pace Toggle
+   ========================================================================== */
+.fc-pace-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* ==========================================================================
+   Compact Cost Breakdown & Export
+   ========================================================================== */
+.fc-breakdown-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--chip);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fc-bd-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13.5px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-bd-total {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+  font-size: 14.5px;
+}
+
+.fc-bd-divider {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--control-border);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--warn);
+}
+
+.fc-bd-est {
+  color: var(--mut);
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   Nearby Cities (Extension Scout)
+   ========================================================================== */
+.fc-nearby-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fc-nearby-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-height: 44px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.fc-nearby-card:hover {
+  border-color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.fc-nearby-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+
+.fc-nearby-meta {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+
+.fc-nearby-meta strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.fc-nearby-meta span {
+  color: var(--mut);
+}
+
+.fc-nearby-price {
+  margin-top: 4px;
+  font-weight: 700;
+  color: var(--acc) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-nearby-price.is-gap {
+  color: var(--warn) !important;
+}
+
+/* Mobile <= 520px overrides for CityMap, Hotel Photos & Nearby Grid */
+@media (max-width: 520px) {
+  .fc-hotel-pick.has-photo {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .fc-hotel-thumb-wrap {
+    width: 96px;
+    border-radius: 10px;
+  }
+
+  .fc-map-canvas {
+    height: 240px;
+  }
+
+  .fc-nearby-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fc-exc-toolbar {
+    padding: 10px;
+  }
+
+  .fc-map-row {
+    flex-wrap: wrap;
   }
 }

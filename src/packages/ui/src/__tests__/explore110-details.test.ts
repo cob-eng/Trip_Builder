@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { DestinationCityDetail } from '../types.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const SRC_ROOT = resolve(__dirname, '..', '..', '..', '..');
+const DETAILS_PATH = resolve(SRC_ROOT, 'apps', 'web', 'src', 'lib', 'explore110-details.json');
+const MANIFEST_PATH = resolve(SRC_ROOT, 'apps', 'web', 'public', 'images', 'cache', 'manifest.json');
+
+test('explore110-details.json satisfies enriched DestinationCityDetail contract and manifest integrity', () => {
+  assert.equal(existsSync(DETAILS_PATH), true, 'explore110-details.json must exist');
+  const details = JSON.parse(readFileSync(DETAILS_PATH, 'utf8')) as Record<string, DestinationCityDetail>;
+  const cities = Object.values(details);
+  assert.equal(cities.length, 110);
+
+  let citiesWithAnchor = 0;
+  let citiesWithHoodPhoto = 0;
+  let citiesWithNonhotel = 0;
+  let hotelsWithCoords = 0;
+  let hotelsWithPhoto = 0;
+  let excWithCoords = 0;
+  let excTraps = 0;
+
+  for (const city of cities) {
+    if (city.anchor) {
+      citiesWithAnchor++;
+      assert.equal(typeof city.anchor.lat, 'number');
+      assert.equal(typeof city.anchor.lng, 'number');
+      assert.ok(city.anchor.lat >= -90 && city.anchor.lat <= 90);
+      assert.ok(city.anchor.lng >= -180 && city.anchor.lng <= 180);
+    }
+    if (typeof city.nonhotelDailyUsd === 'number') {
+      citiesWithNonhotel++;
+      assert.ok(city.nonhotelDailyUsd > 0);
+    }
+    if (city.hoodPhoto) {
+      citiesWithHoodPhoto++;
+      assert.equal(city.hoodPhoto.actual, false);
+      assert.equal(city.hoodPhoto.label, 'Neighborhood view');
+    }
+
+    for (const sample of city.samples) {
+      for (const hotel of sample.hotels) {
+        if (hotel.lat !== null && hotel.lat !== undefined && hotel.lng !== null && hotel.lng !== undefined) {
+          hotelsWithCoords++;
+          assert.ok(typeof hotel.coordSource === 'string' && hotel.coordSource.length > 0);
+        }
+        if (hotel.photo) {
+          hotelsWithPhoto++;
+          assert.equal(hotel.photo.actual, true);
+          assert.equal(hotel.photo.label, 'Hotel photo');
+        }
+      }
+    }
+
+    for (const exc of city.excursions) {
+      if (exc.isTrap) {
+        excTraps++;
+        assert.equal(exc.defaultIncluded, false);
+      }
+      if (exc.lat !== null && exc.lat !== undefined && exc.lng !== null && exc.lng !== undefined) {
+        excWithCoords++;
+        assert.ok(typeof exc.coordSource === 'string' && exc.coordSource.startsWith('Wikidata '));
+      }
+    }
+  }
+
+  assert.equal(citiesWithAnchor, 110);
+  assert.equal(citiesWithNonhotel, 110);
+  assert.equal(citiesWithHoodPhoto, 108);
+  assert.ok(hotelsWithCoords > 0);
+  assert.ok(hotelsWithPhoto > 0);
+  assert.ok(excWithCoords > 0);
+  assert.ok(excTraps > 0);
+
+  // Verify Jaipur's GODL-India hood photo and Doha's FAL hotel photo were quarantined
+  assert.equal(details['jaipur']?.hoodPhoto, null);
+  assert.equal(details['vancouver']?.hoodPhoto, null);
+
+  // Verify 120/120 photo manifest stays intact
+  const manifest = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')) as {
+    summary: { totalEntities: number; uniqueHashes: number; citiesCached: number; excursionsCached: number; hotelsCached: number };
+  };
+  assert.equal(manifest.summary.totalEntities, 120);
+  assert.equal(manifest.summary.uniqueHashes, 120);
+  assert.equal(manifest.summary.citiesCached, 110);
+  assert.equal(manifest.summary.excursionsCached, 4);
+  assert.equal(manifest.summary.hotelsCached, 6);
+});

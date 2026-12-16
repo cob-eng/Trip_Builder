@@ -52,7 +52,7 @@ function extractJsonVar(script, name) {
 }
 
 function extractRawTemplate(script) {
-  const m = /const\s+RAW\s*=\s*`([\s\S]*?)`;/.exec(script);
+  const m = /const\s+RAW\s*=\s*`([\s\S]*?)`(?:\.trim\(\)|;)/.exec(script);
   if (!m) throw new Error('Could not find RAW template string');
   return m[1].trim().split(/\r?\n/).filter(Boolean);
 }
@@ -105,6 +105,9 @@ function main() {
   const PH = extractJsonVar(script, 'PH');
   const EXC_EXTRA = extractJsonVar(script, 'EXC_EXTRA');
   const ATLAS_FILES = extractJsonVar(script, 'ATLAS_FILES');
+  const DEST_GEO = extractJsonVar(script, 'DEST_GEO');
+  const GEOCODED = extractJsonVar(script, 'GEOCODED');
+  const MAP_PINS = extractJsonVar(script, 'MAP_PINS');
   const rawLines = extractRawTemplate(script);
 
   // Extract PHOTO_BLOCK quarantined tiles (withheld wrong-place / non-photo tiles)
@@ -117,6 +120,24 @@ function main() {
       PHOTO_BLOCK.add(sm[1]);
     }
   }
+
+  // Extract EXC_DEMOTE rules (items demoted from defaultIncluded=true to addon)
+  const EXC_DEMOTE = new Set();
+  const edMatch = /const\s+EXC_DEMOTE\s*=\s*new\s+Set\(\[([\s\S]*?)\]\);/.exec(script);
+  if (edMatch) {
+    const strRx = /"([^"]+)"/g;
+    let sm;
+    while ((sm = strRx.exec(edMatch[1])) !== null) {
+      EXC_DEMOTE.add(sm[1]);
+    }
+  }
+
+  // Extract LICENSE_OK allowlist regex from Muse
+  const licMatch = /const\s+LICENSE_OK\s*=\s*\/(.+?)\/([gimsuy]*);/.exec(script);
+  const LICENSE_OK = licMatch
+    ? new RegExp(licMatch[1], licMatch[2])
+    : /^(CC0|Public domain|No restrictions|CC BY(-SA)? [0-9.]+( [a-z]{2})?)$/i;
+  const licenseOk = (lic) => LICENSE_OK.test(String(lic || '').split(' — ')[0].trim());
 
   // Build THUMB_POS map matching Muse sprite strip layout
   const THUMB_POS = new Map();
@@ -157,7 +178,26 @@ function main() {
       .toLowerCase()
       .split(/[^a-z0-9]+/)
       .filter((w) => w.length >= 4 && !PHOTO_STOP.has(w));
-  const isQuarantined = (e) => !Array.isArray(e) || !e[0] || PHOTO_BLOCK.has(String(e[0]));
+  const normName = (s) =>
+    String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  // Index GEOCODED by city for name-based fallback when hotel URL lacks pid
+  const geocodedByCity = new Map();
+  for (const [key, val] of Object.entries(GEOCODED || {})) {
+    const pipeIdx = key.indexOf('|');
+    if (pipeIdx === -1 || !Array.isArray(val)) continue;
+    const city = key.slice(0, pipeIdx);
+    if (!geocodedByCity.has(city)) geocodedByCity.set(city, []);
+    geocodedByCity.get(city).push(val);
+  }
+
+  const isQuarantined = (e) =>
+    !Array.isArray(e) || !e[0] || PHOTO_BLOCK.has(String(e[0])) || !licenseOk(e[3]);
   const toSpritePhoto = (e, actual, label) => {
     if (isQuarantined(e)) return null;
     const ref = String(e[0]);
@@ -189,11 +229,58 @@ function main() {
       spriteUrl: `/images/cache/explore110-sprites/${dir}/${d}.webp`,
       pos,
       count,
-      alt: `${String(e[1] || 'Excursion sight')} — photograph`,
+      alt: `${String(e[1] || label || 'Destination sight')} — photograph`,
       attribution,
       actual,
       label,
     };
+  };
+
+  const resolveHotelCoord = (cityName, hotelName, hotelUrl) => {
+    const pid = (String(hotelUrl || '').match(/Hotel\.h(\d+)/) || [])[1];
+    if (pid) {
+      const g = GEOCODED?.[`${cityName}|${pid}`];
+      if (Array.isArray(g) && Number.isFinite(Number(g[0])) && Number.isFinite(Number(g[1]))) {
+        return { lat: Number(g[0]), lng: Number(g[1]), coordSource: `OSM/Wikidata ${g[3]}` };
+      }
+      const w = MAP_PINS?.hotel?.[cityName]?.[pid];
+      if (Array.isArray(w) && Number.isFinite(Number(w[0])) && Number.isFinite(Number(w[1]))) {
+        const ref = String(w[2] || '');
+        const coordSource = ref.startsWith('osm:') ? `OpenStreetMap ${ref.slice(4)}` : `Wikidata ${ref}`;
+        return { lat: Number(w[0]), lng: Number(w[1]), coordSource };
+      }
+      return { lat: null, lng: null, coordSource: null };
+    }
+    const target = normName(hotelName);
+    if (target) {
+      const list = geocodedByCity.get(cityName) || [];
+      const g = list.find((entry) => normName(entry[2]) === target);
+      if (Array.isArray(g) && Number.isFinite(Number(g[0])) && Number.isFinite(Number(g[1]))) {
+        return { lat: Number(g[0]), lng: Number(g[1]), coordSource: `OSM/Wikidata ${g[3]}` };
+      }
+    }
+    return { lat: null, lng: null, coordSource: null };
+  };
+
+  const resolveHotelPhoto = (cityName, hotelName) => {
+    const hotelsMap = PH?.[cityName]?.hotels;
+    if (!hotelsMap || typeof hotelsMap !== 'object') return null;
+    let entry = hotelsMap[hotelName];
+    if (!entry) {
+      const target = normName(hotelName);
+      if (target) {
+        const hit = Object.entries(hotelsMap).find(([k]) => normName(k) === target);
+        if (hit) entry = hit[1];
+      }
+    }
+    if (!entry) return null;
+    return toSpritePhoto(entry, true, 'Hotel photo');
+  };
+
+  const resolveHoodPhoto = (cityName) => {
+    const P = PH?.[cityName] || {};
+    const entry = !isQuarantined(P.hood) ? P.hood : (!isQuarantined(P.vhood) ? P.vhood : null);
+    return entry ? toSpritePhoto(entry, false, 'Neighborhood view') : null;
   };
   const resolveExcPhoto = (cityName, rawMeta, ex, idx) => {
     const P = PH?.[cityName] || {};
@@ -252,10 +339,13 @@ function main() {
     const parts = line.split('|');
     if (parts.length < 8) continue;
     const [name, country, region, _oldF, _oldD, peakMonths, hood, sights, trap] = parts;
+    const oldDaily = Number(_oldD);
+    const nonhotelDailyUsd = Number.isFinite(oldDaily) && oldDaily > 0 ? Math.round((oldDaily * 0.52) / 5) * 5 : null;
     rawByCity.set(name.trim(), {
       name: name.trim(),
       country: country.trim(),
       region: mapRegion(region),
+      nonhotelDailyUsd,
       bestSeason: formatBestSeason(peakMonths || ''),
       hood: (hood || '').trim(),
       sights: (sights || '').trim(),
@@ -459,16 +549,26 @@ function main() {
             .filter((x) => Array.isArray(x) && Number.isFinite(Number(x[1])))
             .sort((a, b) => Number(a[1]) - Number(b[1]))
             .slice(0, 4)
-            .map((h) => ({
-              name: String(h[0] ?? 'Hotel'),
-              nightlyUsd: Math.round(Number(h[1]) * 100) / 100,
-              stars: Number.isFinite(Number(h[2])) ? Number(h[2]) : null,
-              rating: Number.isFinite(Number(h[3])) ? Number(h[3]) : null,
-              area: String(h[4] ?? ''),
-              refundable: Boolean(h[5]),
-              source: String(h[6] ?? 'Hotel Cache'),
-              url: typeof h[7] === 'string' && h[7].startsWith('https://') ? h[7] : null,
-            }))
+            .map((h) => {
+              const hotelName = String(h[0] ?? 'Hotel');
+              const hotelUrl = typeof h[7] === 'string' && h[7].startsWith('https://') ? h[7] : null;
+              const coord = resolveHotelCoord(cityName, hotelName, hotelUrl);
+              const photo = resolveHotelPhoto(cityName, hotelName);
+              return {
+                name: hotelName,
+                nightlyUsd: Math.round(Number(h[1]) * 100) / 100,
+                stars: Number.isFinite(Number(h[2])) ? Number(h[2]) : null,
+                rating: Number.isFinite(Number(h[3])) ? Number(h[3]) : null,
+                area: String(h[4] ?? ''),
+                refundable: Boolean(h[5]),
+                source: String(h[6] ?? 'Hotel Cache'),
+                url: hotelUrl,
+                lat: coord.lat,
+                lng: coord.lng,
+                coordSource: coord.coordSource,
+                photo,
+              };
+            })
         : [];
       const flight = f
         ? {
@@ -503,18 +603,45 @@ function main() {
     });
 
     const rawExcList = Array.isArray(EXC?.[cityName]) ? EXC[cityName] : [];
-    const excursions = rawExcList.slice(0, 10).map((ex, idx) => ({
-      id: `${id}-exc-${idx}`,
-      name: String(ex[0] ?? 'Sight'),
-      priceUsd: Number.isFinite(Number(ex[1])) ? Number(ex[1]) : 0,
-      defaultIncluded: idx < 3,
-      priceNote: String(ex[3] ?? ''),
-      duration: String(ex[4] ?? ''),
-      bookingTip: String(ex[5] ?? ''),
-      verdict: String(ex[6] ?? ''),
-      sensory: String(ex[7] ?? ''),
-      photo: resolveExcPhoto(cityName, rawMeta, ex, idx),
-    }));
+    const cityExcPins = Array.isArray(MAP_PINS?.exc?.[cityName]) ? MAP_PINS.exc[cityName] : [];
+    const excursions = rawExcList.slice(0, 10).map((ex, idx) => {
+      const name = String(ex[0] ?? 'Sight');
+      let dflt = Number(ex[2]);
+      if (
+        dflt === 0 &&
+        [...EXC_DEMOTE].some((k) => {
+          const [c, prefix] = k.split('|');
+          return c === cityName && name.startsWith(prefix);
+        })
+      ) {
+        dflt = 1;
+      }
+      const pin = cityExcPins.find((p) => Array.isArray(p) && p[0] === idx);
+      return {
+        id: `${id}-exc-${idx}`,
+        name,
+        priceUsd: Number.isFinite(Number(ex[1])) ? Number(ex[1]) : 0,
+        defaultIncluded: dflt === 0,
+        isTrap: dflt === 2,
+        priceNote: String(ex[3] ?? ''),
+        duration: String(ex[4] ?? ''),
+        bookingTip: String(ex[5] ?? ''),
+        verdict: String(ex[6] ?? ''),
+        sensory: String(ex[7] ?? ''),
+        photo: resolveExcPhoto(cityName, rawMeta, ex, idx),
+        lat: pin && Number.isFinite(Number(pin[1])) ? Number(pin[1]) : null,
+        lng: pin && Number.isFinite(Number(pin[2])) ? Number(pin[2]) : null,
+        distanceKm: pin && Number.isFinite(Number(pin[4])) ? Number(pin[4]) : null,
+        coordSource: pin && pin[3] ? `Wikidata ${pin[3]}` : null,
+      };
+    });
+
+    const geoEntry = DEST_GEO?.[cityName];
+    const geoPt = Array.isArray(geoEntry?.[0]?.[0]) ? geoEntry[0][0] : null;
+    const anchor =
+      geoPt && Number.isFinite(Number(geoPt[0])) && Number.isFinite(Number(geoPt[1]))
+        ? { lat: Number(geoPt[0]), lng: Number(geoPt[1]) }
+        : null;
 
     detailsById[id] = {
       id,
@@ -526,6 +653,9 @@ function main() {
       trap: String(dObj.trap || rawMeta?.trap || ''),
       fareBandUsd: Array.isArray(dObj.fare) && dObj.fare.length === 2 ? [Number(dObj.fare[0]), Number(dObj.fare[1])] : null,
       hotelBandUsd: Array.isArray(dObj.hotel) && dObj.hotel.length === 2 ? [Number(dObj.hotel[0]), Number(dObj.hotel[1])] : null,
+      anchor,
+      nonhotelDailyUsd: rawMeta?.nonhotelDailyUsd ?? null,
+      hoodPhoto: resolveHoodPhoto(cityName),
       samples: sampleSlots,
       excursions,
     };
@@ -672,7 +802,19 @@ function main() {
   writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2), 'utf8');
 
   let excTotal = 0, excWithPhoto = 0, excActual = 0, excIllustrative = 0;
+  let excWithCoords = 0, excTraps = 0, citiesWithAnchor = 0, citiesWithHoodPhoto = 0;
+  let citiesWithNonhotel = 0, hotelsTotal = 0, hotelsWithCoords = 0, hotelsWithPhoto = 0;
   for (const d of Object.values(detailsById)) {
+    if (d.anchor) citiesWithAnchor++;
+    if (d.hoodPhoto) citiesWithHoodPhoto++;
+    if (d.nonhotelDailyUsd !== null && d.nonhotelDailyUsd !== undefined) citiesWithNonhotel++;
+    for (const s of d.samples) {
+      for (const h of s.hotels) {
+        hotelsTotal++;
+        if (h.lat !== null && h.lng !== null) hotelsWithCoords++;
+        if (h.photo) hotelsWithPhoto++;
+      }
+    }
     for (const ex of d.excursions) {
       excTotal++;
       if (ex.photo) {
@@ -680,10 +822,23 @@ function main() {
         if (ex.photo.actual) excActual++;
         else excIllustrative++;
       }
+      if (ex.lat !== null && ex.lng !== null) excWithCoords++;
+      if (ex.isTrap) excTraps++;
     }
   }
   console.log('EXPLORE 110 SUMMARY:', JSON.stringify(outData.summary));
   console.log('EXCURSION PHOTOS:', JSON.stringify({ excTotal, excWithPhoto, excActual, excIllustrative, quarantinedRules: PHOTO_BLOCK.size }));
+  console.log('DETAILS ENRICHMENT:', JSON.stringify({
+    citiesWithAnchor,
+    citiesWithHoodPhoto,
+    citiesWithNonhotel,
+    hotelsTotal,
+    hotelsWithCoords,
+    hotelsWithPhoto,
+    excTotal,
+    excWithCoords,
+    excTraps,
+  }));
   console.log('PHOTO MANIFEST SUMMARY:', JSON.stringify(manifest.summary));
 }
 

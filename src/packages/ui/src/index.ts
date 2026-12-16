@@ -45,6 +45,11 @@ export {
 } from './components/DestinationsGridView.js';
 
 export {
+  CityMap,
+  type CityMapProps,
+} from './components/CityMap.js';
+
+export {
   DreamFlowWizard,
   mapElicitationToUtilityParams,
   type DreamFlowWizardProps,

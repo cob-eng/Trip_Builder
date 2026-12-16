@@ -269,6 +269,10 @@ export interface DestinationSampleHotel {
   refundable: boolean;
   source: string;
   url: string | null;
+  lat?: number | null | undefined;
+  lng?: number | null | undefined;
+  coordSource?: string | null | undefined;
+  photo?: DestinationSpritePhoto | null | undefined;
 }
 
 export interface DestinationSampleSlot {
@@ -295,12 +299,17 @@ export interface DestinationExcursionItem {
   name: string;
   priceUsd: number;
   defaultIncluded: boolean;
+  isTrap?: boolean | undefined;
   priceNote: string;
   duration: string;
   bookingTip: string;
   verdict: string;
   sensory: string;
   photo?: DestinationSpritePhoto | null | undefined;
+  lat?: number | null | undefined;
+  lng?: number | null | undefined;
+  distanceKm?: number | null | undefined;
+  coordSource?: string | null | undefined;
 }
 
 export interface DestinationCityDetail {
@@ -313,6 +322,9 @@ export interface DestinationCityDetail {
   trap: string;
   fareBandUsd: [number, number] | null;
   hotelBandUsd: [number, number] | null;
+  anchor?: { lat: number; lng: number } | null | undefined;
+  nonhotelDailyUsd?: number | null | undefined;
+  hoodPhoto?: DestinationSpritePhoto | null | undefined;
   samples: DestinationSampleSlot[];
   excursions: DestinationExcursionItem[];
 }

@@ -3,11 +3,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DestinationCityDetail,
+  DestinationExcursionItem,
   DestinationGridCard,
+  DestinationSpritePhoto,
   NightsOption,
 } from '../types.js';
-import { formatUsd } from '../exporters/csv-export.js';
+import { escapeCsvCell, formatUsd } from '../exporters/csv-export.js';
 import { isLocalOfflinePhoto, safeUrl } from '../exporters/static-html.js';
+import { CityMap } from './CityMap.js';
 
 export const SAMPLED_SUMMER_2027_DATES = [
   'Jun 1, 2027',
@@ -27,15 +30,55 @@ const REGIONS = [
   'Oceania',
 ] as const;
 
-type SheetFoldKey = 'stays' | 'dates' | 'excursions' | 'days' | 'traps';
+type SheetFoldKey =
+  | 'map'
+  | 'stays'
+  | 'dates'
+  | 'excursions'
+  | 'days'
+  | 'breakdown'
+  | 'traps'
+  | 'nearby';
+
+interface SheetUndoSnapshot {
+  selectedHotelIdx: number;
+  enabledExcIds: string[];
+}
 
 const DEFAULT_OPEN_FOLDS: Record<SheetFoldKey, boolean> = {
+  map: true,
   stays: true,
   dates: false,
   excursions: true,
   days: false,
+  breakdown: false,
   traps: false,
+  nearby: false,
 };
+
+function googleMapsSearchUrl(query: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function renderSpritePhoto(
+  photo: DestinationSpritePhoto,
+  className: string
+): React.JSX.Element {
+  const spritePosPct =
+    photo.count > 1 ? (photo.pos / (photo.count - 1)) * 100 : 0;
+  return (
+    <span
+      className={className}
+      role="img"
+      aria-label={photo.alt}
+      style={{
+        backgroundImage: `url(${photo.spriteUrl})`,
+        backgroundSize: `${photo.count * 100}% auto`,
+        backgroundPosition: `${spritePosPct}% 50%`,
+      }}
+    />
+  );
+}
 
 export interface DestinationsGridViewProps {
   destinations: DestinationGridCard[];
@@ -87,16 +130,20 @@ export function DestinationsGridView({
   const [selectedSampleIdx, setSelectedSampleIdx] = useState<number>(0);
   const [selectedHotelIdx, setSelectedHotelIdx] = useState<number>(0);
   const [enabledExcIds, setEnabledExcIds] = useState<string[]>([]);
+  const [undoStack, setUndoStack] = useState<SheetUndoSnapshot[]>([]);
   const [splitWays, setSplitWays] = useState<1 | 2 | 3 | 4>(1);
+  const [dayPace, setDayPace] = useState<1 | 2>(1);
   const [openFolds, setOpenFolds] =
     useState<Record<SheetFoldKey, boolean>>(DEFAULT_OPEN_FOLDS);
   const [showAllExcursions, setShowAllExcursions] = useState<boolean>(false);
-  const [activeJumpFold, setActiveJumpFold] = useState<SheetFoldKey>('stays');
+  const [showTraps, setShowTraps] = useState<boolean>(false);
+  const [activeJumpFold, setActiveJumpFold] = useState<SheetFoldKey>('map');
 
   const detailCacheRef = useRef<Map<string, DestinationCityDetail>>(new Map());
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const sheetTriggerRef = useRef<HTMLButtonElement | null>(null);
   const sheetCloseRef = useRef<HTMLButtonElement | null>(null);
+  const sheetScrollRef = useRef<HTMLDivElement | null>(null);
 
   const closeSheet = useCallback((): void => {
     setActiveCity(null);
@@ -110,9 +157,13 @@ export function DestinationsGridView({
   useEffect(() => {
     if (!activeCity) return;
     sheetCloseRef.current?.focus();
+    sheetScrollRef.current?.scrollTo({ top: 0 });
     setOpenFolds(DEFAULT_OPEN_FOLDS);
     setShowAllExcursions(false);
-    setActiveJumpFold('stays');
+    setShowTraps(false);
+    setUndoStack([]);
+    setDayPace(1);
+    setActiveJumpFold('map');
 
     let cancelled = false;
     const applyLoadedDetail = (d: DestinationCityDetail): void => {
@@ -215,8 +266,82 @@ export function DestinationsGridView({
     if (!cityDetail) return 0;
     return cityDetail.excursions
       .filter((e) => enabledExcIds.includes(e.id))
-      .reduce((sum, e) => sum + Math.round(e.priceUsd * 2), 0);
+      .reduce((sum, e) => sum + Math.round(e.priceUsd), 0);
   }, [cityDetail, enabledExcIds]);
+
+  const defaultExcIds = useMemo(
+    () =>
+      cityDetail
+        ? cityDetail.excursions
+            .filter((e) => e.defaultIncluded)
+            .map((e) => e.id)
+        : [],
+    [cityDetail]
+  );
+
+  const defaultExcursionsUsdFor2 = useMemo(() => {
+    if (!cityDetail) return 0;
+    return cityDetail.excursions
+      .filter((e) => e.defaultIncluded)
+      .reduce((sum, e) => sum + Math.round(e.priceUsd), 0);
+  }, [cityDetail]);
+
+  const excDeltaUsd = activeExcursionsUsdFor2 - defaultExcursionsUsdFor2;
+
+  const mainExcursions = useMemo(
+    () =>
+      cityDetail ? cityDetail.excursions.filter((e) => !e.isTrap) : [],
+    [cityDetail]
+  );
+
+  const trapExcursions = useMemo(
+    () =>
+      cityDetail ? cityDetail.excursions.filter((e) => e.isTrap) : [],
+    [cityDetail]
+  );
+
+  const excIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    cityDetail?.excursions.forEach((ex, idx) => {
+      map.set(ex.id, idx + 1);
+    });
+    return map;
+  }, [cityDetail]);
+
+  const pinnedMapSummary = useMemo(() => {
+    const hotels = activeSample?.hotels ?? [];
+    const excs = cityDetail?.excursions ?? [];
+    const hPinned = hotels.filter(
+      (h) => typeof h.lat === 'number' && typeof h.lng === 'number'
+    ).length;
+    const ePinned = excs.filter(
+      (e) => typeof e.lat === 'number' && typeof e.lng === 'number'
+    ).length;
+    if (hPinned === 0 && ePinned === 0) {
+      return 'City center view · locate unpinned stays & sights below';
+    }
+    return `${hPinned} hotel pin${hPinned === 1 ? '' : 's'} · ${ePinned} excursion pin${ePinned === 1 ? '' : 's'}`;
+  }, [activeSample, cityDetail]);
+
+  const nearbyCities = useMemo(() => {
+    if (!activeCity) return [];
+    return destinations
+      .filter((d) => d.id !== activeCity.id && d.region === activeCity.region)
+      .sort((a, b) => {
+        const aUsd = computeDisplayedDestinationTotal(a, nights);
+        const bUsd = computeDisplayedDestinationTotal(b, nights);
+        if (aUsd !== null && bUsd !== null) return aUsd - bUsd;
+        if (aUsd !== null) return -1;
+        if (bUsd !== null) return 1;
+        return a.city.localeCompare(b.city);
+      })
+      .slice(0, 3);
+  }, [activeCity, destinations, nights]);
+
+  const nonhotelAllowanceUsd =
+    typeof cityDetail?.nonhotelDailyUsd === 'number'
+      ? Math.round(cityDetail.nonhotelDailyUsd * nights)
+      : null;
 
   const perPersonUsd =
     activeObservedTotal !== null
@@ -260,10 +385,140 @@ export function DestinationsGridView({
     return `Named gap on ${dateLbl}`;
   }, [activeSample, activeHotel, activeCity]);
 
+  function selectCityHotel(nextIdx: number): void {
+    if (nextIdx === selectedHotelIdx) return;
+    setUndoStack((prev) => [
+      ...prev.slice(-19),
+      { selectedHotelIdx, enabledExcIds },
+    ]);
+    setSelectedHotelIdx(nextIdx);
+  }
+
   function toggleCityExcursion(excId: string): void {
+    setUndoStack((prev) => [
+      ...prev.slice(-19),
+      { selectedHotelIdx, enabledExcIds },
+    ]);
     setEnabledExcIds((prev) =>
       prev.includes(excId) ? prev.filter((x) => x !== excId) : [...prev, excId]
     );
+  }
+
+  function handleUndoPick(): void {
+    setUndoStack((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1];
+      if (last) {
+        setSelectedHotelIdx(last.selectedHotelIdx);
+        setEnabledExcIds(last.enabledExcIds);
+      }
+      return prev.slice(0, -1);
+    });
+  }
+
+  function handleResetPicks(): void {
+    const isDefaultHotel = selectedHotelIdx === 0;
+    const isDefaultExcs =
+      enabledExcIds.length === defaultExcIds.length &&
+      defaultExcIds.every((id) => enabledExcIds.includes(id));
+    if (isDefaultHotel && isDefaultExcs) return;
+    setUndoStack((prev) => [
+      ...prev.slice(-19),
+      { selectedHotelIdx, enabledExcIds },
+    ]);
+    setSelectedHotelIdx(0);
+    setEnabledExcIds(defaultExcIds);
+  }
+
+  function handleDownloadCityCsv(): void {
+    if (!activeCity) return;
+    const rows: string[][] = [
+      ['Section', 'Item', 'TruthLabel', 'AmountUsd', 'Notes'],
+    ];
+    const dateLabel = activeSample?.dateLabel ?? activeCity.alignedDate ?? 'Sampled';
+    if (activeSample?.flight) {
+      rows.push([
+        'Observed',
+        `Flights (roundtrip for 2) - ${activeSample.flight.airline}`,
+        'cached',
+        String(Math.round(activeSample.flight.farePpUsd * 2)),
+        `${dateLabel}; ${activeSample.flight.source}; checked ${activeSample.flight.checkedAt}`,
+      ]);
+    } else {
+      rows.push([
+        'Observed',
+        'Flights (roundtrip for 2)',
+        'gap',
+        '',
+        `Named gap on ${dateLabel}`,
+      ]);
+    }
+    if (activeHotel) {
+      rows.push([
+        'Observed',
+        `Hotel (${nights}n) - ${activeHotel.name}`,
+        nights === 5 ? 'cached' : 'estimate',
+        String(Math.round(activeHotel.nightlyUsd * nights)),
+        `${Math.round(activeHotel.nightlyUsd)}/nt; ${activeHotel.source}${nights > 5 ? '; hotel-nightly extrapolation' : ''}`,
+      ]);
+    } else {
+      rows.push([
+        'Observed',
+        `Hotel (${nights}n)`,
+        'gap',
+        '',
+        `Named gap on ${dateLabel}`,
+      ]);
+    }
+    rows.push([
+      'Observed Total',
+      `Observed Flight + Hotel Total (${nights}n, 2 travelers)`,
+      activeObservedTotal !== null ? (nights === 5 ? 'cached' : 'estimate') : 'gap',
+      activeObservedTotal !== null ? String(activeObservedTotal) : '',
+      activeObservedTotal !== null
+        ? 'Strictly excludes food, transport, and excursions'
+        : 'Excluded - unaligned or partial quotes',
+    ]);
+    rows.push([
+      'Quarantined Estimates (Separate)',
+      `Food & transport allowance (${nights}n)`,
+      'estimate',
+      nonhotelAllowanceUsd !== null ? String(nonhotelAllowanceUsd) : '',
+      typeof cityDetail?.nonhotelDailyUsd === 'number'
+        ? `${cityDetail.nonhotelDailyUsd}/day x ${nights} nights - never summed into observed total`
+        : 'Not available',
+    ]);
+    rows.push([
+      'Quarantined Estimates (Separate)',
+      `Excursions (${enabledExcIds.length} selected, for 2)`,
+      'estimate',
+      String(activeExcursionsUsdFor2),
+      'Advisory sights total - never summed into observed total',
+    ]);
+    if (cityDetail) {
+      for (const ex of cityDetail.excursions) {
+        if (!enabledExcIds.includes(ex.id)) continue;
+        rows.push([
+          'Quarantined Excursions',
+          ex.name,
+          'estimate',
+          String(Math.round(ex.priceUsd)),
+          `${ex.priceUsd === 0 ? 'Free' : `$${ex.priceUsd} for 2`}; ${ex.duration || 'Sight'}`,
+        ]);
+      }
+    }
+    const csv = rows
+      .map((r) => r.map((cell) => escapeCsvCell(cell)).join(','))
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${activeCity.id}-summer-2027-${nights}n.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
   function handleFoldToggle(foldKey: SheetFoldKey, isOpen: boolean): void {
@@ -518,6 +773,7 @@ export function DestinationsGridView({
           }}
         >
           <div
+            ref={sheetScrollRef}
             className="fc-sheet fc-sheet-report"
             role="dialog"
             aria-modal="true"
@@ -623,10 +879,10 @@ export function DestinationsGridView({
                 >
                   <button
                     type="button"
-                    className={`fc-tab-btn${activeJumpFold === 'dates' ? ' is-active' : ''}`}
-                    onClick={() => jumpToFold('dates', 'fc-sec-dates')}
+                    className={`fc-tab-btn${activeJumpFold === 'map' ? ' is-active' : ''}`}
+                    onClick={() => jumpToFold('map', 'fc-sec-map')}
                   >
-                    6 Dates
+                    Map
                   </button>
                   <button
                     type="button"
@@ -651,10 +907,17 @@ export function DestinationsGridView({
                   </button>
                   <button
                     type="button"
+                    className={`fc-tab-btn${activeJumpFold === 'breakdown' ? ' is-active' : ''}`}
+                    onClick={() => jumpToFold('breakdown', 'fc-sec-breakdown')}
+                  >
+                    Breakdown
+                  </button>
+                  <button
+                    type="button"
                     className={`fc-tab-btn${activeJumpFold === 'traps' ? ' is-active' : ''}`}
                     onClick={() => jumpToFold('traps', 'fc-sec-traps')}
                   >
-                    Entry &amp; traps
+                    More
                   </button>
                 </nav>
 
@@ -727,6 +990,41 @@ export function DestinationsGridView({
               ) : null}
 
               <div className="fc-folds">
+                {/* 0. Interactive City Map (Hotels + Excursions) */}
+                {cityDetail ? (
+                  <details
+                    id="fc-sec-map"
+                    className="fc-fold"
+                    open={openFolds.map}
+                    onToggle={(e) =>
+                      handleFoldToggle('map', e.currentTarget.open)
+                    }
+                  >
+                    <summary className="fc-fold-summary">
+                      <div className="fc-fold-head">
+                        <span className="fc-fold-title">Interactive map</span>
+                        <span className="fc-fold-sub">{pinnedMapSummary}</span>
+                      </div>
+                      <span className="fc-fold-chev" aria-hidden="true">
+                        ▾
+                      </span>
+                    </summary>
+                    <div className="fc-fold-body">
+                      <CityMap
+                        city={activeCity.city}
+                        country={activeCity.country}
+                        anchor={cityDetail.anchor}
+                        hotels={activeSample?.hotels ?? []}
+                        selectedHotelIdx={selectedHotelIdx}
+                        onSelectHotel={selectCityHotel}
+                        excursions={cityDetail.excursions}
+                        enabledExcIds={enabledExcIds}
+                        onToggleExcursion={toggleCityExcursion}
+                      />
+                    </div>
+                  </details>
+                ) : null}
+
                 {/* 1. Stays & Flights for Selected Date (Open by default) */}
                 <details
                   id="fc-sec-stays"
@@ -816,55 +1114,116 @@ export function DestinationsGridView({
                         <div className="fc-hotel-picks">
                           {activeSample.hotels.map((h, hIdx) => {
                             const picked = hIdx === selectedHotelIdx;
+                            const hasHotelPhoto = Boolean(
+                              h.photo && isLocalOfflinePhoto(h.photo.spriteUrl)
+                            );
+                            const hasHoodPhoto = Boolean(
+                              !hasHotelPhoto &&
+                                cityDetail?.hoodPhoto &&
+                                isLocalOfflinePhoto(
+                                  cityDetail.hoodPhoto.spriteUrl
+                                )
+                            );
+                            const displayPhoto = hasHotelPhoto
+                              ? h.photo
+                              : hasHoodPhoto
+                                ? cityDetail?.hoodPhoto
+                                : null;
+                            const photoPillLabel = hasHotelPhoto
+                              ? 'Hotel photo'
+                              : 'Neighborhood view';
+                            const isPinned =
+                              typeof h.lat === 'number' &&
+                              typeof h.lng === 'number';
                             return (
                               <div
                                 key={`${h.name}-${hIdx}`}
-                                className={`fc-hotel-pick${picked ? ' active' : ''}`}
+                                className={`fc-hotel-pick${picked ? ' active' : ''}${displayPhoto ? ' has-photo' : ''}`}
                               >
-                                <button
-                                  type="button"
-                                  className="fc-hotel-pick-btn"
-                                  aria-pressed={picked}
-                                  onClick={() => setSelectedHotelIdx(hIdx)}
-                                >
-                                  <span
-                                    className={`fc-radio-dot${picked ? ' is-on' : ''}`}
-                                    aria-hidden="true"
-                                  />
-                                  <div className="fc-hp-main">
-                                    <strong>{h.name}</strong>
-                                    <div className="fc-sub-meta">
-                                      {h.area || activeCity.city}
-                                      {h.stars ? ` · ${h.stars}★` : ''}
-                                      {h.rating ? ` · ${h.rating}/10` : ''}
-                                      {h.refundable ? ' · Refundable' : ''}
-                                    </div>
-                                  </div>
-                                  <div className="fc-hp-price">
-                                    <strong>
-                                      {formatUsd(
-                                        Math.round(h.nightlyUsd * nights)
-                                      )}
-                                    </strong>
-                                    <span>
-                                      {formatUsd(Math.round(h.nightlyUsd))}/nt
+                                {displayPhoto ? (
+                                  <div className="fc-hotel-thumb-wrap">
+                                    {renderSpritePhoto(
+                                      displayPhoto,
+                                      'fc-exc-sprite'
+                                    )}
+                                    <span
+                                      className={`fc-thumb-pill${hasHotelPhoto ? ' is-actual' : ' is-hood'}`}
+                                    >
+                                      <span className="fc-pill-full">
+                                        {photoPillLabel}
+                                      </span>
+                                      <span
+                                        className="fc-pill-short"
+                                        aria-hidden="true"
+                                      >
+                                        {hasHotelPhoto ? 'Hotel' : 'Area view'}
+                                      </span>
                                     </span>
                                   </div>
-                                </button>
-                                <div className="fc-sub-meta fc-hp-source">
-                                  Source: {h.source}
-                                  {h.url ? (
-                                    <>
-                                      {' · '}
-                                      <a
-                                        href={safeUrl(h.url)}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                      >
-                                        Inspect hotel listing ↗
-                                      </a>
-                                    </>
-                                  ) : null}
+                                ) : null}
+                                <div className="fc-hp-content">
+                                  <button
+                                    type="button"
+                                    className="fc-hotel-pick-btn"
+                                    aria-pressed={picked}
+                                    onClick={() => selectCityHotel(hIdx)}
+                                  >
+                                    <span
+                                      className={`fc-radio-dot${picked ? ' is-on' : ''}`}
+                                      aria-hidden="true"
+                                    />
+                                    <div className="fc-hp-main">
+                                      <strong>{h.name}</strong>
+                                      <div className="fc-sub-meta">
+                                        {h.area || activeCity.city}
+                                        {h.stars ? ` · ${h.stars}★` : ''}
+                                        {h.rating ? ` · ${h.rating}/10` : ''}
+                                        {h.refundable ? ' · Refundable' : ''}
+                                      </div>
+                                    </div>
+                                    <div className="fc-hp-price">
+                                      <strong>
+                                        {formatUsd(
+                                          Math.round(h.nightlyUsd * nights)
+                                        )}
+                                      </strong>
+                                      <span>
+                                        {formatUsd(Math.round(h.nightlyUsd))}/nt
+                                      </span>
+                                    </div>
+                                  </button>
+                                  <div className="fc-hp-actions">
+                                    {isPinned ? (
+                                      <span className="fc-pin-chip">
+                                        Pinned H{hIdx + 1}
+                                      </span>
+                                    ) : null}
+                                    <a
+                                      className="fc-hp-map-link"
+                                      href={googleMapsSearchUrl(
+                                        `${h.name} ${activeCity.city} ${activeCity.country}`
+                                      )}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                    >
+                                      Map ↗
+                                    </a>
+                                    <span className="fc-sub-meta fc-hp-source-inline">
+                                      Source: {h.source}
+                                      {h.url ? (
+                                        <>
+                                          {' · '}
+                                          <a
+                                            href={safeUrl(h.url)}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                          >
+                                            Inspect listing ↗
+                                          </a>
+                                        </>
+                                      ) : null}
+                                    </span>
+                                  </div>
                                 </div>
                               </div>
                             );
@@ -988,20 +1347,60 @@ export function DestinationsGridView({
                       </span>
                     </summary>
                     <div className="fc-fold-body">
+                      <div className="fc-exc-toolbar">
+                        <div
+                          className="fc-exc-subtotal"
+                          aria-live="polite"
+                          aria-atomic="true"
+                        >
+                          <span>
+                            Excursions subtotal:{' '}
+                            <strong>
+                              ≈ {formatUsd(activeExcursionsUsdFor2)}
+                            </strong>
+                          </span>
+                          <span className="fc-exc-delta">
+                            {excDeltaUsd === 0
+                              ? 'at defaults'
+                              : excDeltaUsd > 0
+                                ? `+${formatUsd(excDeltaUsd)} vs defaults`
+                                : `-${formatUsd(Math.abs(excDeltaUsd))} vs defaults`}
+                          </span>
+                        </div>
+                        <div className="fc-exc-actions">
+                          <button
+                            type="button"
+                            className="fc-util-btn"
+                            disabled={undoStack.length === 0}
+                            onClick={handleUndoPick}
+                          >
+                            ↩ Undo
+                          </button>
+                          <button
+                            type="button"
+                            className="fc-util-btn"
+                            onClick={handleResetPicks}
+                          >
+                            Reset picks
+                          </button>
+                        </div>
+                      </div>
                       <p className="fc-sec-sub">
-                        Toggle sights to anchor your day-by-day outline.
-                        Excursion costs stay separate from the observed flight +
-                        hotel total.
+                        Toggle sights here or on the map to anchor your
+                        day-by-day outline. Excursion costs stay separate from
+                        the observed flight + hotel total.
                       </p>
                       <div className="fc-exc-list">
                         {(showAllExcursions
-                          ? cityDetail.excursions
-                          : cityDetail.excursions.slice(0, 4)
-                        ).map((ex) => {
+                          ? mainExcursions
+                          : mainExcursions.slice(0, 4)
+                        ).map((ex: DestinationExcursionItem) => {
                           const on = enabledExcIds.includes(ex.id);
                           const p = ex.photo;
-                          const spritePosPct =
-                            p && p.count > 1 ? (p.pos / (p.count - 1)) * 100 : 0;
+                          const pinNum = excIndexMap.get(ex.id);
+                          const isPinned =
+                            typeof ex.lat === 'number' &&
+                            typeof ex.lng === 'number';
                           return (
                             <article
                               key={ex.id}
@@ -1009,16 +1408,7 @@ export function DestinationsGridView({
                             >
                               <div className="fc-exc-thumb-wrap">
                                 {p && isLocalOfflinePhoto(p.spriteUrl) ? (
-                                  <span
-                                    className="fc-exc-sprite"
-                                    role="img"
-                                    aria-label={p.alt}
-                                    style={{
-                                      backgroundImage: `url(${p.spriteUrl})`,
-                                      backgroundSize: `${p.count * 100}% auto`,
-                                      backgroundPosition: `${spritePosPct}% 50%`,
-                                    }}
-                                  />
+                                  renderSpritePhoto(p, 'fc-exc-sprite')
                                 ) : (
                                   <span className="fc-exc-thumb-gap">
                                     Photo withheld
@@ -1033,7 +1423,7 @@ export function DestinationsGridView({
                                   <span className="fc-exc-price">
                                     {ex.priceUsd === 0
                                       ? 'Free'
-                                      : `${formatUsd(ex.priceUsd)}/pp`}
+                                      : `${formatUsd(ex.priceUsd)} for 2`}
                                   </span>
                                   <button
                                     type="button"
@@ -1055,20 +1445,32 @@ export function DestinationsGridView({
                                     {ex.verdict || ex.bookingTip}
                                   </div>
                                 ) : null}
-                                {p ? (
-                                  <div className="fc-exc-credit">
-                                    {p.actual
-                                      ? 'Actual place'
-                                      : 'Illustrative city view'}
-                                    {p.attribution ? ` · ${p.attribution}` : ''}
-                                  </div>
-                                ) : null}
+                                <div className="fc-exc-meta-row">
+                                  {isPinned && pinNum ? (
+                                    <span className="fc-pin-chip">
+                                      Pin #{pinNum}
+                                      {typeof ex.distanceKm === 'number'
+                                        ? ` · ${ex.distanceKm.toFixed(1)} km`
+                                        : ''}
+                                    </span>
+                                  ) : null}
+                                  {p ? (
+                                    <span className="fc-exc-credit">
+                                      {p.actual
+                                        ? 'Actual place'
+                                        : 'Illustrative city view'}
+                                      {p.attribution
+                                        ? ` · ${p.attribution}`
+                                        : ''}
+                                    </span>
+                                  ) : null}
+                                </div>
                               </div>
                             </article>
                           );
                         })}
                       </div>
-                      {cityDetail.excursions.length > 4 ? (
+                      {mainExcursions.length > 4 ? (
                         <button
                           type="button"
                           className="fc-exc-more-btn"
@@ -1076,8 +1478,81 @@ export function DestinationsGridView({
                         >
                           {showAllExcursions
                             ? 'Show fewer excursions'
-                            : `Show all ${cityDetail.excursions.length} excursions`}
+                            : `Show all ${mainExcursions.length} excursions`}
                         </button>
+                      ) : null}
+
+                      {trapExcursions.length > 0 ? (
+                        <div className="fc-traps-group">
+                          <button
+                            type="button"
+                            className="fc-trap-toggle"
+                            aria-expanded={showTraps}
+                            onClick={() => setShowTraps((v) => !v)}
+                          >
+                            <span>
+                              ⚠ {showTraps ? 'Hide' : 'Show'} tourist traps
+                              &amp; skip-default ({trapExcursions.length})
+                            </span>
+                            <span aria-hidden="true">
+                              {showTraps ? '▴' : '▾'}
+                            </span>
+                          </button>
+                          {showTraps ? (
+                            <div className="fc-exc-list fc-exc-trap-list">
+                              {trapExcursions.map((ex) => {
+                                const on = enabledExcIds.includes(ex.id);
+                                const p = ex.photo;
+                                return (
+                                  <article
+                                    key={ex.id}
+                                    className={`fc-exc-row is-trap${on ? ' is-on' : ''}`}
+                                  >
+                                    <div className="fc-exc-thumb-wrap">
+                                      {p && isLocalOfflinePhoto(p.spriteUrl) ? (
+                                        renderSpritePhoto(p, 'fc-exc-sprite')
+                                      ) : (
+                                        <span className="fc-exc-thumb-gap">
+                                          Photo withheld
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="fc-exc-body">
+                                      <div className="fc-exc-top">
+                                        <strong className="fc-exc-name">
+                                          {ex.name}
+                                        </strong>
+                                        <span className="fc-badge gap">
+                                          Skip-default
+                                        </span>
+                                        <span className="fc-exc-price">
+                                          {ex.priceUsd === 0
+                                            ? 'Free'
+                                            : `${formatUsd(ex.priceUsd)} for 2`}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          className={`fc-exc-check${on ? ' is-on' : ''}`}
+                                          aria-pressed={on}
+                                          onClick={() =>
+                                            toggleCityExcursion(ex.id)
+                                          }
+                                        >
+                                          {on ? '✓ Included' : '+ Add anyway'}
+                                        </button>
+                                      </div>
+                                      {ex.verdict || ex.bookingTip ? (
+                                        <div className="fc-exc-tip">
+                                          {ex.verdict || ex.bookingTip}
+                                        </div>
+                                      ) : null}
+                                    </div>
+                                  </article>
+                                );
+                              })}
+                            </div>
+                          ) : null}
+                        </div>
                       ) : null}
                     </div>
                   </details>
@@ -1109,6 +1584,31 @@ export function DestinationsGridView({
                       </span>
                     </summary>
                     <div className="fc-fold-body">
+                      <div className="fc-pace-row">
+                        <span className="fc-ctrl-label">Pace</span>
+                        <div
+                          className="fc-seg-track"
+                          role="group"
+                          aria-label="Day-by-day pace"
+                        >
+                          <button
+                            type="button"
+                            className="fc-seg-btn"
+                            aria-pressed={dayPace === 1}
+                            onClick={() => setDayPace(1)}
+                          >
+                            1 sight / day
+                          </button>
+                          <button
+                            type="button"
+                            className="fc-seg-btn"
+                            aria-pressed={dayPace === 2}
+                            onClick={() => setDayPace(2)}
+                          >
+                            2 sights / day
+                          </button>
+                        </div>
+                      </div>
                       <ol className="fc-day-list">
                         <li>
                           <span className="fc-day-badge">Day 0</span>
@@ -1118,28 +1618,42 @@ export function DestinationsGridView({
                             neighborhood walk.
                           </span>
                         </li>
-                        {Array.from(
-                          { length: Math.min(nights - 1, 7) },
-                          (_, d) => {
-                            const pickedExcs = cityDetail.excursions.filter(
-                              (e) => enabledExcIds.includes(e.id)
+                        {(() => {
+                          const pickedExcs = mainExcursions.filter((e) =>
+                            enabledExcIds.includes(e.id)
+                          );
+                          const fullDays = Math.min(nights - 1, 7);
+                          return Array.from({ length: fullDays }, (_, d) => {
+                            const slice = pickedExcs.slice(
+                              d * dayPace,
+                              d * dayPace + dayPace
                             );
-                            const anchor =
-                              pickedExcs[d % Math.max(1, pickedExcs.length)];
                             return (
                               <li key={d}>
                                 <span className="fc-day-badge">
                                   Day {d + 1}
                                 </span>
                                 <span>
-                                  {anchor
-                                    ? `${anchor.name} — one anchor, rest unscripted.`
-                                    : `Unscripted neighborhood wandering in ${cityDetail.hood.split(';')[0]}.`}
+                                  {slice.length === 2 ? (
+                                    <>
+                                      <strong>{slice[0]?.name}</strong>{' '}
+                                      (morning) +{' '}
+                                      <strong>{slice[1]?.name}</strong>{' '}
+                                      (afternoon).
+                                    </>
+                                  ) : slice.length === 1 ? (
+                                    <>
+                                      <strong>{slice[0]?.name}</strong> — one
+                                      anchor, rest unscripted.
+                                    </>
+                                  ) : (
+                                    `Unscripted neighborhood wandering in ${cityDetail.hood.split(';')[0]}.`
+                                  )}
                                 </span>
                               </li>
                             );
-                          }
-                        )}
+                          });
+                        })()}
                         <li>
                           <span className="fc-day-badge">Day {nights}</span>
                           <span>
@@ -1152,7 +1666,133 @@ export function DestinationsGridView({
                   </details>
                 ) : null}
 
-                {/* 5. Entry, best months & local traps (Collapsed by default) */}
+                {/* 5. Breakdown & Export (Collapsed by default) */}
+                <details
+                  id="fc-sec-breakdown"
+                  className="fc-fold"
+                  open={openFolds.breakdown}
+                  onToggle={(e) =>
+                    handleFoldToggle('breakdown', e.currentTarget.open)
+                  }
+                >
+                  <summary className="fc-fold-summary">
+                    <div className="fc-fold-head">
+                      <span className="fc-fold-title">
+                        Breakdown &amp; export
+                      </span>
+                      <span className="fc-fold-sub">
+                        {activeObservedTotal !== null
+                          ? `Observed ${formatUsd(activeObservedTotal)} · CSV, print & live-check links`
+                          : 'Named gap · advisory allowances, CSV & live-check links'}
+                      </span>
+                    </div>
+                    <span className="fc-fold-chev" aria-hidden="true">
+                      ▾
+                    </span>
+                  </summary>
+                  <div className="fc-fold-body">
+                    <div className="fc-breakdown-card">
+                      <div className="fc-bd-row">
+                        <span>Flights (observed, roundtrip for 2)</span>
+                        <strong>
+                          {activeSample?.flight
+                            ? formatUsd(
+                                Math.round(activeSample.flight.farePpUsd * 2)
+                              )
+                            : 'Named gap'}
+                        </strong>
+                      </div>
+                      <div className="fc-bd-row">
+                        <span>
+                          Hotel (observed, {nights}n
+                          {nights > 5 ? ' extrap.' : ''})
+                        </span>
+                        <strong>
+                          {activeHotel
+                            ? formatUsd(
+                                Math.round(activeHotel.nightlyUsd * nights)
+                              )
+                            : 'Named gap'}
+                        </strong>
+                      </div>
+                      <div className="fc-bd-row fc-bd-total">
+                        <span>Observed Flight + Hotel Total</span>
+                        <strong>
+                          {activeObservedTotal !== null
+                            ? formatUsd(activeObservedTotal)
+                            : 'Named gap — excluded'}
+                        </strong>
+                      </div>
+
+                      <div className="fc-bd-divider">
+                        Separate estimates (quarantined — never summed above)
+                      </div>
+                      <div className="fc-bd-row fc-bd-est">
+                        <span>
+                          Food &amp; transport allowance
+                          {typeof cityDetail?.nonhotelDailyUsd === 'number'
+                            ? ` (${formatUsd(cityDetail.nonhotelDailyUsd)}/day × ${nights}n)`
+                            : ''}
+                        </span>
+                        <span>
+                          {nonhotelAllowanceUsd !== null
+                            ? `≈ ${formatUsd(nonhotelAllowanceUsd)}`
+                            : 'Not available'}
+                        </span>
+                      </div>
+                      <div className="fc-bd-row fc-bd-est">
+                        <span>
+                          Excursions (your picks, {enabledExcIds.length}{' '}
+                          selected)
+                        </span>
+                        <span>≈ {formatUsd(activeExcursionsUsdFor2)}</span>
+                      </div>
+                    </div>
+
+                    <div className="fc-outbound-links">
+                      <button
+                        type="button"
+                        className="fc-util-btn"
+                        onClick={handleDownloadCityCsv}
+                      >
+                        Download CSV
+                      </button>
+                      <button
+                        type="button"
+                        className="fc-util-btn"
+                        onClick={() => window.print()}
+                      >
+                        Print / PDF
+                      </button>
+                      <a
+                        className="fc-outbound-btn"
+                        href={`https://www.google.com/travel/flights?q=Flights+to+${encodeURIComponent(activeCity.city)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Google Flights ↗
+                      </a>
+                      <a
+                        className="fc-outbound-btn"
+                        href={`https://www.google.com/travel/hotels/${encodeURIComponent(`${activeCity.city} ${activeCity.country}`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Google Hotels ↗
+                      </a>
+                      <a
+                        className="fc-outbound-btn"
+                        href={`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(`${activeCity.city}, ${activeCity.country}`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Booking.com ↗
+                      </a>
+                    </div>
+                  </div>
+                </details>
+
+                {/* 6. Entry, best months & local traps (Collapsed by default) */}
                 <details
                   id="fc-sec-traps"
                   className="fc-fold"
@@ -1195,27 +1835,84 @@ export function DestinationsGridView({
                           <strong>Watch out for:</strong> {cityDetail.trap}
                         </p>
                       ) : null}
-                      <div className="fc-outbound-links">
-                        <a
-                          className="fc-outbound-btn"
-                          href={`https://www.google.com/travel/flights?q=Flights+to+${encodeURIComponent(activeCity.city)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Google Flights ↗
-                        </a>
-                        <a
-                          className="fc-outbound-btn"
-                          href={`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(`${activeCity.city}, ${activeCity.country}`)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Booking.com ↗
-                        </a>
-                      </div>
                     </div>
                   </div>
                 </details>
+
+                {/* 7. Nearby cities to combine (Extension Scout, collapsed by default) */}
+                {nearbyCities.length > 0 ? (
+                  <details
+                    id="fc-sec-nearby"
+                    className="fc-fold"
+                    open={openFolds.nearby}
+                    onToggle={(e) =>
+                      handleFoldToggle('nearby', e.currentTarget.open)
+                    }
+                  >
+                    <summary className="fc-fold-summary">
+                      <div className="fc-fold-head">
+                        <span className="fc-fold-title">
+                          Nearby cities to combine
+                        </span>
+                        <span className="fc-fold-sub">
+                          {nearbyCities.length} cheapest in {activeCity.region}{' '}
+                          · 1-click jump
+                        </span>
+                      </div>
+                      <span className="fc-fold-chev" aria-hidden="true">
+                        ▾
+                      </span>
+                    </summary>
+                    <div className="fc-fold-body">
+                      <p className="fc-sec-sub">
+                        Lowest-cost same-region destinations in this snapshot.
+                        Transfer between cities is not priced.
+                      </p>
+                      <div className="fc-nearby-grid">
+                        {nearbyCities.map((nc) => {
+                          const ncUsd = computeDisplayedDestinationTotal(
+                            nc,
+                            nights
+                          );
+                          return (
+                            <button
+                              key={nc.id}
+                              type="button"
+                              className="fc-nearby-card"
+                              onClick={() => setActiveCity(nc)}
+                            >
+                              {isLocalOfflinePhoto(nc.localPhotoPath) ? (
+                                <img
+                                  className="fc-nearby-photo"
+                                  src={nc.localPhotoPath}
+                                  alt={
+                                    nc.localPhotoAlt ??
+                                    `${nc.city}, ${nc.country}`
+                                  }
+                                  width={320}
+                                  height={200}
+                                  loading="lazy"
+                                  decoding="async"
+                                />
+                              ) : null}
+                              <div className="fc-nearby-meta">
+                                <strong>{nc.city}</strong>
+                                <span>{nc.country}</span>
+                                <span
+                                  className={`fc-nearby-price${ncUsd === null ? ' is-gap' : ''}`}
+                                >
+                                  {ncUsd !== null
+                                    ? `${formatUsd(ncUsd)} (${nights}n)`
+                                    : 'Named gap'}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </details>
+                ) : null}
               </div>
             </div>
 
