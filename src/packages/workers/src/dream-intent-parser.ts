@@ -295,7 +295,7 @@ export async function parseDreamIntent(
         contents: [{ role: 'user', parts: [{ text: prompt.slice(0, 1000) }] }],
         generationConfig: {
           temperature: 0.1,
-          maxOutputTokens: 256,
+          maxOutputTokens: 16384,
           responseMimeType: 'application/json',
         },
       }),
@@ -314,7 +314,7 @@ export async function parseDreamIntent(
         content?: { parts?: Array<{ text?: string }> };
       }>;
     };
-    const rawText = body?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const rawText = body?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim() || undefined;
     if (!rawText) {
       return parseDreamIntentDeterministic(
         prompt,
