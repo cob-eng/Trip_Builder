@@ -29,6 +29,7 @@ import {
   parseDreamIntent,
 } from '@tripbuilder/workers';
 import { buildExplore110DynamicRoute } from '@/lib/explore110-route-builder';
+import { buildLiveTripReport } from '@/lib/live-trip-report-builder';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { SUMMER_2027_110_DESTINATIONS } from '@/lib/sample-data';
 
@@ -253,11 +254,6 @@ function validateSolvePayload(
       ? b.dateFlexibility
       : 'plus_minus_3d';
 
-  const adv =
-    b.advancedMode && typeof b.advancedMode === 'object'
-      ? (b.advancedMode as Record<string, unknown>)
-      : undefined;
-
   const utilityVersion: UtilityVersion = b.utilityVersion === 'v3' ? 'v3' : 'v2';
   const softBudgetCents =
     typeof b.softBudgetCents === 'number' &&
@@ -284,24 +280,6 @@ function validateSolvePayload(
       dateFlexibility,
       rewards: sanitizeRewardsInput(b.rewards),
       heldCards: sanitizeHeldCardsInput(b.heldCards),
-      advancedMode:
-        adv && adv.enabled === true
-          ? {
-              enabled: true,
-              lambda:
-                typeof adv.lambda === 'number' && Number.isFinite(adv.lambda)
-                  ? Math.min(200, Math.max(20, adv.lambda))
-                  : 66,
-              mu:
-                typeof adv.mu === 'number' && Number.isFinite(adv.mu)
-                  ? Math.min(400, Math.max(0, adv.mu))
-                  : 241,
-              B:
-                typeof adv.B === 'number' && Number.isFinite(adv.B)
-                  ? Math.min(3.0, Math.max(0.1, adv.B))
-                  : 1.14,
-            }
-          : undefined,
     },
     v3Options: {
       utilityVersion,
@@ -573,18 +551,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const solverElicitation = mapToSolverElicitation(answers);
   const elicited = elicitUtilityConfig(solverElicitation, TUNED_UTILITY_CONFIG);
 
-  const config: UtilityConfig = answers.advancedMode?.enabled
-    ? {
-        ...elicited.config,
-        lambdaUsdPerUtil: answers.advancedMode.lambda,
-        hopPenaltyUsd: answers.advancedMode.mu,
-        varietyB2: answers.advancedMode.B,
-        frictionUsdPerHour: answers.timeValuePerHourUsd,
-      }
-    : {
-        ...elicited.config,
-        frictionUsdPerHour: answers.timeValuePerHourUsd,
-      };
+  const config: UtilityConfig = {
+    ...elicited.config,
+    frictionUsdPerHour: answers.timeValuePerHourUsd,
+  };
 
   // Build dynamic SolverGraph + TripSpec grounded in the real Explore 110 rows (110/94/1,526/17)
   // (falls back to canonical Lisbon-Athens June graph when no other cities/regions are requested).
@@ -717,6 +687,23 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
   );
 
+  // Build full Sample-Trip-Report-style RobbieTripModel grounded in Neon Postgres / live / verified cached observations
+  const topSolution = ranked[0] ?? marginalsReport.baseline;
+  const { tripReport, dataFreshness } = await buildLiveTripReport({
+    answers,
+    parsedIntent,
+    stops: topSolution.stops.map((s) => ({
+      cityId: s.cityId,
+      cityName: s.cityName,
+      nights: s.nights,
+      isAnchor: s.isAnchor,
+    })),
+    paretoOptions: paretoFrontier,
+    topDateRanges,
+    extensionCandidates: extensionScout,
+    cardRoutingSummary,
+  });
+
   if (v3Options.utilityVersion === 'v3') {
     const v3Graph = buildV3EnrichedGraph(graph);
     const v3Params = deriveV3Params(answers, v3Options.v3ParamOverrides);
@@ -789,14 +776,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       topDateRanges,
       paretoFrontier,
       extensionScout,
+      tripReport,
+      dataFreshness,
     });
   }
 
   return NextResponse.json({
     quarantinedModeled: true,
+    hasVerifiedQuotes: dataFreshness.liveCount + dataFreshness.cachedCount > 0,
     utilityVersion: 'v2' as const,
     truthDisclaimer:
-      'All solver outputs use quarantined hand-set calibration priors (truthLabel: "estimate"). Never treat modeled totals as live checkout fares. Unverified and contingent card credits are never netted into headline totals.',
+      'Verified live & cached quotes sum into the trip report ledger; solver shape alternatives and unpriced gaps remain quarantined out of verified totals.',
     parsedIntent,
     providerStatus,
     routeMeta,
@@ -813,5 +803,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     topDateRanges,
     paretoFrontier,
     extensionScout,
+    tripReport,
+    dataFreshness,
   });
 }

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import type {
+  DestinationSpritePhoto,
   PresetTier,
   RobbieTripModel,
   TripSelectionState,
@@ -33,12 +34,40 @@ export interface RobbieTripViewProps {
   trip: RobbieTripModel;
   offlineCssText?: string | undefined;
   showDevDisclaimers?: boolean | undefined;
+  embedded?: boolean | undefined;
+  dataFreshnessNote?: string | undefined;
+  onEditPreferences?: (() => void) | undefined;
+  topExtraSlot?: React.ReactNode | undefined;
+}
+
+function renderRobbieSpritePhoto(
+  photo: DestinationSpritePhoto,
+  className: string
+): React.JSX.Element {
+  const spritePosPct =
+    photo.count > 1 ? (photo.pos / (photo.count - 1)) * 100 : 0;
+  return (
+    <span
+      className={className}
+      role="img"
+      aria-label={photo.alt}
+      style={{
+        backgroundImage: `url(${photo.spriteUrl})`,
+        backgroundSize: `${photo.count * 100}% 100%`,
+        backgroundPosition: `${spritePosPct}% 50%`,
+      }}
+    />
+  );
 }
 
 export function RobbieTripView({
   trip,
   offlineCssText,
   showDevDisclaimers,
+  embedded = false,
+  dataFreshnessNote,
+  onEditPreferences,
+  topExtraSlot,
 }: RobbieTripViewProps): React.JSX.Element {
   const showDev =
     showDevDisclaimers ??
@@ -224,16 +253,27 @@ export function RobbieTripView({
     setExportFeedback('Loaded Plan Code losslessly.');
   }
 
-  return (
-    <div className="robbie-shell">
-      <main id="main-content" tabIndex={-1} className="robbie-main">
+  const reportBody = (
+    <>
         {/* 1. Hero + route pills + freshness banner + section nav */}
         <header className="hero" id="top">
           <div className="eyebrow">
-            Verified Trip Snapshot · {trip.travelers} Travelers
+            {embedded ? 'Live & Cached Trip Report' : 'Verified Trip Snapshot'} ·{' '}
+            {trip.travelers} Traveler{trip.travelers === 1 ? '' : 's'}
           </div>
           <h1>{trip.title}</h1>
           <p className="sub">{trip.subtitle}</p>
+          {onEditPreferences ? (
+            <div className="hero-actions">
+              <button
+                type="button"
+                className="robbie-pill-btn"
+                onClick={onEditPreferences}
+              >
+                ← Edit trip prompt &amp; preferences
+              </button>
+            </div>
+          ) : null}
           {isLocalOfflinePhoto(trip.heroPhotoPath) ? (
             <figure className="hero-photo-fig">
               <img
@@ -267,14 +307,16 @@ export function RobbieTripView({
             {showDev ? (
               <>
                 <strong>Freshness &amp; truth scope:</strong>{' '}
-                {trip.freshnessLabel} (checked {trip.checkedAt}).{' '}
-                {trip.claimDisclaimer} Estimates and named gaps are quarantined
-                out of verified totals and CSV exports.
+                {dataFreshnessNote ?? trip.freshnessLabel} (checked{' '}
+                {trip.checkedAt}). {trip.claimDisclaimer} Estimates and named
+                gaps are quarantined out of verified totals and CSV exports.
               </>
             ) : (
               <>
-                <strong>Prices checked {trip.checkedAt}</strong> · Re-check live
-                before booking.
+                <strong>
+                  {dataFreshnessNote ?? `Prices checked ${trip.checkedAt}`}
+                </strong>{' '}
+                · Checked {trip.checkedAt} · Re-check live before booking.
               </>
             )}
           </div>
@@ -289,6 +331,8 @@ export function RobbieTripView({
             <a href="#gaps">Named gaps</a>
           </nav>
         </header>
+
+        {topExtraSlot ?? null}
 
         {/* 2. Value / Mid / Luxury presets + stops with hotel picks & 2+2 split toggles */}
         <section className="section-block" id="stops">
@@ -307,13 +351,13 @@ export function RobbieTripView({
           >
             {(
               [
-                ['value', 'Value', 'Smart baseline, lower cash outlay'],
+                ['value', 'Low Cost (Value)', 'Smart baseline, lower cash outlay'],
                 [
                   'mid',
                   'Mid-Range',
                   'Premium feel without flagship luxury markup',
                 ],
-                ['luxury', 'Luxury', 'Flagship properties & resort perks'],
+                ['luxury', 'High Cost (Luxury)', 'Flagship properties & resort perks'],
               ] as const
             ).map(([tier, label, note]) => (
               <button
@@ -427,6 +471,12 @@ export function RobbieTripView({
                               loading="lazy"
                               decoding="async"
                             />
+                          ) : hotel.spritePhoto &&
+                            isLocalOfflinePhoto(hotel.spritePhoto.spriteUrl) ? (
+                            renderRobbieSpritePhoto(
+                              hotel.spritePhoto,
+                              'hotel-thumb hotel-thumb-sprite'
+                            )
                           ) : null}
                           <div className="grow">
                             <div className="hname">
@@ -453,6 +503,19 @@ export function RobbieTripView({
                             <div className="hmeta">
                               Source: {hotel.provenance.source} · Checked{' '}
                               {hotel.provenance.checkedAt}
+                              {isNonWikipediaBookingUrl(hotel.provenance.url) ? (
+                                <>
+                                  {' '}
+                                  ·{' '}
+                                  <a
+                                    href={safeUrl(hotel.provenance.url)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    View rate ↗
+                                  </a>
+                                </>
+                              ) : null}
                             </div>
                           </div>
                           <div className="hprice">
@@ -721,6 +784,12 @@ export function RobbieTripView({
                               loading="lazy"
                               decoding="async"
                             />
+                          ) : exc.spritePhoto &&
+                            isLocalOfflinePhoto(exc.spritePhoto.spriteUrl) ? (
+                            renderRobbieSpritePhoto(
+                              exc.spritePhoto,
+                              'ephoto ephoto-sprite'
+                            )
                           ) : (
                             <div className="exc-no-photo">
                               <span className="city-kicker">
@@ -739,7 +808,12 @@ export function RobbieTripView({
                               {enabled ? '✓ On' : 'Off'}
                             </span>
                             <div className="grow">
-                              <div className="ename">{exc.title}</div>
+                              <div className="ename">
+                                {exc.title}
+                                {exc.isTrap ? (
+                                  <span className="tag warn">Skip / Trap</span>
+                                ) : null}
+                              </div>
                               <div className="small">
                                 {exc.localPhotoCaption ?? exc.summary} ·{' '}
                                 {exc.durationLabel}
@@ -1111,18 +1185,36 @@ export function RobbieTripView({
             checkout or automated booking is performed.
           </p>
         </footer>
-      </main>
+    </>
+  );
 
-      {/* Sticky Total Bar */}
-      <aside className="totalbar" aria-label="Selected total bar">
-        <div className="inner">
-          <div className="total-live" aria-live="polite" aria-atomic="true">
-            <div className="label">{totals.totalLabel}</div>
-            <div className="amount">{formatUsd(totals.verifiedNetUsd)}</div>
-          </div>
-          <a href="#breakdown">Ledger ↓</a>
+  const stickyBar = (
+    <aside className="totalbar" aria-label="Selected total bar">
+      <div className="inner">
+        <div className="total-live" aria-live="polite" aria-atomic="true">
+          <div className="label">{totals.totalLabel}</div>
+          <div className="amount">{formatUsd(totals.verifiedNetUsd)}</div>
         </div>
-      </aside>
+        <a href="#breakdown">Ledger ↓</a>
+      </div>
+    </aside>
+  );
+
+  if (embedded) {
+    return (
+      <div className="robbie-embedded">
+        {reportBody}
+        {stickyBar}
+      </div>
+    );
+  }
+
+  return (
+    <div className="robbie-shell">
+      <main id="main-content" tabIndex={-1} className="robbie-main">
+        {reportBody}
+      </main>
+      {stickyBar}
     </div>
   );
 }

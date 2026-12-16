@@ -414,3 +414,23 @@ RISK: gemini-4-hydrogen times out >240s live; fallback parser active. NEXT: pick
 - **LIVE EVIDENCE (`dpl_8HP9GRb7V9zGn5UnPB8LYhHZ9HrH`, `READY`):**
   - `POST https://trip-builder-delta.vercel.app/api/solve` (`"10 nights in Japan for 2 travelers from LAX, focused on Kyoto food and temples plus Tokyo neighborhoods"`): **HTTP 200 in `3,290 ms`** (down from `>240,000 ms` timeout!), `parserMode: "llm_flash_lite"`, `modelUsed: "gemini-4-hydrogen"`, `fallbackReason: null`, `targetCities: ["Kyoto","Tokyo"]`, `targetRegions: ["Asia"]`, `originHint: "LAX"`, `paretoFrontier: 4` (`Best Overall Value: $3,624`).
 - **TAG:** `known-good-2026-12-16-llm-live-fast` (pushed to `origin`).
+
+---
+
+## 2026-12-16 — Live Trip Report Mirror, Neon Cache Seeder & Advanced Mode Removal (`known-good-2026-12-16-live-trip-report`)
+
+- **DONE:**
+  - Built idempotent Postgres cache seeder (`src/scripts/db/seed-explore110-cache.mjs`, wired into `npm run db:seed-cache` and `build:vercel` with advisory lock `88421004` + URI redaction): seeds **110 cities, 1,022 curated excursions, and 1,648 verified cached price observations** (Explore 110 flights/hotels/excursions + Lisbon/Athens verified hotels & hop) cleanly into PostgreSQL / Neon Postgres.
+  - Built DB-first + live-adapter-ready `src/apps/web/src/lib/live-trip-report-builder.ts` and updated `/api/solve` + `explore110-route-builder.ts`: queries Neon Postgres cache first (date & occupancy aware, strict 2h freshness guard for `'live'`, otherwise `'cached'`), optionally calls `LiteApiHotelsAdapter` when unpaused + keyed with full ISO-2 country mapping, maps Low (`value`) / Mid-Range (`mid`) / High (`luxury`) real named hotels without duplication, attaches curated excursions with local cached WebP photos, resolves verified gateway flights, and keeps genuinely uncached items as honest `'gap'` rows (zero fabricated prices).
+  - Removed **Advanced Utility Mode** (`λ`/`μ`/`B` drawer, sliders, type field, and API override) from `DreamFlowWizard.tsx`, `types.ts`, and `/api/solve/route.ts`.
+  - Mirrored the **Sample Trip Report (`RobbieTripView`) UI** on `/` (`DreamFlowWizard.tsx` + scoped `.robbie-shell` styles in `robbie.css`, Dark Slate default & Light theme, `44x44px` touch targets, sprite photo rendering for hotels & excursions, embedded interactive Low/Mid/High presets, excursion toggles, Truth Ledger, exports, and sticky `.totalbar`).
+- **EVIDENCE:**
+  - `npm run db:seed-cache` (local PG 16.11): seeded `110 cities, 1022 excursions, 1648 observations` (`rc1=0 rc2=0` idempotent).
+  - `npm run typecheck`: `exit 0` (all 6 workspaces).
+  - `npm run build:vercel`: `exit 0` (`db:migrate` + `db:seed-cache` + Next.js 15.5.29 production build).
+  - `npm run test`: `exit 0` (`145` workspace tests across db/solver/truth/ui/workers).
+  - `python scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8)`.
+  - Independent `code-reviewer`: **PASS** (Cycle 2, 0 P0/P1 blockers).
+  - Independent `visual-qa-inspector` (`docs/visual-qa/2026-12-16-live-trip-report/REPORT.md`): **PASS** (Cycle 2, 0 CRITICAL / 0 HIGH / 0 MEDIUM defects across `1280x800` & `390x844` Dark/Light; `smallButtons: 0`, `0px` horizontal overflow, `0` broken images, `0` console/network errors; Low `$4,081` / Mid-Range `$4,643` / High `$5,457` + excursion toggle `$4,643 -> $4,679`).
+- **BLOCKED / USER-ONLY:** Live real-time API refresh (`truthLabel: 'live'`) requires user-supplied provider API keys (`DUFFEL_API_KEY`, `LITEAPI_API_KEY`, `TRAVELPAYOUTS_API_TOKEN`) in Vercel + explicitly lifting `REFRESH_PAUSED=true`; until then, verified cached observations (`2026-12-15`) serve from Neon Postgres and uncached legs remain honestly marked `gap`.
+- **ROLLBACK TAG:** `known-good-2026-12-16-live-trip-report` (prior: `known-good-2026-12-16-llm-live-fast`).

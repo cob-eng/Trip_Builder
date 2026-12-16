@@ -21,6 +21,7 @@ import {
   renderOfflineGridHtml,
   renderOfflineRobbieHtml,
 } from '../exporters/static-html.js';
+import { mapElicitationToUtilityParams } from '../components/DreamFlowWizard.js';
 
 function makeSampleTrip(): RobbieTripModel {
   return {
@@ -493,4 +494,23 @@ test('plan-code round-trip is lossless, social links are YouTube-only, booking l
   assert.equal(computeDisplayedDestinationTotal(card, 10), 1667);
   // 2 * 273.5 + 14 * 112 = 547 + 1568 = 2115
   assert.equal(computeDisplayedDestinationTotal(card, 14), 2115);
+});
+
+test('mapElicitationToUtilityParams maps plain-English tradeoffs without Advanced Mode', () => {
+  const params = mapElicitationToUtilityParams({
+    dreamPrompt: 'London and Paris food & museums',
+    startDate: '2027-06-03',
+    endDate: '2027-06-13',
+    nights: 10,
+    travelers: 2,
+    checkedBags: 1,
+    timeValuePerHourUsd: 34,
+    paceDepth: 'slow_deep',
+    comfortBudget: 'luxury',
+    transitTolerance: 'low_friction',
+    experienceFocus: 'food_culture',
+    dateFlexibility: 'plus_minus_3d',
+    rewards: [],
+  });
+  assert.deepEqual(params, { lambda: 145, mu: 0.28, B: 120 });
 });

@@ -42,6 +42,7 @@ export interface HotelOption {
   localPhotoCaption?: string | undefined;
   localPhotoWidth?: number | undefined;
   localPhotoHeight?: number | undefined;
+  spritePhoto?: DestinationSpritePhoto | undefined;
   provenance: PriceProvenance;
 }
 
@@ -93,6 +94,8 @@ export interface ExcursionCardModel {
   localPhotoAttribution?: string | undefined;
   localPhotoWidth?: number | undefined;
   localPhotoHeight?: number | undefined;
+  spritePhoto?: DestinationSpritePhoto | undefined;
+  isTrap?: boolean | undefined;
   source: string;
   sourceUrl: string;
   checkedAt: string;
@@ -375,12 +378,6 @@ export interface DreamElicitationAnswers {
   dateFlexibility: 'fixed' | 'plus_minus_3d' | 'month_window';
   rewards: DreamRewardInput[];
   heldCards?: UserHeldCardSelection[] | undefined;
-  advancedMode?: {
-    enabled: boolean;
-    lambda: number;
-    mu: number;
-    B: number;
-  } | undefined;
 }
 
 export interface ProviderCooldownStatus {

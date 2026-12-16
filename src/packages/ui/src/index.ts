@@ -56,5 +56,6 @@ export {
   type ParetoCandidateView,
   type TopDateRangeView,
   type ExtensionScoutSuggestion,
+  type DataFreshnessView,
   type SolveResponseView,
 } from './components/DreamFlowWizard.js';

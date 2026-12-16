@@ -91,11 +91,14 @@ function defaultFlightPpFallback(region: DestinationGridCard['region']): number 
   }
 }
 
+const VERIFIED_SAMPLE_HOTEL_CITY_IDS = new Set(['lisbon', 'athens']);
+
 function scoreCandidateForSelection(card: DestinationGridCard): number {
   let score = 0;
-  if (card.alignedHeadlineUsd !== null) score += 1000 - Math.min(500, card.alignedHeadlineUsd / 5);
-  else if (card.cachedHotelNightly !== null && card.cachedHotelNightly !== undefined) score += 200;
-  if (card.sampledFlightPp !== null && card.sampledFlightPp !== undefined) score += 100;
+  if (card.alignedHeadlineUsd !== null) score += 2000 - Math.min(500, card.alignedHeadlineUsd / 5);
+  else if (VERIFIED_SAMPLE_HOTEL_CITY_IDS.has(card.id)) score += 1600;
+  else if (card.cachedHotelNightly !== null && card.cachedHotelNightly !== undefined) score += 900;
+  if (card.sampledFlightPp !== null && card.sampledFlightPp !== undefined) score += 150;
   return score;
 }
 
