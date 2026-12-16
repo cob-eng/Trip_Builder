@@ -74,7 +74,7 @@ test('parseDreamIntent uses thinkingConfig minimization, responseSchema, filters
   assert.equal(genCfg.maxOutputTokens, 1024);
   assert.equal(genCfg.responseMimeType, 'application/json');
   assert.ok(genCfg.responseSchema && typeof genCfg.responseSchema === 'object');
-  assert.deepEqual(genCfg.thinkingConfig, { thinkingLevel: 'MINIMAL', includeThoughts: false });
+  assert.deepEqual(genCfg.thinkingConfig, { thinkingLevel: 'LOW', includeThoughts: false });
 
   // 2. Gemini 2.5 models send thinkingBudget: 0 (not thinkingLevel)
   let captured25: Record<string, unknown> | undefined;
@@ -105,11 +105,12 @@ test('parseDreamIntent uses thinkingConfig minimization, responseSchema, filters
     includeThoughts: false,
   });
 
-  // 3. Self-heals once if HTTP 400 rejects MINIMAL thinkingLevel -> retries with LOW
+  // 3. Gemini 3.x sends MINIMAL and self-heals once if HTTP 400 rejects MINIMAL -> retries with LOW
   const attemptedLevels: unknown[] = [];
   const healedRes = await parseDreamIntent('10 nights in Athens', {
     llmEnabled: true,
     apiKey: 'test-key-not-real',
+    model: 'gemini-3.1-flash-lite',
     fetchFn: async (_url, init) => {
       const b = JSON.parse(String(init?.body ?? '{}')) as {
         generationConfig?: { thinkingConfig?: { thinkingLevel?: string } };

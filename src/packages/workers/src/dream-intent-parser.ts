@@ -338,8 +338,12 @@ function buildThinkingConfig(
   if (/^gemini-2\.5/i.test(model)) {
     return { thinkingBudget: 0, includeThoughts: false };
   }
-  // Gemini 3.x / 4.x+ models use string thinkingLevel ("MINIMAL" minimizes latency).
-  if (/^gemini-[3-9]/i.test(model)) {
+  // Gemini 4.x models (e.g. gemini-4-hydrogen) support low|medium|high|xhigh (default high).
+  if (/^gemini-4/i.test(model)) {
+    return { thinkingLevel: 'LOW', includeThoughts: false };
+  }
+  // Gemini 3.x models support MINIMAL thinkingLevel for lowest extraction latency.
+  if (/^gemini-3/i.test(model)) {
     return { thinkingLevel: 'MINIMAL', includeThoughts: false };
   }
   return undefined;
