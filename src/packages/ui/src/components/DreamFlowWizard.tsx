@@ -476,6 +476,8 @@ export function DreamFlowWizard({
     setPlanCodeStatus('Restored Dream Flow inputs losslessly.');
   }
 
+  const topCandidate = result?.paretoFrontier[0];
+
   return (
     <div className="fc-shell">
       <main id="main-content" tabIndex={-1} className="fc-wrap">
@@ -492,7 +494,15 @@ export function DreamFlowWizard({
 
         {/* Top Cluster: Dream Prompt + Date Range + Collapsible Rewards */}
         <section className="fc-truth-note" aria-label="Trip basics">
-          <div style={{ display: 'grid', gap: 14 }}>
+          <div className="fc-section-head">
+            <div className="fc-section-kicker">Step 1 · Trip basics</div>
+            <h2>Trip basics &amp; constraints</h2>
+            <p className="fc-section-sub">
+              Blank-slate inputs — no destination or personal account balance
+              is pre-filled.
+            </p>
+          </div>
+          <div className="fc-basics-stack">
             <div className="fc-field">
               <label htmlFor="dream-prompt-input" className="fc-field-label">
                 Describe your dream trip
@@ -532,13 +542,7 @@ export function DreamFlowWizard({
               ) : null}
             </div>
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                gap: 10,
-              }}
-            >
+            <div className="fc-basics-grid">
               <div className="fc-field">
                 <label htmlFor="dream-start-date" className="fc-field-label">
                   Date range start
@@ -615,34 +619,26 @@ export function DreamFlowWizard({
               <div className="fc-field">
                 <span className="fc-field-label">Checked bags</span>
                 <div
+                  className="fc-stepper"
                   role="group"
                   aria-label="Checked bags count"
-                  style={{ display: 'flex', alignItems: 'center', gap: 8 }}
                 >
                   <button
                     type="button"
+                    className="fc-stepper-btn"
                     aria-label="Decrease checked bags"
                     onClick={() => setCheckedBags((c) => Math.max(0, c - 1))}
-                    style={{ minWidth: 44, minHeight: 44, padding: '6px 12px' }}
                   >
                     −
                   </button>
-                  <span
-                    aria-live="polite"
-                    style={{
-                      minWidth: 28,
-                      textAlign: 'center',
-                      fontWeight: 700,
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
+                  <span className="fc-stepper-val" aria-live="polite">
                     {checkedBags}
                   </span>
                   <button
                     type="button"
+                    className="fc-stepper-btn"
                     aria-label="Increase checked bags"
                     onClick={() => setCheckedBags((c) => Math.min(6, c + 1))}
-                    style={{ minWidth: 44, minHeight: 44, padding: '6px 12px' }}
                   >
                     +
                   </button>
@@ -700,23 +696,12 @@ export function DreamFlowWizard({
             ) : null}
 
             {/* Sit together on its own dedicated row */}
-            <div style={{ display: 'flex', alignItems: 'center', paddingTop: 4 }}>
-              <label
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  minHeight: 44,
-                  fontSize: 14,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
+            <div className="fc-sit-together-row">
+              <label className="fc-check-label">
                 <input
                   type="checkbox"
                   checked={sitTogether}
                   onChange={(e) => setSitTogether(e.target.checked)}
-                  style={{ width: 20, height: 20, accentColor: 'var(--acc)' }}
                 />
                 <span>
                   Sit together on flights (include seat-selection terms when
@@ -726,23 +711,22 @@ export function DreamFlowWizard({
             </div>
 
             {/* Collapsible Your Rewards Picker — Searchable dropdown, NO personal data, NO BYOK API keys */}
-            <div
-              style={{
-                borderTop: '1px solid var(--line)',
-                paddingTop: 12,
-              }}
-            >
+            <div className="fc-disclosure-wrap">
               <button
                 type="button"
+                className="fc-disclosure-btn"
                 aria-expanded={rewardsOpen}
                 onClick={() => setRewardsOpen((o) => !o)}
               >
-                Your cards &amp; rewards ({heldCards.length + rewards.length} added){' '}
-                {rewardsOpen ? '▲' : '▼'}
+                <span>
+                  Your cards &amp; rewards ({heldCards.length + rewards.length}{' '}
+                  added)
+                </span>
+                <span aria-hidden="true">{rewardsOpen ? '▲' : '▼'}</span>
               </button>
               {rewardsOpen ? (
-                <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
-                  <p style={{ margin: 0, fontSize: 13, color: 'var(--mut)', maxWidth: '65ch' }}>
+                <div className="fc-disclosure-panel">
+                  <p className="fc-section-sub">
                     Optional: search all {cardCatalog.length || 53} generic public
                     card programs and enter your own points balance, anniversary
                     month, and enrollment status. Nothing links to personal
@@ -750,16 +734,7 @@ export function DreamFlowWizard({
                     netted into headline totals.
                   </p>
                   {cardCatalog.length > 0 ? (
-                    <div
-                      style={{
-                        display: 'grid',
-                        gap: 8,
-                        padding: 12,
-                        border: '1px solid var(--line)',
-                        borderRadius: 12,
-                        background: 'var(--bg)',
-                      }}
-                    >
+                    <div className="fc-subpanel">
                       <input
                         type="search"
                         className="fc-search"
@@ -777,13 +752,7 @@ export function DreamFlowWizard({
                           if (first) setSelectedCardId(first.id);
                         }}
                       />
-                      <div
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-                          gap: 8,
-                        }}
-                      >
+                      <div className="fc-form-inline-grid">
                         <select
                           aria-label="Select credit card from catalog"
                           className="fc-field-input"
@@ -825,14 +794,7 @@ export function DreamFlowWizard({
                             </option>
                           ))}
                         </select>
-                        <label
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            fontSize: 13,
-                          }}
-                        >
+                        <label className="fc-check-label">
                           <input
                             type="checkbox"
                             checked={cardEnrolledAll}
@@ -840,9 +802,13 @@ export function DreamFlowWizard({
                               setCardEnrolledAll(e.target.checked)
                             }
                           />
-                          Credits enrolled
+                          <span>Credits enrolled</span>
                         </label>
-                        <button type="button" onClick={handleAddHeldCard}>
+                        <button
+                          type="button"
+                          className="fc-dream-btn"
+                          onClick={handleAddHeldCard}
+                        >
                           Add card
                         </button>
                       </div>
@@ -884,13 +850,7 @@ export function DreamFlowWizard({
                     value={rewardSearch}
                     onChange={(e) => setRewardSearch(e.target.value)}
                   />
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                      gap: 8,
-                    }}
-                  >
+                  <div className="fc-form-inline-grid">
                     <select
                       aria-label="Select reward program"
                       className="fc-field-input"
@@ -911,7 +871,11 @@ export function DreamFlowWizard({
                       value={rewardAmountLabel}
                       onChange={(e) => setRewardAmountLabel(e.target.value)}
                     />
-                    <button type="button" onClick={handleAddReward}>
+                    <button
+                      type="button"
+                      className="fc-dream-btn"
+                      onClick={handleAddReward}
+                    >
                       Add reward
                     </button>
                   </div>
@@ -938,17 +902,26 @@ export function DreamFlowWizard({
 
         {/* 5 Plain-English Elicitation Questions */}
         <section className="fc-truth-note" aria-label="Five tradeoff questions">
-          <h2 style={{ fontSize: 22, marginBottom: 12 }}>
-            5 quick tradeoffs (no math sliders required)
-          </h2>
-          <div style={{ display: 'grid', gap: 14 }}>
-            <div>
-              <strong>1. How deep do you like each stop?</strong>
+          <div className="fc-section-head">
+            <div className="fc-section-kicker">Step 2 · Preferences</div>
+            <h2>5 quick tradeoffs (no math sliders required)</h2>
+            <p className="fc-section-sub">
+              Pick the option that feels right for each lever — active choices
+              update utility weights automatically.
+            </p>
+          </div>
+          <div className="fc-tradeoff-list">
+            <div className="fc-tradeoff-item">
+              <div className="fc-tradeoff-q">
+                <span className="fc-tradeoff-num" aria-hidden="true">
+                  01
+                </span>
+                <span>1. How deep do you like each stop?</span>
+              </div>
               <div
                 className="fc-chips"
                 role="group"
                 aria-label="Stop depth pace"
-                style={{ marginTop: 6 }}
               >
                 {(
                   [
@@ -960,6 +933,7 @@ export function DreamFlowWizard({
                   <button
                     key={val}
                     type="button"
+                    className="fc-chip"
                     aria-pressed={paceDepth === val}
                     onClick={() => setPaceDepth(val)}
                   >
@@ -969,13 +943,17 @@ export function DreamFlowWizard({
               </div>
             </div>
 
-            <div>
-              <strong>2. Comfort vs. cash savings?</strong>
+            <div className="fc-tradeoff-item">
+              <div className="fc-tradeoff-q">
+                <span className="fc-tradeoff-num" aria-hidden="true">
+                  02
+                </span>
+                <span>2. Comfort vs. cash savings?</span>
+              </div>
               <div
                 className="fc-chips"
                 role="group"
                 aria-label="Comfort vs cash savings"
-                style={{ marginTop: 6 }}
               >
                 {(
                   [
@@ -987,6 +965,7 @@ export function DreamFlowWizard({
                   <button
                     key={val}
                     type="button"
+                    className="fc-chip"
                     aria-pressed={comfortBudget === val}
                     onClick={() => setComfortBudget(val)}
                   >
@@ -996,13 +975,17 @@ export function DreamFlowWizard({
               </div>
             </div>
 
-            <div>
-              <strong>3. How much inter-city transit feels fine?</strong>
+            <div className="fc-tradeoff-item">
+              <div className="fc-tradeoff-q">
+                <span className="fc-tradeoff-num" aria-hidden="true">
+                  03
+                </span>
+                <span>3. How much inter-city transit feels fine?</span>
+              </div>
               <div
                 className="fc-chips"
                 role="group"
                 aria-label="Inter-city transit tolerance"
-                style={{ marginTop: 6 }}
               >
                 {(
                   [
@@ -1014,6 +997,7 @@ export function DreamFlowWizard({
                   <button
                     key={val}
                     type="button"
+                    className="fc-chip"
                     aria-pressed={transitTolerance === val}
                     onClick={() => setTransitTolerance(val)}
                   >
@@ -1023,13 +1007,17 @@ export function DreamFlowWizard({
               </div>
             </div>
 
-            <div>
-              <strong>4. What makes a destination worth paying 15% more?</strong>
+            <div className="fc-tradeoff-item">
+              <div className="fc-tradeoff-q">
+                <span className="fc-tradeoff-num" aria-hidden="true">
+                  04
+                </span>
+                <span>4. What makes a destination worth paying 15% more?</span>
+              </div>
               <div
                 className="fc-chips"
                 role="group"
                 aria-label="Experience focus"
-                style={{ marginTop: 6 }}
               >
                 {(
                   [
@@ -1041,6 +1029,7 @@ export function DreamFlowWizard({
                   <button
                     key={val}
                     type="button"
+                    className="fc-chip"
                     aria-pressed={experienceFocus === val}
                     onClick={() => setExperienceFocus(val)}
                   >
@@ -1050,13 +1039,17 @@ export function DreamFlowWizard({
               </div>
             </div>
 
-            <div>
-              <strong>5. How flexible are your dates?</strong>
+            <div className="fc-tradeoff-item">
+              <div className="fc-tradeoff-q">
+                <span className="fc-tradeoff-num" aria-hidden="true">
+                  05
+                </span>
+                <span>5. How flexible are your dates?</span>
+              </div>
               <div
                 className="fc-chips"
                 role="group"
                 aria-label="Date flexibility"
-                style={{ marginTop: 6 }}
               >
                 {(
                   [
@@ -1068,6 +1061,7 @@ export function DreamFlowWizard({
                   <button
                     key={val}
                     type="button"
+                    className="fc-chip"
                     aria-pressed={dateFlexibility === val}
                     onClick={() => setDateFlexibility(val)}
                   >
@@ -1079,42 +1073,29 @@ export function DreamFlowWizard({
           </div>
 
           {/* Hidden Advanced Mode Drawer (raw lambda / mu / B sliders) */}
-          <div
-            style={{
-              marginTop: 18,
-              paddingTop: 12,
-              borderTop: '1px solid var(--line)',
-            }}
-          >
+          <div className="fc-disclosure-wrap" style={{ marginTop: 16 }}>
             <button
               type="button"
+              className="fc-disclosure-btn"
               aria-expanded={advancedOpen}
               onClick={() => setAdvancedOpen((o) => !o)}
             >
-              Advanced Mode (utility λ / μ / B) {advancedOpen ? '▲' : '▼'}
+              <span>Advanced Mode (utility λ / μ / B)</span>
+              <span aria-hidden="true">{advancedOpen ? '▲' : '▼'}</span>
             </button>
             {advancedOpen ? (
-              <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
-                <label
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    minHeight: 44,
-                    cursor: 'pointer',
-                  }}
-                >
+              <div className="fc-disclosure-panel">
+                <label className="fc-check-label">
                   <input
                     type="checkbox"
                     checked={advancedEnabled}
                     onChange={(e) => setAdvancedEnabled(e.target.checked)}
-                    style={{ width: 20, height: 20, accentColor: 'var(--acc)' }}
                   />
                   <span>
                     Override plain-English mapping with custom λ / μ / B
                   </span>
                 </label>
-                <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
+                <label className="fc-field">
                   <span style={{ fontVariantNumeric: 'tabular-nums' }}>
                     Quality scale λ = {lambdaVal} ($/utility unit)
                   </span>
@@ -1128,7 +1109,7 @@ export function DreamFlowWizard({
                     onChange={(e) => setLambdaVal(Number(e.target.value))}
                   />
                 </label>
-                <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
+                <label className="fc-field">
                   <span style={{ fontVariantNumeric: 'tabular-nums' }}>
                     Satiation decay μ = {muVal.toFixed(2)}
                   </span>
@@ -1142,7 +1123,7 @@ export function DreamFlowWizard({
                     onChange={(e) => setMuVal(Number(e.target.value))}
                   />
                 </label>
-                <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
+                <label className="fc-field">
                   <span style={{ fontVariantNumeric: 'tabular-nums' }}>
                     Hop friction penalty B = ${bVal}
                   </span>
@@ -1160,62 +1141,60 @@ export function DreamFlowWizard({
             ) : null}
           </div>
 
-          <div
-            style={{
-              marginTop: 18,
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 10,
-              alignItems: 'center',
-            }}
-          >
-            <button
-              type="button"
-              className="fc-btn-primary"
-              disabled={loading}
-              aria-busy={loading}
-              onClick={() => void runSolve()}
-            >
-              {loading ? 'Solving Pareto frontier...' : 'Build Pareto Frontier'}
-            </button>
-            <button type="button" onClick={() => void handleCopyDreamPlanCode()}>
-              Copy Plan Code
-            </button>
+          <div className="fc-action-bar">
+            <div className="fc-cta-row">
+              <button
+                type="button"
+                className="fc-btn-primary"
+                disabled={loading}
+                aria-busy={loading}
+                onClick={() => void runSolve()}
+              >
+                {loading ? 'Solving Pareto frontier...' : 'Build Pareto Frontier'}
+              </button>
+              <span className="fc-cta-note">
+                Computes ranked multi-city shapes, weekday date windows &amp;
+                re-optimized marginals.
+              </span>
+            </div>
+
+            <div className="fc-plan-code-bar">
+              <div className="fc-plan-code-head">
+                <span className="fc-plan-code-label">
+                  Plan Code (Share / Reload)
+                </span>
+                <button
+                  type="button"
+                  className="fc-dream-btn"
+                  onClick={() => void handleCopyDreamPlanCode()}
+                >
+                  Copy Plan Code
+                </button>
+              </div>
+              <div className="fc-plan-code-controls">
+                <input
+                  type="text"
+                  className="fc-field-input"
+                  aria-label="Dream Flow Plan Code"
+                  placeholder="Paste TBP1 Plan Code..."
+                  value={planCodeInput}
+                  onChange={(e) => setPlanCodeInput(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="fc-dream-btn"
+                  onClick={handleLoadDreamPlanCode}
+                >
+                  Load Plan Code
+                </button>
+              </div>
+              {planCodeStatus ? (
+                <p className="fc-plan-code-status" aria-live="polite">
+                  {planCodeStatus}
+                </p>
+              ) : null}
+            </div>
           </div>
-          <div
-            style={{
-              marginTop: 10,
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 8,
-              alignItems: 'center',
-            }}
-          >
-            <input
-              type="text"
-              className="fc-field-input"
-              aria-label="Dream Flow Plan Code"
-              placeholder="Paste TBP1 Plan Code to reload saved Dream Flow inputs..."
-              value={planCodeInput}
-              onChange={(e) => setPlanCodeInput(e.target.value)}
-              style={{
-                flex: '1 1 220px',
-                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                fontSize: 13,
-              }}
-            />
-            <button type="button" onClick={handleLoadDreamPlanCode}>
-              Load Plan Code
-            </button>
-          </div>
-          {planCodeStatus ? (
-            <p
-              aria-live="polite"
-              style={{ fontSize: 13, color: 'var(--mut)', marginTop: 6 }}
-            >
-              {planCodeStatus}
-            </p>
-          ) : null}
 
           {/* Actionable Solver Error Alert */}
           {errorMsg ? (
@@ -1232,7 +1211,11 @@ export function DreamFlowWizard({
                 >
                   Retry solve
                 </button>
-                <button type="button" onClick={handleResetForm}>
+                <button
+                  type="button"
+                  className="fc-dream-btn"
+                  onClick={handleResetForm}
+                >
                   Reset form
                 </button>
               </div>
@@ -1255,8 +1238,8 @@ export function DreamFlowWizard({
               Building Pareto frontier, sampling weekday date windows, and
               computing re-optimized marginals...
             </div>
-            <div className="fc-grid" aria-hidden="true">
-              {[0, 1, 2].map((idx) => (
+            <div className="fc-dream-pareto-grid" aria-hidden="true">
+              {[0, 1].map((idx) => (
                 <div className="fc-skeleton-card" key={idx}>
                   <div className="fc-skeleton-bar" style={{ width: '62%' }} />
                   <div className="fc-skeleton-bar" style={{ width: '85%' }} />
@@ -1312,7 +1295,7 @@ export function DreamFlowWizard({
 
         {/* Results: Top 5 Date Ranges + Worth Deciding + Pareto Frontier + Extension Scout */}
         {!loading && result ? (
-          <div style={{ display: 'grid', gap: 20, marginTop: 20 }}>
+          <div className="fc-results-stack">
             {showDev ? (
               <section className="fc-extrap-banner" role="status">
                 <strong>Quarantined Modeled Output:</strong>{' '}
@@ -1322,23 +1305,35 @@ export function DreamFlowWizard({
 
             {/* Top Date Ranges */}
             <section className="fc-truth-note" aria-label="Top date ranges">
-              <h2 style={{ fontSize: 22, marginBottom: 10 }}>
-                Top 5 Date Ranges (all weekdays sampled)
-              </h2>
-              <div className="fc-chips">
+              <div className="fc-section-head">
+                <div className="fc-section-kicker">Date Windows</div>
+                <h2>Top 5 Date Ranges (all weekdays sampled)</h2>
+                <p className="fc-section-sub">
+                  Select a window to re-solve the frontier on those exact dates.
+                </p>
+              </div>
+              <div className="fc-date-ranges-grid">
                 {result.topDateRanges.map((dr) => (
                   <button
                     key={dr.id}
                     type="button"
-                    className="fc-chip"
+                    className="fc-chip fc-date-chip"
+                    aria-pressed={
+                      startDate === dr.startDate && endDate === dr.endDate
+                    }
                     onClick={() => {
                       setStartDate(dr.startDate);
                       setEndDate(dr.endDate);
                       void runSolve(dr.startDate, dr.endDate);
                     }}
                   >
-                    {dr.label} ({formatSignedUsd(dr.modeledDeltaUsd)} modeled ·{' '}
-                    {dr.weekdayNote})
+                    <span className="fc-date-chip-label">{dr.label}</span>
+                    <span className="fc-date-chip-meta">
+                      <span className="fc-date-chip-delta">
+                        {formatSignedUsd(dr.modeledDeltaUsd)} modeled
+                      </span>
+                      <span className="fc-date-chip-note">{dr.weekdayNote}</span>
+                    </span>
                   </button>
                 ))}
               </div>
@@ -1347,25 +1342,30 @@ export function DreamFlowWizard({
             {/* Worth Deciding */}
             {result.worthDeciding && result.worthDeciding.length > 0 ? (
               <section className="fc-truth-note" aria-label="Worth deciding">
-                <h2 style={{ fontSize: 22, marginBottom: 10 }}>
-                  Worth deciding
-                </h2>
-                <div style={{ display: 'grid', gap: 8 }}>
+                <div className="fc-section-head">
+                  <div className="fc-section-kicker">Sensitivity</div>
+                  <h2>Worth deciding</h2>
+                  <p className="fc-section-sub">
+                    Re-optimized marginal cost vs. net value for key trip
+                    decisions.
+                  </p>
+                </div>
+                <div className="fc-wd-list">
                   {result.worthDeciding.map((wd, idx) => (
-                    <div
-                      key={`${wd.question}-${idx}`}
-                      style={{
-                        padding: 12,
-                        border: '1px solid var(--line)',
-                        borderRadius: 12,
-                        fontVariantNumeric: 'tabular-nums',
-                      }}
-                    >
-                      <strong>{wd.question}</strong> · Marginal cost{' '}
-                      {formatSignedUsd(wd.marginalCostUsd)} · Net value{' '}
-                      {formatSignedUsd(wd.marginalValueUsd)}
-                      <div style={{ fontSize: 13, color: 'var(--mut)', marginTop: 2 }}>
-                        Give-up: {wd.giveUp}
+                    <div className="fc-wd-row" key={`${wd.question}-${idx}`}>
+                      <div className="fc-wd-copy">
+                        <span className="fc-wd-question">{wd.question}</span>
+                        <span className="fc-wd-giveup">
+                          Give-up: {wd.giveUp}
+                        </span>
+                      </div>
+                      <div className="fc-wd-metrics">
+                        <span className="fc-wd-pill">
+                          Marginal cost {formatSignedUsd(wd.marginalCostUsd)}
+                        </span>
+                        <span className="fc-wd-pill is-value">
+                          Net value {formatSignedUsd(wd.marginalValueUsd)}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -1375,83 +1375,141 @@ export function DreamFlowWizard({
 
             {/* Pareto Frontier (top 3-4 ranked itineraries with Classic / Reveal tags) */}
             <section aria-label="Pareto frontier">
-              <h2>Top Ranked Itineraries (Pareto Frontier)</h2>
-              <hr className="motif" aria-hidden="true" />
-              <div className="fc-grid">
-                {result.paretoFrontier.slice(0, 4).map((cand) => (
-                  <div className="fc-card" key={cand.id}>
-                    <div className="fc-card-top">
-                      <div className="fc-card-title">
+              <div className="fc-section-head">
+                <div className="fc-section-kicker">Modeled Frontier</div>
+                <h2>Top Ranked Itineraries (Pareto Frontier)</h2>
+                <p className="fc-section-sub">
+                  Each card balances cost against utility and names what you
+                  give up relative to adjacent choices.
+                </p>
+              </div>
+              <div className="fc-dream-pareto-grid">
+                {result.paretoFrontier.slice(0, 4).map((cand, idx) => (
+                  <article
+                    className={`fc-pareto-card${idx === 0 ? ' is-top' : ''}`}
+                    key={cand.id}
+                  >
+                    <div className="fc-pareto-head">
+                      <div className="fc-pareto-head-main">
+                        <div className="fc-pareto-badges">
+                          <span
+                            className={`fc-rank-badge${idx === 0 ? ' is-first' : ''}`}
+                          >
+                            #{idx + 1}
+                          </span>
+                          <span className="fc-badge aligned">
+                            {cand.routeTag ?? 'Classic'}
+                          </span>
+                          <span className="fc-badge gap">
+                            Quarantined · {cand.truthLabel}
+                          </span>
+                        </div>
                         <div className="fc-city-name">{cand.label}</div>
-                        <div className="fc-city-sub">
-                          {cand.stops
-                            .map((s) => `${s.city} ${s.nights}n`)
-                            .join(' → ')}
+                        <div
+                          className="fc-stop-chain"
+                          aria-label="Route stops"
+                        >
+                          {cand.stops.map((s, stopIdx) => (
+                            <React.Fragment key={`${cand.id}-${s.city}-${stopIdx}`}>
+                              {stopIdx > 0 ? (
+                                <span
+                                  className="fc-stop-arrow"
+                                  aria-hidden="true"
+                                >
+                                  →
+                                </span>
+                              ) : null}
+                              <span className="fc-stop-pill">
+                                {s.city} {s.nights}n
+                              </span>
+                            </React.Fragment>
+                          ))}
                         </div>
                       </div>
-                      <div className="fc-price-col">
+                      <div className="fc-pareto-price-col">
                         <div className="fc-price-big">
                           {formatUsd(cand.modeledTotalUsd)}
                         </div>
                         <div className="fc-price-sub">modeled estimate</div>
+                        <span className="fc-badge">
+                          Marginal: {formatSignedUsd(cand.marginalUsd)}
+                        </span>
                       </div>
                     </div>
-                    <p className="fc-sensory">
+                    <div className="fc-pareto-giveup">
                       <strong>Give-up:</strong> {cand.giveUp}
-                    </p>
-                    <div className="fc-badges">
-                      <span className="fc-badge aligned">
-                        {cand.routeTag ?? 'Classic'}
-                      </span>
-                      <span className="fc-badge gap">
-                        Quarantined · {cand.truthLabel}
-                      </span>
-                      <span className="fc-badge">
-                        Marginal: {formatSignedUsd(cand.marginalUsd)}
-                      </span>
                     </div>
-                  </div>
+                  </article>
                 ))}
               </div>
             </section>
 
             {/* Extension Scout */}
             <section className="fc-truth-note" aria-label="Extension scout">
-              <h2 style={{ fontSize: 22, marginBottom: 10 }}>
-                Extension Scout (nearby &lt;2h flight / ≤3h rail)
-              </h2>
-              <div style={{ display: 'grid', gap: 10 }}>
+              <div className="fc-section-head">
+                <div className="fc-section-kicker">Side-Trip Options</div>
+                <h2>Extension Scout (nearby &lt;2h flight / ≤3h rail)</h2>
+                <p className="fc-section-sub">
+                  Nearby add-ons evaluated on modeled marginals — excluded from
+                  verified totals.
+                </p>
+              </div>
+              <div className="fc-dream-ext-grid">
                 {result.extensionScout.map((ext) => (
-                  <div
-                    key={ext.id}
-                    style={{
-                      padding: 12,
-                      border: '1px solid var(--line)',
-                      borderRadius: 12,
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    <strong>{ext.city}</strong> · {ext.transitLabel}{' '}
-                    <span className="fc-badge gap">{ext.truthLabel}</span>
-                    <div
-                      style={{
-                        fontSize: 13,
-                        color: 'var(--mut)',
-                        marginTop: 4,
-                      }}
-                    >
-                      <strong>Give-up:</strong> {ext.giveUp} ·{' '}
-                      {ext.modeledMarginalUsd !== null
-                        ? `Modeled marginal: +${formatUsd(ext.modeledMarginalUsd)} (excluded from verified totals)`
-                        : 'Unpriced gap — verify live fares'}
+                  <article className="fc-ext-card" key={ext.id}>
+                    <div className="fc-ext-head">
+                      <div className="fc-ext-title">
+                        <strong>{ext.city}</strong>
+                        <span className="fc-badge">{ext.transitLabel}</span>
+                      </div>
+                      <span className="fc-badge gap">{ext.truthLabel}</span>
                     </div>
-                  </div>
+                    <div className="fc-ext-meta">
+                      <div>
+                        <strong>Give-up:</strong> {ext.giveUp}
+                      </div>
+                      <div className="fc-ext-marginal">
+                        {ext.modeledMarginalUsd !== null
+                          ? `Modeled marginal: ${formatSignedUsd(ext.modeledMarginalUsd)} (excluded from verified totals)`
+                          : 'Unpriced gap — verify live fares'}
+                      </div>
+                    </div>
+                  </article>
                 ))}
               </div>
             </section>
           </div>
         ) : null}
       </main>
+
+      <aside className="fc-sticky" aria-label="Dream optimizer summary">
+        <div className="fc-sticky-inner">
+          {result && topCandidate ? (
+            <>
+              <span aria-live="polite" aria-atomic="true">
+                #1 {topCandidate.label}: {formatUsd(topCandidate.modeledTotalUsd)}{' '}
+                ({topCandidate.stops.map((s) => `${s.city} ${s.nights}n`).join(' → ')})
+              </span>
+              <span>
+                Quarantined modeled estimate · Excluded from verified totals
+              </span>
+            </>
+          ) : (
+            <>
+              <span aria-live="polite" aria-atomic="true">
+                {nights}n · {travelers} traveler{travelers === 1 ? '' : 's'} ·{' '}
+                {checkedBags} checked bag{checkedBags === 1 ? '' : 's'} · $
+                {timeValuePerHourUsd}/hr time value
+              </span>
+              <span>
+                {loading
+                  ? 'Solving Pareto frontier...'
+                  : 'Blank slate · Enter trip prompt to solve'}
+              </span>
+            </>
+          )}
+        </div>
+      </aside>
     </div>
   );
 }

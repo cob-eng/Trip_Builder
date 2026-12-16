@@ -1,0 +1,125 @@
+{
+  "errors": [],
+  "report": [
+    {
+      "name": "desktop-dark-prompt",
+      "overflow": -15,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "desktop-dark-error",
+      "overflow": -15,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "desktop-dark-loading",
+      "overflow": -15,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "desktop-dark-results",
+      "overflow": -15,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "desktop-dark-full",
+      "overflow": 0,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "desktop-light-prompt",
+      "overflow": -15,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "desktop-light-error",
+      "overflow": -15,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "desktop-light-loading",
+      "overflow": -15,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "desktop-light-results",
+      "overflow": -15,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "desktop-light-full",
+      "overflow": 0,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "mobile-dark-prompt",
+      "overflow": 0,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "mobile-dark-error",
+      "overflow": 0,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "mobile-dark-loading",
+      "overflow": 0,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "mobile-dark-results",
+      "overflow": 0,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "mobile-dark-full",
+      "overflow": 0,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "mobile-light-prompt",
+      "overflow": 0,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "mobile-light-error",
+      "overflow": 0,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "mobile-light-loading",
+      "overflow": 0,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "mobile-light-results",
+      "overflow": 0,
+      "small": [],
+      "clipped": []
+    },
+    {
+      "name": "mobile-light-full",
+      "overflow": 0,
+      "small": [],
+      "clipped": []
+    }
+  ]
+}

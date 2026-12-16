@@ -999,7 +999,8 @@ label.hotel input {
   font-weight: 600;
 }
 
-.gap {
+.robbie-shell .gap,
+body.robbie-page .gap {
   background: var(--warn-soft);
   border: 1px dashed var(--warn);
   border-radius: var(--radius);
@@ -1456,7 +1457,8 @@ label.hotel,
 
   .card,
   .hop,
-  .gap {
+  .robbie-shell .gap,
+  body.robbie-page .gap {
     break-inside: avoid;
     border-color: #cccccc !important;
     box-shadow: none !important;

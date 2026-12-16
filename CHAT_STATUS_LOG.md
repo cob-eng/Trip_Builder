@@ -375,3 +375,14 @@ RISK: gemini-4-hydrogen times out >240s live; fallback parser active. NEXT: pick
   - Independent `code-reviewer` PASS (0 P0/P1) & `security-auditor` findings remediated (rate limit + error redaction on `/api/refresh/status`, booking-year/`endDate > startDate` + weight re-normalization on `/api/solve`).
 - **TAG:** `known-good-2026-12-16-cache-and-utility-v3` (local `main`; not pushed yet).
 - **RISK / NEXT:** Production Neon provisioning (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, and `003_roles_and_grants.template.sql`) remains a Jacob-only step; `REFRESH_PAUSED=true` stays enforced.
+
+## 2026-12-16 10:18 EST — Dream Builder Explore-110 UI Parity & Active Chip Specificity Fix
+- **DONE:**
+  - Redesigned `DreamFlowWizard.tsx` + `five-cities.css` to mirror Explore 110's Dark Slate / Light aesthetic across desktop (`1280x800`) and mobile (`390x844`): left-aligned section headers with kickers, numbered `01`–`05` quick tradeoff rows with `.fc-chip` active styling, selectable Top 5 Date Ranges grid (`aria-pressed`), structured Worth Deciding rows with tabular-nums metric pills, 2-column Pareto Frontier comparison cards (`#1` highlighted, stop-chain pills, `Give-up:` footer), 2-column Extension Scout cards with `formatSignedUsd` (fixing `+-$20`), clean `Plan Code (Share / Reload)` utility bar, 2-row 390px mobile nav, and `.fc-sticky` bottom summary bar.
+  - Scoped `.gap` in `robbie.css` to `.robbie-shell .gap, body.robbie-page .gap` to eliminate dashed-box CSS bleed into `.fc-badge.gap` across Dream Builder and Explore 110.
+  - Wrapped `.fc-shell/.five-cities-page button:not(...)` reset in `:where(...)` in `five-cities.css` (caught by independent Cycle 1 visual QA) so `.fc-chip[aria-pressed="true"]` and `.fc-nights-group button[aria-pressed="true"]` win cleanly on both `/` and `/explore`.
+  - Hid unfocused `.skip-link` with `opacity: 0; pointer-events: none` (restored on `:focus, :focus-visible`) to prevent visual ghosting while preserving WCAG 2.4.1 keyboard navigation.
+- **EVIDENCE:**
+  - Independent `visual-qa-inspector` Cycle 2 (`docs/visual-qa/2026-12-16-dream-builder/`): **PASS** (`0` defects, `overflowPx: 0`, `small: 0`, `clipped: 0`, `brokenImgs: 0`, `consoleErrors: 0` across 20 Dream Builder dark/light desktop/mobile states + 10 cross-route `/`, `/explore`, `/trips/lisbon-athens-summer-2027` captures).
+  - Full verification after final edit: `npm.cmd run build:vercel` EXIT 0, `npm.cmd run typecheck` EXIT 0 (6 workspaces), `npm.cmd run test` EXIT 0 (144 tests across `db`/`solver`/`truth`/`ui`/`workers`), `python scripts/verify/run_all.py --quiet` -> `ALL VERIFICATION GATES PASSED (8/8).`
+- **TAG & PUSH:** `known-good-2026-12-16-dream-ui-parity` — pushed `main` + tags to `origin` (`https://github.com/cob-eng/Trip_Builder.git`).

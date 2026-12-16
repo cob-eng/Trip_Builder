@@ -134,12 +134,16 @@ html {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  opacity: 0;
+  pointer-events: none;
   transform: translateY(-200%);
-  transition: transform 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
 .skip-link:focus,
 .skip-link:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
   transform: translateY(0);
   outline: 3px solid var(--ink);
   outline-offset: 2px;
@@ -474,8 +478,7 @@ body.five-cities-page,
 .fc-chip,
 .fc-nights-group button,
 .fc-sheet-close,
-.fc-shell button:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row):not(.fc-map-filter-btn):not(.fc-map-row-btn):not(.fc-exc-check):not(.fc-trap-toggle):not(.fc-nearby-card):not(.fc-util-btn):not(.fc-exc-more-btn),
-.five-cities-page button:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row):not(.fc-map-filter-btn):not(.fc-map-row-btn):not(.fc-exc-check):not(.fc-trap-toggle):not(.fc-nearby-card):not(.fc-util-btn):not(.fc-exc-more-btn) {
+:where(.fc-shell, .five-cities-page) button:where(:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row):not(.fc-map-filter-btn):not(.fc-map-row-btn):not(.fc-exc-check):not(.fc-trap-toggle):not(.fc-nearby-card):not(.fc-util-btn):not(.fc-exc-more-btn):not(.fc-disclosure-btn):not(.fc-stepper-btn):not(.fc-dream-btn)) {
   min-height: 44px;
   padding: 8px 14px;
   border-radius: 999px;
@@ -492,8 +495,7 @@ body.five-cities-page,
 .fc-chip:hover,
 .fc-nights-group button:hover:not(:disabled),
 .fc-sheet-close:hover:not(:disabled),
-.fc-shell button:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row):not(.fc-map-filter-btn):not(.fc-map-row-btn):not(.fc-exc-check):not(.fc-trap-toggle):not(.fc-nearby-card):not(.fc-util-btn):not(.fc-exc-more-btn):hover:not(:disabled),
-.five-cities-page button:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row):not(.fc-map-filter-btn):not(.fc-map-row-btn):not(.fc-exc-check):not(.fc-trap-toggle):not(.fc-nearby-card):not(.fc-util-btn):not(.fc-exc-more-btn):hover:not(:disabled) {
+:where(.fc-shell, .five-cities-page) button:where(:not(.fc-btn-primary):not(.fc-card):not(.fc-tab-btn):not(.fc-seg-btn):not(.fc-date-cell):not(.fc-hotel-pick-btn):not(.fc-exc-row):not(.fc-map-filter-btn):not(.fc-map-row-btn):not(.fc-exc-check):not(.fc-trap-toggle):not(.fc-nearby-card):not(.fc-util-btn):not(.fc-exc-more-btn):not(.fc-disclosure-btn):not(.fc-stepper-btn):not(.fc-dream-btn)):hover:not(:disabled) {
   border-color: var(--acc);
   background: var(--acc-soft);
   color: var(--acc);
@@ -510,7 +512,8 @@ body.five-cities-page,
 .fc-nights-group button[aria-pressed="true"]:hover {
   background: var(--ink);
   color: var(--card);
-  opacity: 0.9;
+  border-color: var(--ink);
+  opacity: 0.92;
 }
 
 .fc-nights-bar {
@@ -2858,5 +2861,715 @@ html[data-theme='dark'] .fc-map-canvas .leaflet-tile-pane {
 
   .fc-map-row {
     flex-wrap: wrap;
+  }
+}
+
+/* ==========================================================================
+   Dream Builder parity & polish (Explore 110 tokens/cards/pills, 390px + 1280px)
+   ========================================================================== */
+/* Compact truth gap badge pill (immune to robbie.css .gap) */
+.fc-badge.gap {
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  padding: 3px 9px;
+  margin: 0;
+  border-radius: 999px;
+  text-align: left;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.fc-field-hint {
+  max-width: none;
+}
+
+/* Left-aligned Section Header inside Cards & Result Sections */
+.fc-section-head {
+  text-align: left;
+  margin-bottom: 14px;
+}
+
+.fc-section-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--acc);
+  margin: 0 0 3px;
+}
+
+.fc-shell .fc-section-head h2,
+.fc-truth-note > h2 {
+  font-size: clamp(19px, 2.5vw, 22px);
+  font-weight: 700;
+  line-height: 1.24;
+  margin: 0 0 4px;
+  text-align: left;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.fc-section-sub {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--mut);
+}
+
+/* Trip Basics Layout & Stepper */
+.fc-basics-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.fc-basics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.fc-stepper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  padding: 2px 4px;
+  border-radius: 10px;
+  border: 1.5px solid var(--control-border);
+  background: var(--bg);
+}
+
+.fc-stepper-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.fc-stepper-btn:hover:not(:disabled) {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  color: var(--acc);
+}
+
+.fc-stepper-val {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.fc-sit-together-row {
+  display: flex;
+  align-items: center;
+  padding: 2px 0;
+}
+
+.fc-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.fc-check-label input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--acc);
+}
+
+/* Disclosure Sections (Your cards & rewards / Advanced Mode) */
+.fc-disclosure-wrap {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.fc-disclosure-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--control-border);
+  background: var(--chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.fc-disclosure-btn:hover {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  color: var(--acc);
+}
+
+.fc-disclosure-panel {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  display: grid;
+  gap: 12px;
+}
+
+.fc-subpanel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.fc-form-inline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+  align-items: center;
+}
+
+.fc-dream-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--control-border);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.fc-dream-btn:hover:not(:disabled) {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  color: var(--acc);
+}
+
+/* 5 Quick Tradeoffs (01-05 numbered rows + active chips) */
+.fc-tradeoff-list {
+  display: grid;
+  gap: 14px;
+}
+
+.fc-tradeoff-item {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  display: grid;
+  gap: 10px;
+}
+
+.fc-tradeoff-q {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.fc-tradeoff-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--acc-soft);
+  color: var(--acc);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.fc-truth-note .fc-chip {
+  line-height: 1.3;
+  text-align: left;
+}
+
+/* Separated Primary CTA + Plan Code Utility Row */
+.fc-action-bar {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 14px;
+}
+
+.fc-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.fc-cta-note {
+  font-size: 12.5px;
+  color: var(--mut);
+}
+
+.fc-plan-code-bar {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.fc-plan-code-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.fc-plan-code-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+
+.fc-plan-code-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.fc-plan-code-controls .fc-field-input {
+  flex: 1 1 220px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+
+.fc-plan-code-status {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+
+/* Results Stack */
+.fc-results-stack {
+  display: grid;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+/* Top 5 Date Ranges Selectable Grid */
+.fc-date-ranges-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 10px;
+}
+
+.fc-date-chip {
+  border-radius: 14px;
+  padding: 12px 14px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-date-chip-label {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.fc-date-chip-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+  width: 100%;
+  font-size: 12.5px;
+}
+
+.fc-date-chip-delta {
+  font-weight: 700;
+  color: var(--acc);
+}
+
+.fc-date-chip-note {
+  color: var(--mut);
+  font-weight: 500;
+}
+
+.fc-date-chip[aria-pressed="true"] .fc-date-chip-delta,
+.fc-date-chip[aria-pressed="true"] .fc-date-chip-note {
+  color: var(--card);
+}
+
+/* Worth Deciding Structured Rows */
+.fc-wd-list {
+  display: grid;
+  gap: 10px;
+}
+
+.fc-wd-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-wd-copy {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.fc-wd-question {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.fc-wd-giveup {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.fc-wd-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.fc-wd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fc-wd-pill.is-value {
+  background: var(--acc-soft);
+  border-color: color-mix(in srgb, var(--acc) 35%, var(--line));
+  color: var(--acc);
+}
+
+/* Pareto Frontier — Spacious 2-Column Desktop / 1-Column Mobile */
+.fc-dream-pareto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.fc-pareto-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--card);
+  border: 1.5px solid var(--control-border);
+  border-radius: var(--radius);
+  padding: 18px;
+  text-align: left;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.fc-pareto-card.is-top {
+  border-color: var(--acc);
+  box-shadow: var(--shadow-md);
+}
+
+.fc-pareto-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.fc-pareto-head-main {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: grid;
+  gap: 8px;
+}
+
+.fc-pareto-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.fc-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-rank-badge.is-first {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--acc-ink);
+}
+
+.fc-stop-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.fc-stop-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-stop-arrow {
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fc-pareto-price-col {
+  text-align: right;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-pareto-giveup {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mut);
+}
+
+.fc-pareto-giveup strong {
+  color: var(--ink);
+}
+
+/* Extension Scout — Clean 2-Column Card Grid */
+.fc-dream-ext-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+}
+
+.fc-ext-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-ext-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.fc-ext-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.fc-ext-title strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.fc-ext-meta {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mut);
+}
+
+.fc-ext-meta strong {
+  color: var(--ink);
+}
+
+.fc-ext-marginal {
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Legacy result-row & actions-row fallback classes */
+.fc-result-row {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.fc-result-row .fc-result-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.fc-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.fc-actions-row .fc-field-input {
+  flex: 1 1 220px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  /* Compact 2-row mobile header: brand + theme toggle, then nav links */
+  .tbp-nav-links {
+    display: contents;
+  }
+
+  .tbp-nav .tbp-theme-toggle {
+    order: 1;
+    min-height: 44px;
+  }
+
+  .tbp-nav .tbp-nav-link:not(.tbp-theme-toggle) {
+    order: 2;
+  }
+
+  .tbp-nav .tbp-brand {
+    order: 0;
+    margin-right: auto;
+  }
+
+  .fc-truth-note .fc-chip {
+    border-radius: 14px;
+  }
+
+  .fc-cta-row > .fc-btn-primary,
+  .fc-actions-row > .fc-btn-primary {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .fc-pareto-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .fc-pareto-price-col {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .fc-dream-pareto-grid,
+  .fc-dream-ext-grid,
+  .fc-date-ranges-grid {
+    grid-template-columns: 1fr;
   }
 }
