@@ -12,6 +12,10 @@ import {
   type UtilityConfig,
 } from '@tripbuilder/solver';
 import type { DreamElicitationAnswers } from '@tripbuilder/ui';
+import {
+  isRefreshPausedFromEnv,
+  parseDreamIntent,
+} from '@tripbuilder/workers';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -256,6 +260,20 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const answers = parsed.data;
+  // Parse natural-language dreamPrompt via lightweight LLM (Gemini 2.5 Flash-Lite) when enabled,
+  // or cleanly via the deterministic local parser when no key is set or disabled.
+  const parsedIntent = await parseDreamIntent(answers.dreamPrompt);
+  const refreshPaused = isRefreshPausedFromEnv();
+  const providerStatus = {
+    refreshPaused,
+    intentParser: parsedIntent.parserMode,
+    duffelFlights: process.env.DUFFEL_API_KEY ? (refreshPaused ? 'configured_paused' : 'ready') : 'needs_key',
+    liteApiHotels: process.env.LITEAPI_API_KEY ? (refreshPaused ? 'configured_paused' : 'ready') : 'needs_key',
+    travelpayoutsRadar: process.env.TRAVELPAYOUTS_API_TOKEN ? (refreshPaused ? 'configured_paused' : 'ready') : 'needs_key',
+    ticketmasterEvents: process.env.TICKETMASTER_API_KEY ? (refreshPaused ? 'configured_paused' : 'ready') : 'needs_key',
+    allowlistDealScout: refreshPaused ? 'configured_paused' : 'ready',
+  };
+
   const solverElicitation = mapToSolverElicitation(answers);
   const elicited = elicitUtilityConfig(solverElicitation, TUNED_UTILITY_CONFIG);
 
@@ -404,6 +422,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     quarantinedModeled: true,
     truthDisclaimer:
       'All solver outputs use quarantined hand-set calibration priors (truthLabel: "estimate"). Never treat modeled totals as live checkout fares.',
+    parsedIntent,
+    providerStatus,
     preferenceSummary: elicited.summary,
     derivedParams: {
       lambda: config.lambdaUsdPerUtil,

@@ -15,3 +15,6 @@ export * from './adapters/rail-amtrak-mobility.js';
 export * from './adapters/flights-travelpayouts.js';
 export * from './adapters/events-ticketmaster.js';
 export * from './adapters/photos-unsplash.js';
+export * from './adapters/hotels-liteapi.js';
+export * from './adapters/allowlist-deal-scout.js';
+export * from './dream-intent-parser.js';

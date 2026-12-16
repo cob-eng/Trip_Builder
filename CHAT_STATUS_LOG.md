@@ -202,3 +202,18 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
   - `npm.cmd run typecheck` + `npm.cmd run test` + `npm.cmd run build --workspace=@tripbuilder/web`: exit `0`.
   - `python scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8).`
 - **RISK / NEXT:** Local repo only (no remote/push/deploy); `REFRESH_PAUSED=true`; awaiting Jacob decisions for GitHub/Neon/Vercel/API signups.
+
+---
+
+## 2026-12-15 20:46 EST — Hybrid Dream Pipeline (`known-good-2026-12-15-hybrid-dream-pipeline`)
+
+- **DONE:**
+  - Implemented lightweight LLM intent parser (`src/packages/workers/src/dream-intent-parser.ts`) targeting `gemini-2.5-flash-lite` (`GEMINI_API_KEY` + `DREAM_LLM_ENABLED=true`) with automatic deterministic zero-key NL fallback (`parseDreamIntentDeterministic`). Never invents prices.
+  - Implemented key-gated LiteAPI / Nuitée Connect live hotel adapter (`src/packages/workers/src/adapters/hotels-liteapi.ts`) honoring `LITEAPI_API_KEY`, `REFRESH_PAUSED`, `429` cooldowns, `expiresAt`, and payable-at-property fee disclosure.
+  - Implemented curated ToS-clean `AllowlistDealScout` (`src/packages/workers/src/adapters/allowlist-deal-scout.ts`) for public RSS deal feeds & open guides; explicitly blocks Google Flights, Booking.com, Expedia, Kayak, Airbnb, Skyscanner, TripAdvisor, Instagram, TikTok; stamps every lead `cached` + `indicative_lead`.
+  - Wired `parseDreamIntent` + `providerStatus` into `POST /api/solve` (`src/apps/web/src/app/api/solve/route.ts`) and documented `DREAM_LLM_ENABLED` / `GEMINI_API_KEY` in `src/.env.example` (names only, zero secrets).
+- **VERIFICATION EVIDENCE:**
+  - `npm.cmd run test`: PASS (all workspaces + 4 new `hybrid-dream-pipeline.test.ts` tests).
+  - `npm.cmd run typecheck` + `npm.cmd run build --workspace=@tripbuilder/web` (2.9s): exit `0`.
+  - `python scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8).`
+- **BLOCKED / JACOB-ONLY:** API key signups (`GEMINI_API_KEY`, `DUFFEL_API_KEY`, `LITEAPI_API_KEY`, `TRAVELPAYOUTS_API_TOKEN`) require Jacob to sign up personally and add keys to `.env.local` / Vercel; agent never creates accounts or credentials. `REFRESH_PAUSED=true` remains active.
