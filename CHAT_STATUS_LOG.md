@@ -406,3 +406,11 @@ RISK: gemini-4-hydrogen times out >240s live; fallback parser active. NEXT: pick
   - Independent `code-reviewer`: **PASS** (0 P0/P1; both P2 notes applied and re-verified).
   - Local `npm.cmd run db:prune` (`ok: true`, `27.25 MB`), `build:vercel` (`exit 0`), `typecheck` (`exit 0`, 6 workspaces), `test` (`exit 0`, 144 tests including thinkingConfig/thought-filter/self-heal coverage), `run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8)`).
 - **TAG:** `known-good-2026-12-16-dream-llm-and-pruner` (pushed to `origin`).
+
+## 2026-12-16 10:55 EST — Live Dream LLM Verified Fast (3.29s on `gemini-4-hydrogen`) + Region Fix
+- **DONE:**
+  - Fixed Explore 110 region/country normalization in `src/apps/web/src/lib/explore110-route-builder.ts` (caught by live test: non-canonical LLM regions previously yielded empty `regionalPool` -> HTTP 500) and constrained `targetRegions` in `DREAM_INTENT_RESPONSE_SCHEMA` to the 5 Explore 110 regions (`df9ac15`).
+  - Updated `buildThinkingConfig` in `src/packages/workers/src/dream-intent-parser.ts` to send `thinkingLevel: "LOW"` directly for Gemini 4 models (`gemini-4-hydrogen` supports `low|medium|high|xhigh`, defaulting to `high`, not `MINIMAL`) while keeping `MINIMAL` for Gemini 3.x and `thinkingBudget: 0` for Gemini 2.5 (`b810dd0`).
+- **LIVE EVIDENCE (`dpl_8HP9GRb7V9zGn5UnPB8LYhHZ9HrH`, `READY`):**
+  - `POST https://trip-builder-delta.vercel.app/api/solve` (`"10 nights in Japan for 2 travelers from LAX, focused on Kyoto food and temples plus Tokyo neighborhoods"`): **HTTP 200 in `3,290 ms`** (down from `>240,000 ms` timeout!), `parserMode: "llm_flash_lite"`, `modelUsed: "gemini-4-hydrogen"`, `fallbackReason: null`, `targetCities: ["Kyoto","Tokyo"]`, `targetRegions: ["Asia"]`, `originHint: "LAX"`, `paretoFrontier: 4` (`Best Overall Value: $3,624`).
+- **TAG:** `known-good-2026-12-16-llm-live-fast` (pushed to `origin`).
