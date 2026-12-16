@@ -1,0 +1,74 @@
+name: Prune Expired Tiered Price Cache
+
+on:
+  schedule:
+    # Every 6 hours (offset to minute 17 to avoid top-of-hour queue spikes)
+    - cron: '17 */6 * * *'
+    # Weekly Sunday 04:37 UTC run with concurrent BRIN index maintenance
+    - cron: '37 4 * * 0'
+  workflow_dispatch:
+    inputs:
+      reindex_brin:
+        description: 'Run REINDEX INDEX CONCURRENTLY on BRIN expires_at indexes'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prune-price-cache
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    name: Prune Neon Tiered Cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check DATABASE_URL_UNPOOLED secret
+        id: check_secret
+        env:
+          HAS_DB_SECRET: ${{ secrets.DATABASE_URL_UNPOOLED != '' }}
+        run: |
+          if [ "$HAS_DB_SECRET" != "true" ]; then
+            echo "::notice::DATABASE_URL_UNPOOLED repository secret is not configured yet — skipping scheduled cache prune."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check_secret.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        if: steps.check_secret.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'src/package-lock.json'
+
+      - name: Install dependencies & build @tripbuilder/db
+        if: steps.check_secret.outputs.configured == 'true'
+        working-directory: src
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build --workspace=@tripbuilder/db
+
+      - name: Run tiered price cache pruner
+        if: steps.check_secret.outputs.configured == 'true'
+        working-directory: src
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+          SHOULD_REINDEX: ${{ inputs.reindex_brin == true || github.event.schedule == '37 4 * * 0' }}
+        run: |
+          if [ "$SHOULD_REINDEX" = "true" ]; then
+            echo "Running prune_expired_cache.mjs with --reindex-brin"
+            node scripts/db/prune_expired_cache.mjs --reindex-brin
+          else
+            echo "Running prune_expired_cache.mjs"
+            node scripts/db/prune_expired_cache.mjs
+          fi

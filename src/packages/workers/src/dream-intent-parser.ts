@@ -24,6 +24,8 @@ export interface ParsedDreamIntent {
   readonly fallbackReason: string | null;
 }
 
+export type ThinkingLevel = 'MINIMAL' | 'LOW' | 'MEDIUM' | 'HIGH';
+
 export interface DreamIntentParserOptions {
   /** Gemini API key (defaults to process.env.GEMINI_API_KEY). Never hardcode! */
   readonly apiKey?: string | undefined;
@@ -33,12 +35,67 @@ export interface DreamIntentParserOptions {
   readonly model?: string | undefined;
   /** Defaults to https://generativelanguage.googleapis.com */
   readonly baseUrl?: string | undefined;
+  /** Request timeout in ms (defaults to DREAM_LLM_TIMEOUT_MS or 15000ms, clamped 2000..60000). */
+  readonly timeoutMs?: number | undefined;
+  /** Optional explicit Gemini 3+/4+ thinkingLevel override (defaults to MINIMAL). */
+  readonly thinkingLevel?: ThinkingLevel | undefined;
+  /** Optional explicit Gemini 2.5 thinkingBudget override (defaults to 0). */
+  readonly thinkingBudget?: number | undefined;
   readonly fetchFn?: FetchLike | undefined;
 }
 
 const DEFAULT_GEMINI_BASE = 'https://generativelanguage.googleapis.com';
-const DEFAULT_GEMINI_MODEL = process.env.DREAM_LLM_MODEL?.trim() || 'gemini-4-hydrogen';
+const FALLBACK_GEMINI_MODEL = 'gemini-4-hydrogen';
+const DEFAULT_LLM_TIMEOUT_MS = 15_000;
+const MIN_LLM_TIMEOUT_MS = 2_000;
+const MAX_LLM_TIMEOUT_MS = 60_000;
 const ALLOWED_LLM_HOSTS = ['generativelanguage.googleapis.com'] as const;
+
+const DREAM_INTENT_RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    originHint: { type: 'STRING', nullable: true },
+    targetCities: { type: 'ARRAY', items: { type: 'STRING' } },
+    targetRegions: { type: 'ARRAY', items: { type: 'STRING' } },
+    nightsHint: { type: 'INTEGER', nullable: true },
+    travelersHint: { type: 'INTEGER', nullable: true },
+    paceHint: {
+      type: 'STRING',
+      nullable: true,
+      enum: ['fast_highlights', 'balanced', 'slow_deep'],
+    },
+    budgetHint: {
+      type: 'STRING',
+      nullable: true,
+      enum: ['value', 'mid_sweet_spot', 'luxury'],
+    },
+    transitHint: {
+      type: 'STRING',
+      nullable: true,
+      enum: ['low_friction', 'moderate', 'adventurous'],
+    },
+    focusHint: {
+      type: 'STRING',
+      nullable: true,
+      enum: ['food_culture', 'coast_scenery', 'mixed_iconic'],
+    },
+    monthHints: { type: 'ARRAY', items: { type: 'STRING' } },
+    keywords: { type: 'ARRAY', items: { type: 'STRING' } },
+  },
+  required: [
+    'originHint',
+    'targetCities',
+    'targetRegions',
+    'nightsHint',
+    'travelersHint',
+    'paceHint',
+    'budgetHint',
+    'transitHint',
+    'focusHint',
+    'monthHints',
+    'keywords',
+  ],
+} as const;
 
 const KNOWN_CITIES: ReadonlyArray<readonly [string, string]> = [
   ['lisbon', 'Lisbon'],
@@ -238,8 +295,82 @@ function asStringArray(value: unknown, maxItems = 8): string[] {
     .slice(0, maxItems);
 }
 
+function resolveTimeoutMs(override?: number): number {
+  const raw =
+    override ??
+    (process.env.DREAM_LLM_TIMEOUT_MS ? Number(process.env.DREAM_LLM_TIMEOUT_MS) : DEFAULT_LLM_TIMEOUT_MS);
+  if (!Number.isFinite(raw)) return DEFAULT_LLM_TIMEOUT_MS;
+  return Math.min(MAX_LLM_TIMEOUT_MS, Math.max(MIN_LLM_TIMEOUT_MS, Math.round(raw)));
+}
+
+type ThinkingConfigPayload =
+  | { readonly thinkingLevel: ThinkingLevel; readonly includeThoughts: false }
+  | { readonly thinkingBudget: number; readonly includeThoughts: false };
+
+function buildThinkingConfig(
+  model: string,
+  options: DreamIntentParserOptions,
+): ThinkingConfigPayload | undefined {
+  const rawLevel = (options.thinkingLevel ?? process.env.DREAM_LLM_THINKING_LEVEL ?? '')
+    .trim()
+    .toUpperCase();
+  if (rawLevel === 'MINIMAL' || rawLevel === 'LOW' || rawLevel === 'MEDIUM' || rawLevel === 'HIGH') {
+    return { thinkingLevel: rawLevel, includeThoughts: false };
+  }
+
+  const rawBudget =
+    options.thinkingBudget ??
+    (process.env.DREAM_LLM_THINKING_BUDGET !== undefined &&
+    process.env.DREAM_LLM_THINKING_BUDGET.trim() !== ''
+      ? Number(process.env.DREAM_LLM_THINKING_BUDGET)
+      : undefined);
+  if (rawBudget !== undefined && Number.isFinite(rawBudget) && rawBudget >= 0) {
+    return { thinkingBudget: Math.min(4096, Math.round(rawBudget)), includeThoughts: false };
+  }
+
+  // Gemini 2.5 models use numeric thinkingBudget (0 disables reasoning overhead).
+  if (/^gemini-2\.5/i.test(model)) {
+    return { thinkingBudget: 0, includeThoughts: false };
+  }
+  // Gemini 3.x / 4.x+ models use string thinkingLevel ("MINIMAL" minimizes latency).
+  if (/^gemini-[3-9]/i.test(model)) {
+    return { thinkingLevel: 'MINIMAL', includeThoughts: false };
+  }
+  return undefined;
+}
+
+function redactErrorSnippet(raw: string): string {
+  return raw
+    .replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED_KEY]')
+    .replace(/https?:\/\/[^\s'"]+/gi, '[URL]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 140);
+}
+
+function stripJsonCodeFences(text: string): string {
+  const trimmed = text.trim();
+  const match = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
+  return match?.[1] ? match[1].trim() : trimmed;
+}
+
+interface GeminiGenerateContentResponse {
+  candidates?: Array<{
+    finishReason?: string;
+    content?: {
+      parts?: Array<{ text?: string; thought?: boolean }>;
+    };
+  }>;
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    thoughtsTokenCount?: number;
+  };
+}
+
 /**
- * Lightweight LLM Intent Parser (Gemini 2.5 Flash-Lite) with deterministic zero-key fallback.
+ * Lightweight LLM Intent Parser (Gemini Flash / Hydrogen) with deterministic zero-key fallback.
+ * Uses thinkingConfig minimization + strict responseSchema so JSON extraction completes in ~1–3s.
  * Strictly extracts structured TripSpec intent ONLY — NEVER invents or estimates travel prices.
  */
 export async function parseDreamIntent(
@@ -268,23 +399,33 @@ export async function parseDreamIntent(
     options.baseUrl ?? DEFAULT_GEMINI_BASE,
     ALLOWED_LLM_HOSTS,
   );
-  const model = (options.model ?? DEFAULT_GEMINI_MODEL).replace(/[^a-zA-Z0-9._-]/g, '');
+  const resolvedModel =
+    options.model ?? process.env.DREAM_LLM_MODEL?.trim() ?? FALLBACK_GEMINI_MODEL;
+  const model =
+    (resolvedModel || FALLBACK_GEMINI_MODEL).replace(/[^a-zA-Z0-9._-]/g, '') ||
+    FALLBACK_GEMINI_MODEL;
   const fetchFn: FetchLike = options.fetchFn ?? fetch;
+  const timeoutMs = resolveTimeoutMs(options.timeoutMs);
 
   const systemInstruction =
-    'Extract structured travel intent from the user prompt as strict JSON. ' +
-    'NEVER invent prices or flight numbers. Return ONLY JSON with keys: ' +
-    'originHint (string|null), targetCities (string[]), targetRegions (string[]), ' +
-    'nightsHint (integer 3..21 or null), travelersHint (integer 1..6 or null), ' +
-    'paceHint ("fast_highlights"|"balanced"|"slow_deep"|null), ' +
-    'budgetHint ("value"|"mid_sweet_spot"|"luxury"|null), ' +
-    'transitHint ("low_friction"|"moderate"|"adventurous"|null), ' +
-    'focusHint ("food_culture"|"coast_scenery"|"mixed_iconic"|null), ' +
-    'monthHints (string[]), keywords (string[]).';
+    'Extract structured travel intent from the user prompt as compact JSON matching the schema. ' +
+    'NEVER invent prices or flight numbers. Use null for unmentioned scalar fields and [] for unmentioned lists.';
 
-  try {
+  const makeRequest = async (
+    thinkingConfig: ThinkingConfigPayload | undefined,
+    budgetMs: number,
+  ): Promise<Response> => {
     const endpoint = `${baseUrl}/v1beta/models/${model}:generateContent`;
-    const res = await fetchFn(endpoint, {
+    const generationConfig: Record<string, unknown> = {
+      temperature: 0.1,
+      maxOutputTokens: 1024,
+      responseMimeType: 'application/json',
+      responseSchema: DREAM_INTENT_RESPONSE_SCHEMA,
+    };
+    if (thinkingConfig) {
+      generationConfig.thinkingConfig = thinkingConfig;
+    }
+    return await fetchFn(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -293,36 +434,94 @@ export async function parseDreamIntent(
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemInstruction }] },
         contents: [{ role: 'user', parts: [{ text: prompt.slice(0, 1000) }] }],
-        generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: 16384,
-          responseMimeType: 'application/json',
-        },
+        generationConfig,
       }),
-      signal: withDefaultTimeout(undefined, 240_000),
+      signal: withDefaultTimeout(undefined, budgetMs),
     });
+  };
+
+  const startedAt = Date.now();
+  try {
+    const initialThinking = buildThinkingConfig(model, options);
+    let res = await makeRequest(initialThinking, timeoutMs);
+
+    // Self-heal once if a specific model rejects MINIMAL or thinkingConfig with HTTP 400.
+    if (res.status === 400 && initialThinking) {
+      const errSnippet = redactErrorSnippet(await res.text().catch(() => ''));
+      const remainingMs = timeoutMs - (Date.now() - startedAt);
+      if (remainingMs >= 2_500 && /thinking|budget|level/i.test(errSnippet)) {
+        const retryThinking: ThinkingConfigPayload | undefined =
+          'thinkingLevel' in initialThinking && initialThinking.thinkingLevel === 'MINIMAL'
+            ? { thinkingLevel: 'LOW', includeThoughts: false }
+            : undefined;
+        res = await makeRequest(retryThinking, remainingMs);
+      } else {
+        console.info(
+          JSON.stringify({
+            event: 'dream_llm_parse',
+            model,
+            status: res.status,
+            latencyMs: Date.now() - startedAt,
+            fallback: true,
+          }),
+        );
+        return parseDreamIntentDeterministic(
+          prompt,
+          `Lightweight LLM returned HTTP 400${errSnippet ? ` (${errSnippet})` : ''}; fell back to deterministic parser.`,
+        );
+      }
+    }
 
     if (!res.ok) {
+      const errSnippet = redactErrorSnippet(await res.text().catch(() => ''));
+      console.info(
+        JSON.stringify({
+          event: 'dream_llm_parse',
+          model,
+          status: res.status,
+          latencyMs: Date.now() - startedAt,
+          fallback: true,
+        }),
+      );
       return parseDreamIntentDeterministic(
         prompt,
-        `Lightweight LLM returned HTTP ${res.status}; fell back to deterministic parser.`,
+        `Lightweight LLM returned HTTP ${res.status}${errSnippet ? ` (${errSnippet})` : ''}; fell back to deterministic parser.`,
       );
     }
 
-    const body = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-    const rawText = body?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim() || undefined;
+    const body = (await res.json()) as GeminiGenerateContentResponse;
+    const candidate = body?.candidates?.[0];
+    const finishReason = candidate?.finishReason ?? 'UNKNOWN';
+    const parts = candidate?.content?.parts ?? [];
+    // Strictly exclude internal thought parts before joining answer JSON text.
+    const rawText = parts
+      .filter((p) => p.thought !== true && typeof p.text === 'string')
+      .map((p) => p.text ?? '')
+      .join('')
+      .trim();
+
+    console.info(
+      JSON.stringify({
+        event: 'dream_llm_parse',
+        model,
+        status: res.status,
+        latencyMs: Date.now() - startedAt,
+        finishReason,
+        promptTokens: body?.usageMetadata?.promptTokenCount ?? null,
+        outputTokens: body?.usageMetadata?.candidatesTokenCount ?? null,
+        thoughtTokens: body?.usageMetadata?.thoughtsTokenCount ?? null,
+        emptyOutput: rawText.length === 0,
+      }),
+    );
+
     if (!rawText) {
       return parseDreamIntentDeterministic(
         prompt,
-        'Lightweight LLM returned empty content; fell back to deterministic parser.',
+        `Lightweight LLM returned empty content (finishReason=${finishReason}); fell back to deterministic parser.`,
       );
     }
 
-    const parsed = JSON.parse(rawText) as Record<string, unknown>;
+    const parsed = JSON.parse(stripJsonCodeFences(rawText)) as Record<string, unknown>;
     const det = parseDreamIntentDeterministic(prompt, null);
 
     const nightsRaw = parsed.nightsHint;
@@ -391,10 +590,10 @@ export async function parseDreamIntent(
       fallbackReason: null,
     };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'unknown error';
+    const msg = redactErrorSnippet(err instanceof Error ? err.message : 'unknown error');
     return parseDreamIntentDeterministic(
       prompt,
-      `Lightweight LLM request failed (${msg}); fell back to deterministic parser.`,
+      `Lightweight LLM request failed (${msg || 'unknown error'}); fell back to deterministic parser.`,
     );
   }
 }

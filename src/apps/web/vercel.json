@@ -6,7 +6,7 @@
   "outputDirectory": ".next",
   "functions": {
     "src/app/api/solve/route.ts": {
-      "maxDuration": 300,
+      "maxDuration": 30,
       "memory": 1024
     },
     "src/app/api/**/*.ts": {

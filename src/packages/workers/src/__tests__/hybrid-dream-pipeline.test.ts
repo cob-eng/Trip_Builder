@@ -24,18 +24,22 @@ test('parseDreamIntentDeterministic extracts cities, nights, travelers, origin, 
   assert.ok(res.monthHints.includes('June'));
 });
 
-test('parseDreamIntent uses lightweight Gemini Flash-Lite when enabled and falls back on error', async () => {
-  // 1. Mocked Gemini Flash-Lite JSON response
+test('parseDreamIntent uses thinkingConfig minimization, responseSchema, filters thought parts, and falls back cleanly', async () => {
+  // 1. Mocked Gemini 4 Hydrogen response with thought:true part that must be excluded
+  let capturedBody: Record<string, unknown> | undefined;
   const okRes = await parseDreamIntent('12 days in Porto and Madrid for a couple on a budget', {
     llmEnabled: true,
     apiKey: 'test-key-not-real',
-    fetchFn: async () =>
-      new Response(
+    fetchFn: async (_url, init) => {
+      capturedBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      return new Response(
         JSON.stringify({
           candidates: [
             {
+              finishReason: 'STOP',
               content: {
                 parts: [
+                  { thought: true, text: 'Internal reasoning that is not valid JSON' },
                   {
                     text: JSON.stringify({
                       originHint: 'BOS',
@@ -55,16 +59,85 @@ test('parseDreamIntent uses lightweight Gemini Flash-Lite when enabled and falls
               },
             },
           ],
+          usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 64, thoughtsTokenCount: 12 },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
+      );
+    },
   });
   assert.equal(okRes.parserMode, 'llm_flash_lite');
   assert.equal(okRes.modelUsed, 'gemini-4-hydrogen');
   assert.deepEqual([...okRes.targetCities], ['Porto', 'Madrid']);
   assert.equal(okRes.budgetHint, 'value');
 
-  // 2. Graceful fallback on HTTP 429
+  const genCfg = capturedBody?.generationConfig as Record<string, unknown>;
+  assert.equal(genCfg.maxOutputTokens, 1024);
+  assert.equal(genCfg.responseMimeType, 'application/json');
+  assert.ok(genCfg.responseSchema && typeof genCfg.responseSchema === 'object');
+  assert.deepEqual(genCfg.thinkingConfig, { thinkingLevel: 'MINIMAL', includeThoughts: false });
+
+  // 2. Gemini 2.5 models send thinkingBudget: 0 (not thinkingLevel)
+  let captured25: Record<string, unknown> | undefined;
+  const res25 = await parseDreamIntent('7 nights in Lisbon', {
+    llmEnabled: true,
+    apiKey: 'test-key-not-real',
+    model: 'gemini-2.5-flash-lite',
+    fetchFn: async (_url, init) => {
+      captured25 = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              finishReason: 'STOP',
+              content: {
+                parts: [{ text: JSON.stringify({ targetCities: ['Lisbon'], nightsHint: 7 }) }],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+  });
+  assert.equal(res25.parserMode, 'llm_flash_lite');
+  assert.deepEqual((captured25?.generationConfig as Record<string, unknown>).thinkingConfig, {
+    thinkingBudget: 0,
+    includeThoughts: false,
+  });
+
+  // 3. Self-heals once if HTTP 400 rejects MINIMAL thinkingLevel -> retries with LOW
+  const attemptedLevels: unknown[] = [];
+  const healedRes = await parseDreamIntent('10 nights in Athens', {
+    llmEnabled: true,
+    apiKey: 'test-key-not-real',
+    fetchFn: async (_url, init) => {
+      const b = JSON.parse(String(init?.body ?? '{}')) as {
+        generationConfig?: { thinkingConfig?: { thinkingLevel?: string } };
+      };
+      attemptedLevels.push(b.generationConfig?.thinkingConfig?.thinkingLevel);
+      if (attemptedLevels.length === 1) {
+        return new Response('thinkingLevel MINIMAL is not supported for this model', { status: 400 });
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              finishReason: 'STOP',
+              content: {
+                parts: [{ text: JSON.stringify({ targetCities: ['Athens'], nightsHint: 10 }) }],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+  });
+  assert.deepEqual(attemptedLevels, ['MINIMAL', 'LOW']);
+  assert.equal(healedRes.parserMode, 'llm_flash_lite');
+  assert.deepEqual([...healedRes.targetCities], ['Athens']);
+
+  // 4. Graceful fallback on HTTP 429
   const fallbackRes = await parseDreamIntent('7 nights in Lisbon for 2', {
     llmEnabled: true,
     apiKey: 'test-key-not-real',

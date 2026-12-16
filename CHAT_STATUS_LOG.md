@@ -397,3 +397,12 @@ RISK: gemini-4-hydrogen times out >240s live; fallback parser active. NEXT: pick
   - Vercel production build log (`dpl_7X2mVkH9xMyyq8qCSYLpdtfdgz4E`): `[db:migrate] applied 001_core_schema.sql`, `002_validation_tables.sql`, `003_tiered_price_cache.sql`, `ready (3 newly applied, 3 total tracked, 13 public base tables).`
   - Live `https://trip-builder-delta.vercel.app/api/refresh/status`: HTTP 200, `"degraded": false, "source": "database", "readOnly": true, "liveSpendTriggered": false`.
 - **TAG:** `known-good-2026-12-16-neon-live`.
+
+## 2026-12-16 10:47 EST — Dream LLM Speed/Thinking Fix + 6-Hourly Cache Pruner Workflow
+- **DONE:**
+  - **Dream LLM (`src/packages/workers/src/dream-intent-parser.ts`):** Added model-aware `thinkingConfig` minimization (`thinkingLevel: "MINIMAL", includeThoughts: false` on Gemini 3+/4+ with 1-time HTTP 400 `LOW` self-heal; `thinkingBudget: 0` on Gemini 2.5), strict `responseSchema` for all 11 intent fields, `thought: true` part exclusion, dynamic `DREAM_LLM_MODEL` / `DREAM_LLM_TIMEOUT_MS` (default `15_000`ms, down from `240_000`ms) / `DREAM_LLM_THINKING_LEVEL` / `DREAM_LLM_THINKING_BUDGET` env resolution, non-PII latency/token telemetry, and error redaction across all failure paths. Lowered `src/apps/web/vercel.json` `/api/solve` `maxDuration` from `300`s to `30`s and updated `src/.env.example`.
+  - **6-Hourly Cache Pruner (`.github/workflows/prune-price-cache.yml` + `npm run db:prune`):** Added scheduled GitHub Actions workflow (`17 */6 * * *` 6-hourly prune + `37 4 * * 0` weekly `--reindex-brin` + `workflow_dispatch`), least-privilege `contents: read`, `cancel-in-progress: false`, and graceful notice-only skip when `DATABASE_URL_UNPOOLED` repo secret is not yet set.
+- **EVIDENCE:**
+  - Independent `code-reviewer`: **PASS** (0 P0/P1; both P2 notes applied and re-verified).
+  - Local `npm.cmd run db:prune` (`ok: true`, `27.25 MB`), `build:vercel` (`exit 0`), `typecheck` (`exit 0`, 6 workspaces), `test` (`exit 0`, 144 tests including thinkingConfig/thought-filter/self-heal coverage), `run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8)`).
+- **TAG:** `known-good-2026-12-16-dream-llm-and-pruner` (pushed to `origin`).

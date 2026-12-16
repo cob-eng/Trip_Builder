@@ -12,6 +12,7 @@
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "db:migrate": "node scripts/db/migrate.mjs",
+    "db:prune": "node scripts/db/prune_expired_cache.mjs",
     "build:vercel": "npm run build --workspace=@tripbuilder/truth && npm run build --workspace=@tripbuilder/solver && npm run build --workspace=@tripbuilder/db && npm run db:migrate && npm run build --workspace=@tripbuilder/workers && npm run build --workspace=@tripbuilder/ui && npm run build --workspace=@tripbuilder/web",
     "verify": "python scripts/verify/run_all.py"
   },
