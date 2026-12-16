@@ -1567,6 +1567,78 @@ label.hotel,
   gap: 12px;
 }
 
+.robbie-shell .robbie-field-airport {
+  grid-column: span 2;
+}
+
+.robbie-shell .robbie-airport-wrap {
+  position: relative;
+}
+
+.robbie-shell .robbie-airport-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.robbie-shell .robbie-airport-clear {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.robbie-shell .robbie-airport-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--card);
+  border: 1.5px solid var(--control-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.robbie-shell .robbie-airport-option {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.robbie-shell .robbie-airport-option:hover,
+.robbie-shell .robbie-airport-option.is-active {
+  background: var(--accent-soft);
+}
+
+.robbie-shell .robbie-airport-iata {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.robbie-shell .robbie-airport-resolved {
+  color: var(--good);
+  font-weight: 600;
+}
+
 .robbie-shell .robbie-stepper {
   display: flex;
   align-items: center;
@@ -1841,6 +1913,10 @@ label.hotel,
 @media (max-width: 640px) {
   .robbie-shell .robbie-basics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .robbie-shell .robbie-field-airport {
+    grid-column: 1 / -1;
   }
 }
 

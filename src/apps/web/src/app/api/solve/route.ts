@@ -20,9 +20,10 @@ import {
   type UtilityV3Params,
   type UtilityVersion,
 } from '@tripbuilder/solver';
-import type {
-  DreamElicitationAnswers,
-  UserHeldCardSelection,
+import {
+  resolveStartingAirport,
+  type DreamElicitationAnswers,
+  type UserHeldCardSelection,
 } from '@tripbuilder/ui';
 import {
   isRefreshPausedFromEnv,
@@ -255,9 +256,17 @@ function validateSolvePayload(
       : 'plus_minus_3d';
 
   const utilityVersion: UtilityVersion = b.utilityVersion === 'v3' ? 'v3' : 'v2';
-  const homeAirportRaw =
-    typeof b.homeAirport === 'string' ? b.homeAirport.trim().toUpperCase() : '';
-  const homeAirport = /^[A-Z]{3}$/.test(homeAirportRaw) ? homeAirportRaw : undefined;
+  const homeRaw =
+    typeof b.homeAirport === 'string' ? b.homeAirport.trim().slice(0, 80) : '';
+  const resolvedHome = homeRaw.length > 0 ? resolveStartingAirport(homeRaw) : null;
+  if (homeRaw.length > 0 && !resolvedHome) {
+    return {
+      ok: false,
+      error:
+        'Unrecognized homeAirport. Choose a supported city/airport or enter a 3-letter IATA code.',
+    };
+  }
+  const homeAirport = resolvedHome?.iata;
   const softBudgetCents =
     typeof b.softBudgetCents === 'number' &&
     Number.isFinite(b.softBudgetCents) &&
@@ -503,6 +512,7 @@ function mapToSolverElicitation(
  * explicit give-ups, "Worth deciding" items, and quarantined modeled disclaimer.
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
+  const tRouteStart = performance.now();
   const rl = checkRateLimit(req, {
     keyPrefix: 'api:solve',
     maxRequests: 30,
@@ -540,10 +550,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const v3Options = parsed.v3Options;
   // Parse natural-language dreamPrompt via lightweight LLM (cached 10m per prompt) when enabled,
   // or cleanly via the deterministic local parser when no key is set or disabled.
+  const tIntentStart = performance.now();
   const rawParsedIntent = await parseDreamIntent(answers.dreamPrompt);
+  const intentParseMs = Math.round(performance.now() - tIntentStart);
+  const normalizedPromptOrigin = rawParsedIntent.originHint
+    ? resolveStartingAirport(rawParsedIntent.originHint)?.iata ?? rawParsedIntent.originHint
+    : null;
   const parsedIntent = answers.homeAirport
     ? { ...rawParsedIntent, originHint: answers.homeAirport }
-    : rawParsedIntent;
+    : normalizedPromptOrigin !== rawParsedIntent.originHint
+      ? { ...rawParsedIntent, originHint: normalizedPromptOrigin }
+      : rawParsedIntent;
   const refreshPaused = isRefreshPausedFromEnv();
   const providerStatus = {
     refreshPaused,
@@ -566,6 +583,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // Build dynamic SolverGraph + TripSpec grounded in the real Explore 110 rows (110/94/1,526/17)
   // (falls back to canonical Lisbon-Athens June graph when no other cities/regions are requested).
   // Pace was already applied inside elicitUtilityConfig(); omit spec.pace so solveDagDp does not apply it twice.
+  const tSolverStart = performance.now();
   const { graph, spec, meta: routeMeta } = buildExplore110DynamicRoute(
     parsedIntent,
     answers,
@@ -685,6 +703,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         : 'Adds transit time',
   }));
 
+  const solverMs = Math.round(performance.now() - tSolverStart);
+
   const cardRoutingSummary = evaluateHeldCardsSummary(
     answers.heldCards ?? [],
     {
@@ -696,7 +716,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   // Build full Sample-Trip-Report-style RobbieTripModel grounded in Neon Postgres / live / verified cached observations
   const topSolution = ranked[0] ?? marginalsReport.baseline;
-  const { tripReport, dataFreshness } = await buildLiveTripReport({
+  const {
+    tripReport,
+    dataFreshness,
+    timingMs: reportTimingMs,
+  } = await buildLiveTripReport({
     answers,
     parsedIntent,
     stops: topSolution.stops.map((s) => ({
@@ -712,6 +736,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   });
 
   if (v3Options.utilityVersion === 'v3') {
+    const tV3Start = performance.now();
     const v3Graph = buildV3EnrichedGraph(graph);
     const v3Params = deriveV3Params(answers, v3Options.v3ParamOverrides);
     const paretoV3Result = solveTripParetoFrontierV3(spec, v3Graph, {
@@ -723,6 +748,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       beamWidth: 80,
       maxResults: 5,
     });
+    const v3SolveMs = Math.round(performance.now() - tV3Start);
 
     const serializeParetoPoint = (
       pt: (typeof paretoV3Result.frontier)[number]
@@ -785,6 +811,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       extensionScout,
       tripReport,
       dataFreshness,
+      timingMs: {
+        totalMs: Math.round(performance.now() - tRouteStart),
+        intentParseMs,
+        solverMs: solverMs + v3SolveMs,
+        dbCacheReadMs: reportTimingMs.dbCacheReadMs,
+        flightLookupMs: reportTimingMs.flightLookupMs,
+        liveApiMs: reportTimingMs.liveApiMs,
+        reportBuildMs: reportTimingMs.reportBuildMs,
+      },
     });
   }
 
@@ -812,5 +847,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     extensionScout,
     tripReport,
     dataFreshness,
+    timingMs: {
+      totalMs: Math.round(performance.now() - tRouteStart),
+      intentParseMs,
+      solverMs,
+      dbCacheReadMs: reportTimingMs.dbCacheReadMs,
+      flightLookupMs: reportTimingMs.flightLookupMs,
+      liveApiMs: reportTimingMs.liveApiMs,
+      reportBuildMs: reportTimingMs.reportBuildMs,
+    },
   });
 }

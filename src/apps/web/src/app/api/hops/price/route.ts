@@ -85,6 +85,7 @@ function findCorridorHop(fromCityId: string, toCityId: string): OfficialCorridor
  * 3. Returns honest 'gap' when paused or unkeyed (zero fabricated fares).
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
+  const tStart = performance.now();
   const rl = checkRateLimit(req, {
     keyPrefix: 'api:hops:price',
     maxRequests: 30,
@@ -161,6 +162,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const travelpayouts = new TravelpayoutsFlightsAdapter();
   const liveEnabled = !refreshPaused && (duffel.isConfigured() || travelpayouts.isConfigured());
 
+  const tCorridorStart = performance.now();
   const resolvedMap = new Map<string, ResolvedHopPriceItem>();
   const pendingCacheLookup: Array<{ item: HopPriceRequestItem; key: FlightCacheLookupKey }> = [];
 
@@ -195,8 +197,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       });
     }
   }
+  const corridorLookupMs = Math.round(performance.now() - tCorridorStart);
 
   // 1. Check Neon Postgres flight_arc_cache (bookable first, then modeled/indicative)
+  const tDbFlightStart = performance.now();
   const unresolvedForLive: HopPriceRequestItem[] = [];
   if (hasDb && pendingCacheLookup.length > 0) {
     try {
@@ -266,8 +270,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       unresolvedForLive.push(item);
     }
   }
+  const dbFlightCacheMs = Math.round(performance.now() - tDbFlightStart);
 
   // 2. Bounded parallel live read-through (ONLY when REFRESH_PAUSED=false + key configured)
+  const tLiveFlightStart = performance.now();
   const bookableToCache: UpsertFlightArcInput[] = [];
   const modeledToCache: UpsertFlightArcInput[] = [];
 
@@ -415,9 +421,20 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     };
   });
 
+  const liveFlightApiMs =
+    liveEnabled && unresolvedForLive.length > 0
+      ? Math.round(performance.now() - tLiveFlightStart)
+      : 0;
+
   return NextResponse.json({
     refreshPaused,
     liveEnabled,
     hops: finalHops,
+    timingMs: {
+      corridorLookupMs,
+      dbFlightCacheMs,
+      liveFlightApiMs,
+      totalMs: Math.round(performance.now() - tStart),
+    },
   });
 }

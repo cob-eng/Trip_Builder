@@ -11,6 +11,11 @@ import type {
 import { formatSignedUsd, formatUsd } from '../exporters/csv-export.js';
 import { decodePlanCode, encodePlanCode } from '../exporters/plan-code.js';
 import { RobbieTripView } from './RobbieTripView.js';
+import {
+  formatStartingAirportLabel,
+  resolveStartingAirport,
+  searchStartingAirports,
+} from '../airports.js';
 
 export interface ParetoCandidateView {
   id: string;
@@ -70,6 +75,15 @@ export interface SolveResponseView {
   extensionScout: ExtensionScoutSuggestion[];
   tripReport?: RobbieTripModel | undefined;
   dataFreshness?: DataFreshnessView | undefined;
+  timingMs?: {
+    totalMs: number;
+    intentParseMs: number;
+    solverMs: number;
+    dbCacheReadMs: number;
+    flightLookupMs: number;
+    liveApiMs: number;
+    reportBuildMs: number;
+  } | undefined;
 }
 
 export interface DreamFlowWizardProps {
@@ -80,6 +94,7 @@ export interface DreamFlowWizardProps {
 
 interface DreamFieldErrors {
   dreamPrompt?: string | undefined;
+  homeAirport?: string | undefined;
   dates?: string | undefined;
   travelers?: string | undefined;
   timeValue?: string | undefined;
@@ -179,7 +194,9 @@ export function DreamFlowWizard({
 
   // Blank-slate entry: NO default destination, NO personal balances
   const [dreamPrompt, setDreamPrompt] = useState<string>('');
-  const [homeAirport, setHomeAirport] = useState<string>('');
+  const [homeAirportInput, setHomeAirportInput] = useState<string>('');
+  const [airportMenuOpen, setAirportMenuOpen] = useState<boolean>(false);
+  const [airportActiveIdx, setAirportActiveIdx] = useState<number>(-1);
   const [startDate, setStartDate] = useState<string>('2027-06-03');
   const [endDate, setEndDate] = useState<string>('2027-06-13');
   const [nights, setNights] = useState<number>(10);
@@ -230,10 +247,20 @@ export function DreamFlowWizard({
   const [result, setResult] = useState<SolveResponseView | null>(null);
 
   const promptRef = useRef<HTMLTextAreaElement | null>(null);
+  const homeAirportRef = useRef<HTMLInputElement | null>(null);
   const endDateRef = useRef<HTMLInputElement | null>(null);
   const travelersRef = useRef<HTMLInputElement | null>(null);
   const timeValueRef = useRef<HTMLInputElement | null>(null);
   const reportTopRef = useRef<HTMLDivElement | null>(null);
+
+  const resolvedOrigin = useMemo(
+    () => resolveStartingAirport(homeAirportInput),
+    [homeAirportInput]
+  );
+  const airportSuggestions = useMemo(
+    () => searchStartingAirports(homeAirportInput, 6),
+    [homeAirportInput]
+  );
 
   const filteredCards = useMemo(() => {
     const q = cardSearch.trim().toLowerCase();
@@ -307,6 +334,10 @@ export function DreamFlowWizard({
       next.dreamPrompt =
         'Describe your trip (for example: region, cities, pace, or scenery) before building your report.';
     }
+    if (homeAirportInput.trim() !== '' && !resolveStartingAirport(homeAirportInput)) {
+      next.homeAirport =
+        'Pick a city/airport from the suggestions or enter a 3-letter IATA code (e.g. IAD, ORD, LAX).';
+    }
     if (!candidateStart || !candidateEnd) {
       next.dates = 'Choose both a start date and an end date.';
     } else if (candidateEnd < candidateStart) {
@@ -349,7 +380,9 @@ export function DreamFlowWizard({
 
   function handleResetForm(): void {
     setDreamPrompt('');
-    setHomeAirport('');
+    setHomeAirportInput('');
+    setAirportMenuOpen(false);
+    setAirportActiveIdx(-1);
     setStartDate('2027-06-03');
     setEndDate('2027-06-13');
     setNights(10);
@@ -379,10 +412,10 @@ export function DreamFlowWizard({
     overrideStart?: string,
     overrideEnd?: string
   ): DreamElicitationAnswers {
-    const cleanAirport = homeAirport.trim().toUpperCase();
+    const resolved = resolveStartingAirport(homeAirportInput);
     return {
       dreamPrompt: dreamPrompt.trim(),
-      ...( /^[A-Z]{3}$/.test(cleanAirport) ? { homeAirport: cleanAirport } : {}),
+      ...(resolved ? { homeAirport: resolved.iata } : {}),
       startDate: overrideStart ?? startDate,
       endDate: overrideEnd ?? endDate,
       nights,
@@ -409,6 +442,7 @@ export function DreamFlowWizard({
     const validation = validateInputs(sDate, eDate);
     if (
       validation.dreamPrompt ||
+      validation.homeAirport ||
       validation.dates ||
       validation.travelers ||
       validation.timeValue
@@ -418,6 +452,8 @@ export function DreamFlowWizard({
       setFormExpanded(true);
       if (validation.dreamPrompt) {
         promptRef.current?.focus();
+      } else if (validation.homeAirport) {
+        homeAirportRef.current?.focus();
       } else if (validation.dates) {
         endDateRef.current?.focus();
       } else if (validation.travelers) {
@@ -499,7 +535,9 @@ export function DreamFlowWizard({
     setDreamPrompt(typeof p.dreamPrompt === 'string' ? p.dreamPrompt : '');
     const rawHome =
       typeof p.homeAirport === 'string' ? p.homeAirport.trim().toUpperCase() : '';
-    setHomeAirport(/^[A-Z]{3}$/.test(rawHome) ? rawHome : '');
+    setHomeAirportInput(formatStartingAirportLabel(rawHome) ?? '');
+    setAirportMenuOpen(false);
+    setAirportActiveIdx(-1);
     const isoRe = /^\d{4}-\d{2}-\d{2}$/;
     const nextStart =
       typeof p.startDate === 'string' && isoRe.test(p.startDate)
@@ -604,10 +642,14 @@ export function DreamFlowWizard({
               <span className="robbie-query-kicker">Active query</span>
               <strong className="robbie-query-prompt">{dreamPrompt}</strong>
               <span className="small">
+                {resolvedOrigin ? `From ${resolvedOrigin.label} · ` : ''}
                 {startDate} → {endDate} · {nights}n · {travelers} traveler
                 {travelers === 1 ? '' : 's'}
                 {result?.dataFreshness
                   ? ` · ${result.dataFreshness.source === 'database' ? 'Neon Postgres cache' : 'Verified 2026-12-15 cache'}`
+                  : ''}
+                {result?.timingMs
+                  ? ` · flight lookup ${result.timingMs.flightLookupMs}ms`
                   : ''}
               </span>
             </div>
@@ -836,23 +878,179 @@ export function DreamFlowWizard({
                       }}
                     />
                   </div>
-                  <div className="robbie-field">
+                  <div className="robbie-field robbie-field-airport">
                     <label htmlFor="dream-home-airport" className="robbie-label">
-                      Home airport (optional)
+                      Starting city or airport (optional)
                     </label>
-                    <input
-                      id="dream-home-airport"
-                      type="text"
-                      maxLength={3}
-                      className="robbie-input"
-                      placeholder="e.g. IAD, JFK, LAX"
-                      value={homeAirport}
-                      onChange={(e) =>
-                        setHomeAirport(
-                          e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3)
-                        )
-                      }
-                    />
+                    <div className="robbie-airport-wrap">
+                      <div className="robbie-airport-input-row">
+                        <input
+                          id="dream-home-airport"
+                          ref={homeAirportRef}
+                          type="text"
+                          role="combobox"
+                          aria-expanded={airportMenuOpen && airportSuggestions.length > 0}
+                          aria-controls="dream-airport-listbox"
+                          aria-autocomplete="list"
+                          aria-activedescendant={
+                            airportMenuOpen &&
+                            airportActiveIdx >= 0 &&
+                            airportSuggestions[airportActiveIdx]
+                              ? `dream-airport-opt-${airportSuggestions[airportActiveIdx].iata}`
+                              : undefined
+                          }
+                          aria-invalid={Boolean(fieldErrors.homeAirport)}
+                          aria-describedby={
+                            fieldErrors.homeAirport
+                              ? 'dream-airport-error'
+                              : resolvedOrigin
+                                ? 'dream-airport-resolved'
+                                : undefined
+                          }
+                          className="robbie-input"
+                          placeholder="City or IATA (e.g. Washington IAD, Chicago ORD, LAX)"
+                          autoComplete="off"
+                          value={homeAirportInput}
+                          onFocus={() => {
+                            setAirportMenuOpen(true);
+                            setAirportActiveIdx(-1);
+                          }}
+                          onBlur={() => {
+                            setAirportMenuOpen(false);
+                            setAirportActiveIdx(-1);
+                          }}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setHomeAirportInput(val);
+                            setAirportMenuOpen(true);
+                            setAirportActiveIdx(-1);
+                            if (
+                              fieldErrors.homeAirport &&
+                              (val.trim() === '' || Boolean(resolveStartingAirport(val)))
+                            ) {
+                              setFieldErrors((prev) => ({
+                                ...prev,
+                                homeAirport: undefined,
+                              }));
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'ArrowDown') {
+                              e.preventDefault();
+                              setAirportMenuOpen(true);
+                              setAirportActiveIdx((prev) =>
+                                airportSuggestions.length === 0
+                                  ? -1
+                                  : (prev + 1) % airportSuggestions.length
+                              );
+                            } else if (e.key === 'ArrowUp') {
+                              e.preventDefault();
+                              setAirportMenuOpen(true);
+                              setAirportActiveIdx((prev) =>
+                                airportSuggestions.length === 0
+                                  ? -1
+                                  : prev <= 0
+                                    ? airportSuggestions.length - 1
+                                    : prev - 1
+                              );
+                            } else if (e.key === 'Enter' && airportMenuOpen) {
+                              const picked =
+                                airportActiveIdx >= 0
+                                  ? airportSuggestions[airportActiveIdx]
+                                  : airportSuggestions.length === 1
+                                    ? airportSuggestions[0]
+                                    : undefined;
+                              if (picked) {
+                                e.preventDefault();
+                                setHomeAirportInput(`${picked.city} (${picked.iata})`);
+                                setAirportMenuOpen(false);
+                                setAirportActiveIdx(-1);
+                                setFieldErrors((prev) => ({
+                                  ...prev,
+                                  homeAirport: undefined,
+                                }));
+                              }
+                            } else if (e.key === 'Escape' && airportMenuOpen) {
+                              e.preventDefault();
+                              setAirportMenuOpen(false);
+                              setAirportActiveIdx(-1);
+                            }
+                          }}
+                        />
+                        {homeAirportInput ? (
+                          <button
+                            type="button"
+                            className="robbie-pill-btn is-subtle robbie-airport-clear"
+                            aria-label="Clear starting airport"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              setHomeAirportInput('');
+                              setAirportMenuOpen(false);
+                              setAirportActiveIdx(-1);
+                              setFieldErrors((prev) => ({
+                                ...prev,
+                                homeAirport: undefined,
+                              }));
+                              homeAirportRef.current?.focus();
+                            }}
+                          >
+                            ×
+                          </button>
+                        ) : null}
+                      </div>
+                      {airportMenuOpen && airportSuggestions.length > 0 ? (
+                        <ul
+                          id="dream-airport-listbox"
+                          role="listbox"
+                          aria-label="Starting airport suggestions"
+                          className="robbie-airport-menu"
+                        >
+                          {airportSuggestions.map((opt, idx) => {
+                            const active = idx === airportActiveIdx;
+                            return (
+                              <li
+                                key={opt.iata}
+                                id={`dream-airport-opt-${opt.iata}`}
+                                role="option"
+                                aria-selected={active}
+                              >
+                                <button
+                                  type="button"
+                                  tabIndex={-1}
+                                  className={`robbie-airport-option${active ? ' is-active' : ''}`}
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                  }}
+                                  onClick={() => {
+                                    setHomeAirportInput(`${opt.city} (${opt.iata})`);
+                                    setAirportMenuOpen(false);
+                                    setAirportActiveIdx(-1);
+                                    setFieldErrors((prev) => ({
+                                      ...prev,
+                                      homeAirport: undefined,
+                                    }));
+                                  }}
+                                >
+                                  <span>
+                                    <strong>{opt.city}</strong>{' '}
+                                    <span className="small">· {opt.airportName}</span>
+                                  </span>
+                                  <span className="robbie-airport-iata">{opt.iata}</span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : null}
+                    </div>
+                    {resolvedOrigin ? (
+                      <span
+                        id="dream-airport-resolved"
+                        className="small robbie-airport-resolved"
+                      >
+                        Departing from {resolvedOrigin.label}
+                      </span>
+                    ) : null}
                   </div>
                   <div className="robbie-field">
                     <span className="robbie-label">Checked bags</span>
@@ -923,6 +1121,12 @@ export function DreamFlowWizard({
                   </div>
                 </div>
 
+                {fieldErrors.homeAirport ? (
+                  <p id="dream-airport-error" className="feedback-alert" role="alert">
+                    <span aria-hidden="true">⚠ </span>
+                    {fieldErrors.homeAirport}
+                  </p>
+                ) : null}
                 {fieldErrors.dates ? (
                   <p id="dream-dates-error" className="feedback-alert" role="alert">
                     <span aria-hidden="true">⚠ </span>

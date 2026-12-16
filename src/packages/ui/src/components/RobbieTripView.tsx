@@ -887,6 +887,17 @@ export function RobbieTripView({
                     Documented leads: {hop.leads.join(' · ')}
                   </div>
                 ) : null}
+                {isNonWikipediaBookingUrl(hop.sourceUrl) ? (
+                  <div className="small">
+                    <a
+                      href={safeUrl(hop.sourceUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {verified ? 'Check fare ↗' : 'Search live flights ↗'}
+                    </a>
+                  </div>
+                ) : null}
               </div>
             );
           })}

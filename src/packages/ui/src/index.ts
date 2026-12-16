@@ -1,6 +1,15 @@
 export * from './types.js';
 
 export {
+  STARTING_AIRPORT_CATALOG,
+  searchStartingAirports,
+  resolveStartingAirport,
+  formatStartingAirportLabel,
+  type StartingAirportOption,
+  type ResolvedStartingAirport,
+} from './airports.js';
+
+export {
   VERIFIED_TRUTH_LABELS,
   isVerifiedTruthLabel,
   createDefaultSelection,
