@@ -288,3 +288,15 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
 - **VERIFICATION EVIDENCE:**
   - `npm.cmd run test`: PASS (all workspaces + 3 new `card-catalog.test.ts` tests verifying 53/17/36 counts, typeahead search, and `totalCommittedCreditsCents === 0` for unverified cards).
   - `npm.cmd run typecheck` + `next build` (2.5s) + `python scripts/verify/run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8).`): exit `0`.
+
+---
+
+## 2026-12-15 21:22 EST — Muse-Parity Explore 110 City Detail Report (`known-good-2026-12-15-explore110-city-report`)
+
+- **DONE:**
+  - Checked Muse URL (`https://muse.ai/s/100-destinations-2027-...`): Muse renders inside a cross-site `metaaiusercontent.com` iframe blocked by browser sandbox, so inspected the exact local `data/explore110/100-destinations-2027/index.html` (`openDest()`) source instead.
+  - Extended `src/scripts/import_explore110.mjs` to generate `src/apps/web/src/lib/explore110-details.json` (`695 KB` across all 110 cities: 6 sampled summer dates with real flights & top 4 hotels, up to 10 curated excursions per city, neighborhood, entry requirements, local traps, and reference bands) and exposed `GET /api/destinations/[id]`.
+  - Reconstructed the full Muse-parity city detail report in `DestinationsGridView.tsx` + `five-cities.css`: editorial hero, route pills, entry pill, section jump nav, freshness banner, `16:10` cached WebP hero photo, stay-length (`5/7/10/14n`) toggle, interactive 6-date matrix, flight + selectable hotel cards, toggleable excursions with separate advisory subtotal, day-by-day outline, traps + outbound Google Flights/Booking links, and compact sticky footer.
+- **VERIFICATION EVIDENCE:**
+  - Live `GET /api/destinations/medellin` & `/api/destinations/lisbon`: HTTP `200`, 6 sample slots + excursions returned.
+  - `npm.cmd run test` + `npm.cmd run typecheck` + `next build` (2.8s) + `python scripts/verify/run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8).`): exit `0`.

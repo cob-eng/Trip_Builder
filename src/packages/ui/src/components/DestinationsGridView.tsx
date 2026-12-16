@@ -1,9 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { DestinationGridCard, NightsOption } from '../types.js';
+import type {
+  DestinationCityDetail,
+  DestinationGridCard,
+  NightsOption,
+} from '../types.js';
 import { formatUsd } from '../exporters/csv-export.js';
-import { isLocalOfflinePhoto } from '../exporters/static-html.js';
+import { isLocalOfflinePhoto, safeUrl } from '../exporters/static-html.js';
 
 export const SAMPLED_SUMMER_2027_DATES = [
   'Jun 1, 2027',
@@ -66,13 +70,22 @@ export function DestinationsGridView({
   const [activeCity, setActiveCity] = useState<DestinationGridCard | null>(
     null
   );
+  const [cityDetail, setCityDetail] = useState<DestinationCityDetail | null>(
+    null
+  );
+  const [detailLoading, setDetailLoading] = useState<boolean>(false);
+  const [selectedSampleIdx, setSelectedSampleIdx] = useState<number>(0);
+  const [selectedHotelIdx, setSelectedHotelIdx] = useState<number>(0);
+  const [enabledExcIds, setEnabledExcIds] = useState<string[]>([]);
 
+  const detailCacheRef = useRef<Map<string, DestinationCityDetail>>(new Map());
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const sheetTriggerRef = useRef<HTMLButtonElement | null>(null);
   const sheetCloseRef = useRef<HTMLButtonElement | null>(null);
 
   const closeSheet = useCallback((): void => {
     setActiveCity(null);
+    setCityDetail(null);
     const trigger = sheetTriggerRef.current;
     if (trigger && trigger.isConnected) {
       requestAnimationFrame(() => trigger.focus());
@@ -83,6 +96,54 @@ export function DestinationsGridView({
     if (!activeCity) return;
     sheetCloseRef.current?.focus();
 
+    let cancelled = false;
+    const applyLoadedDetail = (d: DestinationCityDetail): void => {
+      if (cancelled) return;
+      setCityDetail(d);
+      setDetailLoading(false);
+      // Select cheapest aligned sample date by default, else first date with any quote
+      let bestIdx = 0;
+      let bestUsd = Number.POSITIVE_INFINITY;
+      d.samples.forEach((s, idx) => {
+        if (s.aligned5nUsd !== null && s.aligned5nUsd < bestUsd) {
+          bestUsd = s.aligned5nUsd;
+          bestIdx = idx;
+        }
+      });
+      if (!Number.isFinite(bestUsd)) {
+        const anyIdx = d.samples.findIndex(
+          (s) => s.flight !== null || s.hotels.length > 0
+        );
+        bestIdx = anyIdx >= 0 ? anyIdx : 0;
+      }
+      setSelectedSampleIdx(bestIdx);
+      setSelectedHotelIdx(0);
+      setEnabledExcIds(
+        d.excursions.filter((e) => e.defaultIncluded).map((e) => e.id)
+      );
+    };
+
+    const cached = detailCacheRef.current.get(activeCity.id);
+    if (cached) {
+      applyLoadedDetail(cached);
+    } else {
+      setCityDetail(null);
+      setDetailLoading(true);
+      fetch(`/api/destinations/${encodeURIComponent(activeCity.id)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: DestinationCityDetail | null) => {
+          if (data && data.id) {
+            detailCacheRef.current.set(activeCity.id, data);
+            applyLoadedDetail(data);
+          } else if (!cancelled) {
+            setDetailLoading(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setDetailLoading(false);
+        });
+    }
+
     function handleKeyDown(e: KeyboardEvent): void {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -91,6 +152,7 @@ export function DestinationsGridView({
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => {
+      cancelled = true;
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [activeCity, closeSheet]);
@@ -119,9 +181,35 @@ export function DestinationsGridView({
     [filtered]
   );
 
-  const activePrice = activeCity
-    ? computeDisplayedDestinationTotal(activeCity, nights)
-    : null;
+  const activeSample =
+    cityDetail?.samples[selectedSampleIdx] ?? cityDetail?.samples[0] ?? null;
+  const activeHotel =
+    activeSample?.hotels[selectedHotelIdx] ?? activeSample?.hotels[0] ?? null;
+  const activeObservedTotal =
+    activeSample?.flight && activeHotel
+      ? Math.round(
+          2 * activeSample.flight.farePpUsd + nights * activeHotel.nightlyUsd
+        )
+      : activeCity && !cityDetail
+        ? computeDisplayedDestinationTotal(activeCity, nights)
+        : null;
+  const activeExcursionsUsdFor2 = useMemo(() => {
+    if (!cityDetail) return 0;
+    return cityDetail.excursions
+      .filter((e) => enabledExcIds.includes(e.id))
+      .reduce((sum, e) => sum + Math.round(e.priceUsd * 2), 0);
+  }, [cityDetail, enabledExcIds]);
+
+  function toggleCityExcursion(excId: string): void {
+    setEnabledExcIds((prev) =>
+      prev.includes(excId) ? prev.filter((x) => x !== excId) : [...prev, excId]
+    );
+  }
+
+  function scrollSheetSection(sectionId: string): void {
+    const el = document.getElementById(sectionId);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   function handleResetFilters(): void {
     setQuery('');
@@ -349,7 +437,7 @@ export function DestinationsGridView({
         )}
       </main>
 
-      {/* City Detail Sheet */}
+      {/* Reconstructed Muse-Parity City Detail Report Sheet */}
       {activeCity ? (
         <div
           className="fc-sheet-backdrop"
@@ -358,12 +446,15 @@ export function DestinationsGridView({
           }}
         >
           <div
-            className="fc-sheet"
+            className="fc-sheet fc-sheet-report"
             role="dialog"
             aria-modal="true"
             aria-labelledby="fc-sheet-heading"
           >
             <div className="fc-sheet-bar">
+              <span className="fc-sheet-bar-kicker">
+                Summer 2027 · Two travelers · {nights} nights
+              </span>
               <button
                 ref={sheetCloseRef}
                 type="button"
@@ -371,123 +462,486 @@ export function DestinationsGridView({
                 onClick={closeSheet}
                 aria-label="Close city detail"
               >
-                Close
+                ✕ Close
               </button>
             </div>
-            <div className="fc-sheet-head">
+
+            <header className="fc-report-hero">
               <div className="fc-kicker">
                 {activeCity.region} · {activeCity.country}
               </div>
               <h2 id="fc-sheet-heading">{activeCity.city}</h2>
-              <p className="fc-lede">{activeCity.sensoryLine}</p>
-              {isLocalOfflinePhoto(activeCity.localPhotoPath) ? (
-                <figure className="fc-sheet-photo-fig">
-                  <img
-                    className="fc-sheet-photo"
-                    src={activeCity.localPhotoPath}
-                    alt={
-                      activeCity.localPhotoAlt ??
-                      `${activeCity.city}, ${activeCity.country}`
-                    }
-                    width={activeCity.localPhotoWidth ?? 800}
-                    height={activeCity.localPhotoHeight ?? 500}
-                    decoding="async"
-                  />
-                  <figcaption className="fc-sheet-caption">
-                    <span>
-                      {activeCity.localPhotoCaption ?? activeCity.sensoryLine}
-                    </span>
-                    {activeCity.localPhotoAttribution ? (
-                      <span className="fc-sheet-credit">
-                        {activeCity.localPhotoAttribution}
-                      </span>
-                    ) : null}
-                  </figcaption>
-                </figure>
-              ) : (
-                <div className="fc-sheet-photo-gap">
-                  <strong>Photo gap:</strong>{' '}
-                  {activeCity.photoGapReason ??
-                    'No verified open-license photo cached for this city yet.'}
-                </div>
-              )}
-              <hr className="motif" aria-hidden="true" />
-            </div>
+              <p className="fc-lede">
+                {activeObservedTotal !== null ? (
+                  <>
+                    Observed flight + hotel for two is{' '}
+                    <strong>{formatUsd(activeObservedTotal)}</strong> on{' '}
+                    {activeSample?.dateLabel ?? activeCity.alignedDate}, {nights}{' '}
+                    nights
+                    {nights > 5 ? ' (hotel-nightly extrapolation)' : ' (sampled)'}
+                    . Tap dates, hotels, and excursions below.
+                  </>
+                ) : (
+                  <>
+                    No bookable flight + hotel pair aligns on{' '}
+                    {activeSample?.dateLabel ?? 'the sampled summer dates'} in
+                    the data store — the gap is named honestly below.
+                  </>
+                )}
+              </p>
 
-            {activePrice !== null ? (
-              <p>
-                <strong>
-                  {nights === 5
-                    ? `Same-date aligned 5n headline total: ${formatUsd(activePrice)}`
-                    : `Hotel-nightly extrapolation (${nights}n): ${formatUsd(activePrice)}`}
-                </strong>{' '}
-                · Departure {activeCity.alignedDate} ({activeCity.truthLabel})
-              </p>
+              <ul className="fc-route-pills">
+                <li>
+                  Home → {activeCity.city}{' '}
+                  <span>
+                    {activeSample?.dateLabel ?? 'Jun–Aug 2027'} · {nights}n
+                  </span>
+                </li>
+                <li>
+                  Stay{' '}
+                  <span>
+                    {(cityDetail?.hood ?? 'Central quarter').split(';')[0]}
+                  </span>
+                </li>
+                <li>
+                  2 travelers <span>1 room</span>
+                </li>
+              </ul>
+
+              {cityDetail?.entry ? (
+                <div className="fc-entry-pill">
+                  <strong>Entry:</strong> {cityDetail.entry}
+                </div>
+              ) : null}
+
+              <nav
+                className="fc-report-nav"
+                aria-label="City report sections"
+              >
+                <button
+                  type="button"
+                  onClick={() => scrollSheetSection('fc-sec-dates')}
+                >
+                  6 Dates
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollSheetSection('fc-sec-stays')}
+                >
+                  Stays &amp; flights
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollSheetSection('fc-sec-excursions')}
+                >
+                  Excursions
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollSheetSection('fc-sec-days')}
+                >
+                  Day-by-day
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollSheetSection('fc-sec-traps')}
+                >
+                  Entry &amp; traps
+                </button>
+              </nav>
+
+              <div className="fc-report-banner">
+                <strong>Prices checked 14–15 Dec 2026</strong> (cached-observed
+                sampled dates, REFRESH_PAUSED=true). Ground, food, and
+                excursions are shown separately and never folded into the
+                observed flight + hotel total.
+              </div>
+            </header>
+
+            {isLocalOfflinePhoto(activeCity.localPhotoPath) ? (
+              <figure className="fc-sheet-photo-fig">
+                <img
+                  className="fc-sheet-photo"
+                  src={activeCity.localPhotoPath}
+                  alt={
+                    activeCity.localPhotoAlt ??
+                    `${activeCity.city}, ${activeCity.country}`
+                  }
+                  width={activeCity.localPhotoWidth ?? 900}
+                  height={activeCity.localPhotoHeight ?? 600}
+                  decoding="async"
+                />
+                <figcaption className="fc-sheet-caption">
+                  <span>
+                    {activeCity.localPhotoCaption ?? activeCity.sensoryLine}
+                  </span>
+                  {activeCity.localPhotoAttribution ? (
+                    <span className="fc-sheet-credit">
+                      {activeCity.localPhotoAttribution}
+                    </span>
+                  ) : null}
+                </figcaption>
+              </figure>
             ) : (
-              <p style={{ color: 'var(--warn)' }}>
-                <strong>Named Gap (excluded — no aligned total):</strong>{' '}
-                {activeCity.gapReason ??
-                  'Flight and hotel quotes do not share the same sampled departure date.'}
-              </p>
+              <div className="fc-sheet-photo-gap">
+                <strong>Photo gap:</strong>{' '}
+                {activeCity.photoGapReason ??
+                  'No verified open-license photo cached for this city yet.'}
+              </div>
             )}
 
-            <table className="fc-ledger">
-              <thead>
-                <tr>
-                  <th>Component</th>
-                  <th>Date &amp; Source</th>
-                  <th className="num">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Flight (roundtrip)</td>
-                  <td>
-                    {activeCity.flightDate ?? 'Unchecked'} ·{' '}
-                    {activeCity.flightSource}
-                  </td>
-                  <td className="num">
-                    {activeCity.flightUsd !== null
-                      ? formatUsd(activeCity.flightUsd)
-                      : 'Gap'}
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    Hotel ({nights}n
-                    {nights > 5 ? ' extrapolated' : ' sampled'})
-                  </td>
-                  <td>
-                    {activeCity.hotelDate ?? 'Unchecked'} ·{' '}
-                    {activeCity.hotelSource}
-                  </td>
-                  <td className="num">
-                    {activeCity.hotel5nUsd !== null
-                      ? formatUsd(
-                          Math.round((activeCity.hotel5nUsd / 5) * nights)
-                        )
-                      : 'Gap'}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-
-            <p
-              style={{
-                marginTop: 12,
-                fontSize: 13,
-                color: 'var(--mut)',
-              }}
+            {/* Stay length switcher inside the city report */}
+            <div
+              className="fc-report-nights"
+              role="group"
+              aria-label="City report stay length"
             >
-              <strong>Best season:</strong> {activeCity.bestSeason}
-              <br />
-              <strong>Checked:</strong> {activeCity.checkedAt}
-              <br />
-              <strong>Nearby corridors:</strong>{' '}
-              {activeCity.nearbyCorridors.length > 0
-                ? activeCity.nearbyCorridors.join(', ')
-                : 'Standalone gateway'}
-            </p>
+              <span>Stay length:</span>
+              {([5, 7, 10, 14] as const).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={nights === n}
+                  onClick={() => setNights(n)}
+                >
+                  {n}n{n === 5 ? ' (sampled)' : ''}
+                </button>
+              ))}
+            </div>
+
+            {detailLoading ? (
+              <p style={{ textAlign: 'center', color: 'var(--mut)', padding: '16px 0' }}>
+                Loading 6-date observations and excursions…
+              </p>
+            ) : null}
+
+            {/* 1. Interactive 6-Date Sampled Matrix */}
+            {cityDetail ? (
+              <section id="fc-sec-dates" className="fc-report-sec">
+                <h3>6 Sampled Summer 2027 Departures</h3>
+                <p className="fc-sec-sub">
+                  Tap a date to inspect its exact checked flight and hotel
+                  quotes. Unaligned dates stay named gaps.
+                </p>
+                <div className="fc-date-grid">
+                  {cityDetail.samples.map((slot, idx) => {
+                    const slotUsd =
+                      slot.flight && slot.hotels[0]
+                        ? Math.round(
+                            2 * slot.flight.farePpUsd +
+                              nights * slot.hotels[0].nightlyUsd
+                          )
+                        : null;
+                    const active = idx === selectedSampleIdx;
+                    return (
+                      <button
+                        key={slot.isoDate}
+                        type="button"
+                        className={`fc-date-cell${slotUsd !== null ? ' aligned' : ' gap'}`}
+                        aria-pressed={active}
+                        onClick={() => {
+                          setSelectedSampleIdx(idx);
+                          setSelectedHotelIdx(0);
+                        }}
+                      >
+                        <span className="fc-dc-date">{slot.dateLabel}</span>
+                        <span className="fc-dc-price">
+                          {slotUsd !== null
+                            ? formatUsd(slotUsd)
+                            : 'Gap — no total'}
+                        </span>
+                        <span className="fc-dc-meta">
+                          {slot.flight && slot.hotels[0]
+                            ? `${slot.flight.airline} + ${slot.hotels[0].name}`
+                            : slot.gapReason ?? 'Unaligned'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
+
+            {/* 2. Stays & Flights for Selected Date */}
+            <section id="fc-sec-stays" className="fc-report-sec">
+              <h3>
+                Stays &amp; flights —{' '}
+                {activeSample?.dateLabel ?? activeCity.alignedDate ?? 'Sampled'}
+              </h3>
+
+              {/* Flight Card */}
+              <div className="fc-subcard">
+                <div className="fc-subcard-head">
+                  <strong>Flight (roundtrip for 2)</strong>
+                  {activeSample?.flight ? (
+                    <span className="fc-badge aligned">
+                      {formatUsd(Math.round(activeSample.flight.farePpUsd * 2))}
+                    </span>
+                  ) : (
+                    <span className="fc-badge gap">Named gap</span>
+                  )}
+                </div>
+                {activeSample?.flight ? (
+                  <div className="fc-subcard-body">
+                    <div>
+                      <strong>{activeSample.flight.airline}</strong> ·{' '}
+                      {activeSample.flight.stops === 0
+                        ? 'Nonstop'
+                        : `${activeSample.flight.stops} stop(s)`}{' '}
+                      · {activeSample.flight.cabin} ·{' '}
+                      {formatUsd(activeSample.flight.farePpUsd)}/person
+                    </div>
+                    <div className="fc-sub-meta">
+                      Source: {activeSample.flight.source} · Checked{' '}
+                      {activeSample.flight.checkedAt}
+                      {activeSample.flight.url ? (
+                        <>
+                          {' · '}
+                          <a
+                            href={safeUrl(activeSample.flight.url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Verify airline fare ↗
+                          </a>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="fc-sub-meta">
+                    No identity-complete flight quote captured for this sampled
+                    date.
+                  </p>
+                )}
+              </div>
+
+              {/* Hotel Cards */}
+              <div className="fc-subcard" style={{ marginTop: 10 }}>
+                <div className="fc-subcard-head">
+                  <strong>
+                    Checked hotels ({nights} nights
+                    {nights > 5 ? ', extrapolated from 5n nightly' : ''})
+                  </strong>
+                  {activeHotel ? (
+                    <span className="fc-badge aligned">
+                      {formatUsd(Math.round(activeHotel.nightlyUsd * nights))}
+                    </span>
+                  ) : (
+                    <span className="fc-badge gap">Named gap</span>
+                  )}
+                </div>
+                {activeSample && activeSample.hotels.length > 0 ? (
+                  <div className="fc-hotel-picks">
+                    {activeSample.hotels.map((h, hIdx) => {
+                      const picked = hIdx === selectedHotelIdx;
+                      return (
+                        <div
+                          key={`${h.name}-${hIdx}`}
+                          className={`fc-hotel-pick${picked ? ' active' : ''}`}
+                        >
+                          <button
+                            type="button"
+                            className="fc-hotel-pick-btn"
+                            aria-pressed={picked}
+                            onClick={() => setSelectedHotelIdx(hIdx)}
+                          >
+                            <div>
+                              <strong>{h.name}</strong>
+                              <div className="fc-sub-meta">
+                                {h.area || activeCity.city}
+                                {h.stars ? ` · ${h.stars}★` : ''}
+                                {h.rating ? ` · ${h.rating}/10` : ''}
+                                {h.refundable ? ' · Refundable' : ''}
+                              </div>
+                            </div>
+                            <div className="fc-hp-price">
+                              <strong>
+                                {formatUsd(Math.round(h.nightlyUsd * nights))}
+                              </strong>
+                              <span>
+                                {formatUsd(Math.round(h.nightlyUsd))}/nt
+                              </span>
+                            </div>
+                          </button>
+                          <div className="fc-sub-meta">
+                            Source: {h.source}
+                            {h.url ? (
+                              <>
+                                {' · '}
+                                <a
+                                  href={safeUrl(h.url)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  Inspect hotel listing ↗
+                                </a>
+                              </>
+                            ) : null}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="fc-sub-meta">
+                    No identity-complete hotel quote captured for this date.
+                    {cityDetail?.hotelBandUsd ? (
+                      <>
+                        {' '}
+                        Planning reference band (quarantined estimate, not a
+                        quote): {formatUsd(cityDetail.hotelBandUsd[0])}–
+                        {formatUsd(cityDetail.hotelBandUsd[1])}/night.
+                      </>
+                    ) : null}
+                  </p>
+                )}
+              </div>
+            </section>
+
+            {/* 3. Interactive Excursions & Sights */}
+            {cityDetail && cityDetail.excursions.length > 0 ? (
+              <section id="fc-sec-excursions" className="fc-report-sec">
+                <h3>
+                  Excursions &amp; sights ({enabledExcIds.length}/
+                  {cityDetail.excursions.length} selected)
+                </h3>
+                <p className="fc-sec-sub">
+                  Toggle sights to shape your day-by-day outline. Excursion
+                  costs ({formatUsd(activeExcursionsUsdFor2)} advisory for 2)
+                  stay separate from the observed flight + hotel total.
+                </p>
+                <div className="fc-exc-list">
+                  {cityDetail.excursions.map((ex) => {
+                    const on = enabledExcIds.includes(ex.id);
+                    return (
+                      <button
+                        key={ex.id}
+                        type="button"
+                        className="fc-exc-row"
+                        aria-pressed={on}
+                        onClick={() => toggleCityExcursion(ex.id)}
+                      >
+                        <div className="fc-exc-top">
+                          <span className="fc-exc-check">
+                            {on ? '✓ On' : 'Off'}
+                          </span>
+                          <strong className="fc-exc-name">{ex.name}</strong>
+                          <span className="fc-exc-price">
+                            {ex.priceUsd === 0
+                              ? 'Free'
+                              : `${formatUsd(ex.priceUsd)}/pp`}
+                          </span>
+                        </div>
+                        {ex.sensory ? (
+                          <div className="fc-exc-sensory">{ex.sensory}</div>
+                        ) : null}
+                        <div className="fc-sub-meta">
+                          {ex.duration ? `${ex.duration} · ` : ''}
+                          {ex.verdict || ex.bookingTip}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
+
+            {/* 4. Auto-Built Day-by-Day Outline */}
+            {cityDetail ? (
+              <section id="fc-sec-days" className="fc-report-sec">
+                <h3>Day-by-day outline ({nights} nights)</h3>
+                <ol className="fc-day-list">
+                  <li>
+                    <strong>Day 0 (Arrival):</strong> Settle into{' '}
+                    {cityDetail.hood.split(';')[0]}, easy evening neighborhood
+                    walk.
+                  </li>
+                  {Array.from({ length: Math.min(nights - 1, 7) }, (_, d) => {
+                    const pickedExcs = cityDetail.excursions.filter((e) =>
+                      enabledExcIds.includes(e.id)
+                    );
+                    const anchor = pickedExcs[d % Math.max(1, pickedExcs.length)];
+                    return (
+                      <li key={d}>
+                        <strong>Day {d + 1}:</strong>{' '}
+                        {anchor
+                          ? `${anchor.name} — one anchor, rest unscripted.`
+                          : `Unscripted neighborhood wandering in ${cityDetail.hood.split(';')[0]}.`}
+                      </li>
+                    );
+                  })}
+                  <li>
+                    <strong>Day {nights} (Departure):</strong> Slow morning,
+                    checkout after {nights} nights.
+                  </li>
+                </ol>
+              </section>
+            ) : null}
+
+            {/* 5. Entry, Traps & Outbound Verification Links */}
+            <section id="fc-sec-traps" className="fc-report-sec">
+              <h3>Entry, best months &amp; local traps</h3>
+              <div className="fc-subcard">
+                <p style={{ margin: '0 0 6px', fontSize: 13 }}>
+                  <strong>Best season:</strong> {activeCity.bestSeason}
+                </p>
+                {cityDetail?.hood ? (
+                  <p style={{ margin: '0 0 6px', fontSize: 13 }}>
+                    <strong>Where to stay:</strong> {cityDetail.hood}
+                  </p>
+                ) : null}
+                {cityDetail?.trap ? (
+                  <p
+                    style={{
+                      margin: '0 0 8px',
+                      fontSize: 13,
+                      color: 'var(--warn)',
+                    }}
+                  >
+                    <strong>Watch out for:</strong> {cityDetail.trap}
+                  </p>
+                ) : null}
+                <div className="fc-outbound-links">
+                  <a
+                    href={`https://www.google.com/travel/flights?q=Flights+to+${encodeURIComponent(activeCity.city)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Verify live on Google Flights ↗
+                  </a>
+                  <a
+                    href={`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(`${activeCity.city}, ${activeCity.country}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Verify hotels on Booking.com ↗
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            {/* Sticky Bottom Bar inside City Sheet */}
+            <div className="fc-sheet-sticky">
+              <div>
+                <div className="fc-ss-label">
+                  {activeObservedTotal !== null
+                    ? `Observed flight + hotel (${nights}n, 2 travelers)`
+                    : 'Named gap — unaligned components excluded'}
+                </div>
+                {activeExcursionsUsdFor2 > 0 ? (
+                  <div className="fc-ss-sub">
+                    + {formatUsd(activeExcursionsUsdFor2)} advisory excursions
+                    (separate)
+                  </div>
+                ) : null}
+              </div>
+              <div className="fc-ss-total">
+                {activeObservedTotal !== null
+                  ? formatUsd(activeObservedTotal)
+                  : 'No total'}
+              </div>
+            </div>
           </div>
         </div>
       ) : null}

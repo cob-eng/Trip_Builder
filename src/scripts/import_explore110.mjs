@@ -22,6 +22,7 @@ const CACHE_ROOT = join(PUBLIC_DIR, 'images', 'cache');
 const EXPLORE_IMG_DIR = join(CACHE_ROOT, 'explore110');
 const MANIFEST_PATH = join(CACHE_ROOT, 'manifest.json');
 const OUT_JSON = join(ROOT, 'src', 'apps', 'web', 'src', 'lib', 'explore110-data.json');
+const OUT_DETAILS_JSON = join(ROOT, 'src', 'apps', 'web', 'src', 'lib', 'explore110-details.json');
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -99,6 +100,7 @@ function main() {
 
   const DATA = extractJsonVar(script, 'DATA');
   const SUMMER = extractJsonVar(script, 'SUMMER');
+  const EXC = extractJsonVar(script, 'EXC');
   const rawLines = extractRawTemplate(script);
 
   const rawByCity = new Map();
@@ -160,6 +162,7 @@ function main() {
   const fetchedAt = '2026-12-15T00:00:00Z';
 
   const destinations = [];
+  const detailsById = {};
   const cityManifestEntries = [];
   const alignedTotals = [];
   let pricedCitiesCount = 0;
@@ -301,6 +304,85 @@ function main() {
       }
     }
 
+    // Build full rich Muse-parity per-city detail record (6 sampled dates, real flights/hotels, excursions, entry, traps)
+    const sampleSlots = dates.map((isoDate, di) => {
+      const slot = sCity?.d?.[di];
+      const f = slot && Array.isArray(slot.f) && Number.isFinite(Number(slot.f[0])) ? slot.f : null;
+      const hList = slot && Array.isArray(slot.h)
+        ? slot.h
+            .filter((x) => Array.isArray(x) && Number.isFinite(Number(x[1])))
+            .sort((a, b) => Number(a[1]) - Number(b[1]))
+            .slice(0, 4)
+            .map((h) => ({
+              name: String(h[0] ?? 'Hotel'),
+              nightlyUsd: Math.round(Number(h[1]) * 100) / 100,
+              stars: Number.isFinite(Number(h[2])) ? Number(h[2]) : null,
+              rating: Number.isFinite(Number(h[3])) ? Number(h[3]) : null,
+              area: String(h[4] ?? ''),
+              refundable: Boolean(h[5]),
+              source: String(h[6] ?? 'Hotel Cache'),
+              url: typeof h[7] === 'string' && h[7].startsWith('https://') ? h[7] : null,
+            }))
+        : [];
+      const flight = f
+        ? {
+            farePpUsd: Math.round(Number(f[0]) * 100) / 100,
+            airline: String(f[1] ?? 'Airline'),
+            stops: Number.isFinite(Number(f[2])) ? Number(f[2]) : 0,
+            cabin: String(f[3] ?? 'Economy'),
+            source: String(f[4] ?? 'Flight Cache'),
+            url: typeof f[5] === 'string' && f[5].startsWith('https://') ? f[5] : null,
+            checkedAt: String(f[6] ?? '15 Dec 2026'),
+          }
+        : null;
+      const aligned5nUsd =
+        flight && hList[0]
+          ? Math.round(2 * flight.farePpUsd + 5 * hList[0].nightlyUsd)
+          : null;
+      const gapReason = aligned5nUsd !== null
+        ? null
+        : !flight && hList.length === 0
+          ? 'No identity-complete flight or hotel quote captured on this date.'
+          : !flight
+            ? 'Hotel sampled, but no identity-complete flight quote on this date.'
+            : 'Flight sampled, but no identity-complete hotel quote on this date.';
+      return {
+        isoDate,
+        dateLabel: formatIsoDate(isoDate),
+        aligned5nUsd,
+        flight,
+        hotels: hList,
+        gapReason,
+      };
+    });
+
+    const rawExcList = Array.isArray(EXC?.[cityName]) ? EXC[cityName] : [];
+    const excursions = rawExcList.slice(0, 10).map((ex, idx) => ({
+      id: `${id}-exc-${idx}`,
+      name: String(ex[0] ?? 'Sight'),
+      priceUsd: Number.isFinite(Number(ex[1])) ? Number(ex[1]) : 0,
+      defaultIncluded: idx < 3,
+      priceNote: String(ex[3] ?? ''),
+      duration: String(ex[4] ?? ''),
+      bookingTip: String(ex[5] ?? ''),
+      verdict: String(ex[6] ?? ''),
+      sensory: String(ex[7] ?? ''),
+    }));
+
+    detailsById[id] = {
+      id,
+      city: cityName,
+      country,
+      region,
+      hood: rawMeta?.hood || 'Central historic quarter',
+      entry: String(dObj.entry || 'Check official entry/passport requirements before departure.'),
+      trap: String(dObj.trap || rawMeta?.trap || ''),
+      fareBandUsd: Array.isArray(dObj.fare) && dObj.fare.length === 2 ? [Number(dObj.fare[0]), Number(dObj.fare[1])] : null,
+      hotelBandUsd: Array.isArray(dObj.hotel) && dObj.hotel.length === 2 ? [Number(dObj.hotel[0]), Number(dObj.hotel[1])] : null,
+      samples: sampleSlots,
+      excursions,
+    };
+
     if (bestAligned) {
       alignedTotals.push(bestAligned.tot5n);
       destinations.push({
@@ -409,6 +491,7 @@ function main() {
   };
 
   writeFileSync(OUT_JSON, JSON.stringify(outData, null, 2), 'utf8');
+  writeFileSync(OUT_DETAILS_JSON, JSON.stringify(detailsById), 'utf8');
 
   const allEntries = [...existingExcursions, ...cityManifestEntries];
   const totalBytes = allEntries.reduce((s, e) => s + (e.bytes || 0), 0);

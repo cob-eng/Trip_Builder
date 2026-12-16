@@ -250,6 +250,62 @@ export interface DestinationGridCard {
   photoGapReason?: string | undefined;
 }
 
+export interface DestinationSampleFlight {
+  farePpUsd: number;
+  airline: string;
+  stops: number;
+  cabin: string;
+  source: string;
+  url: string | null;
+  checkedAt: string;
+}
+
+export interface DestinationSampleHotel {
+  name: string;
+  nightlyUsd: number;
+  stars: number | null;
+  rating: number | null;
+  area: string;
+  refundable: boolean;
+  source: string;
+  url: string | null;
+}
+
+export interface DestinationSampleSlot {
+  isoDate: string;
+  dateLabel: string;
+  aligned5nUsd: number | null;
+  flight: DestinationSampleFlight | null;
+  hotels: DestinationSampleHotel[];
+  gapReason: string | null;
+}
+
+export interface DestinationExcursionItem {
+  id: string;
+  name: string;
+  priceUsd: number;
+  defaultIncluded: boolean;
+  priceNote: string;
+  duration: string;
+  bookingTip: string;
+  verdict: string;
+  sensory: string;
+}
+
+export interface DestinationCityDetail {
+  id: string;
+  city: string;
+  country: string;
+  region: string;
+  hood: string;
+  entry: string;
+  trap: string;
+  fareBandUsd: [number, number] | null;
+  hotelBandUsd: [number, number] | null;
+  samples: DestinationSampleSlot[];
+  excursions: DestinationExcursionItem[];
+}
+
 export interface DreamRewardInput {
   programId: string;
   programName: string;
