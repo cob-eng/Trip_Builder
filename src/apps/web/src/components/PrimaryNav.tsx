@@ -22,7 +22,7 @@ type ThemeMode = 'light' | 'dark';
 
 export function PrimaryNav(): React.JSX.Element {
   const pathname = usePathname() ?? '/';
-  const [theme, setTheme] = useState<ThemeMode>('light');
+  const [theme, setTheme] = useState<ThemeMode>('dark');
 
   useEffect(() => {
     try {
@@ -30,9 +30,7 @@ export function PrimaryNav(): React.JSX.Element {
       const resolved: ThemeMode =
         saved === 'dark' || saved === 'light'
           ? saved
-          : window.matchMedia('(prefers-color-scheme: dark)').matches
-            ? 'dark'
-            : 'light';
+          : 'dark';
       setTheme(resolved);
       document.documentElement.dataset.theme = resolved;
     } catch {
@@ -85,3 +83,4 @@ export function PrimaryNav(): React.JSX.Element {
     </header>
   );
 }
+

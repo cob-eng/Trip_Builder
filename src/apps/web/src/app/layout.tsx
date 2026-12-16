@@ -30,7 +30,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
         <meta name="color-scheme" content="light dark" />
       </head>
@@ -44,3 +44,4 @@ export default function RootLayout({
     </html>
   );
 }
+
