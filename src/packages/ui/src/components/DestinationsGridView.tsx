@@ -1129,122 +1129,118 @@ export function DestinationsGridView({
                       </div>
                       {activeSample && activeSample.hotels.length > 0 ? (
                         <div className="fc-hotel-picks">
-                          {activeSample.hotels.map((h, hIdx) => {
-                            const picked = hIdx === selectedHotelIdx;
-                            const hasHotelPhoto = Boolean(
-                              h.photo && isLocalOfflinePhoto(h.photo.spriteUrl)
-                            );
-                            const hasHoodPhoto = Boolean(
-                              !hasHotelPhoto &&
-                                cityDetail?.hoodPhoto &&
-                                isLocalOfflinePhoto(
-                                  cityDetail.hoodPhoto.spriteUrl
-                                )
-                            );
-                            const displayPhoto = hasHotelPhoto
-                              ? h.photo
-                              : hasHoodPhoto
-                                ? cityDetail?.hoodPhoto
-                                : null;
-                            const photoPillLabel = hasHotelPhoto
-                              ? 'Hotel photo'
-                              : 'Neighborhood view';
-                            const isPinned =
-                              typeof h.lat === 'number' &&
-                              typeof h.lng === 'number';
-                            return (
-                              <div
-                                key={`${h.name}-${hIdx}`}
-                                className={`fc-hotel-pick${picked ? ' active' : ''}${displayPhoto ? ' has-photo' : ''}`}
-                              >
-                                {displayPhoto ? (
-                                  <div className="fc-hotel-thumb-wrap">
-                                    {renderSpritePhoto(
-                                      displayPhoto,
-                                      'fc-exc-sprite'
-                                    )}
-                                    <span
-                                      className={`fc-thumb-pill${hasHotelPhoto ? ' is-actual' : ' is-hood'}`}
-                                    >
-                                      <span className="fc-pill-full">
-                                        {photoPillLabel}
-                                      </span>
-                                      <span
-                                        className="fc-pill-short"
-                                        aria-hidden="true"
-                                      >
-                                        {hasHotelPhoto ? 'Hotel' : 'Area view'}
-                                      </span>
-                                    </span>
-                                  </div>
-                                ) : null}
-                                <div className="fc-hp-content">
-                                  <button
-                                    type="button"
-                                    className="fc-hotel-pick-btn"
-                                    aria-pressed={picked}
-                                    onClick={() => selectCityHotel(hIdx)}
-                                  >
-                                    <span
-                                      className={`fc-radio-dot${picked ? ' is-on' : ''}`}
-                                      aria-hidden="true"
-                                    />
-                                    <div className="fc-hp-main">
-                                      <strong>{h.name}</strong>
-                                      <div className="fc-sub-meta">
-                                        {h.area || activeCity.city}
-                                        {h.stars ? ` · ${h.stars}★` : ''}
-                                        {h.rating ? ` · ${h.rating}/10` : ''}
-                                        {h.refundable ? ' · Refundable' : ''}
-                                      </div>
-                                    </div>
-                                    <div className="fc-hp-price">
-                                      <strong>
-                                        {formatUsd(
-                                          Math.round(h.nightlyUsd * nights)
-                                        )}
-                                      </strong>
-                                      <span>
-                                        {formatUsd(Math.round(h.nightlyUsd))}/nt
-                                      </span>
-                                    </div>
-                                  </button>
-                                  <div className="fc-hp-actions">
-                                    {isPinned ? (
-                                      <span className="fc-pin-chip">
-                                        Pinned H{hIdx + 1}
-                                      </span>
-                                    ) : null}
-                                    <a
-                                      className="fc-hp-map-link"
-                                      href={googleMapsSearchUrl(
-                                        `${h.name} ${activeCity.city} ${activeCity.country}`
+                          {(() => {
+                            const seenHotelPhotoKeys = new Set<string>();
+                            return activeSample.hotels.map((h, hIdx) => {
+                              const picked = hIdx === selectedHotelIdx;
+                              const spriteKey =
+                                h.photo &&
+                                h.photo.actual === true &&
+                                isLocalOfflinePhoto(h.photo.spriteUrl)
+                                  ? `${h.photo.spriteUrl}#${h.photo.pos}`
+                                  : null;
+                              const hasHotelPhoto = Boolean(
+                                spriteKey && !seenHotelPhotoKeys.has(spriteKey)
+                              );
+                              if (hasHotelPhoto && spriteKey) {
+                                seenHotelPhotoKeys.add(spriteKey);
+                              }
+                              const displayPhoto = hasHotelPhoto ? h.photo : null;
+                              const isPinned =
+                                typeof h.lat === 'number' &&
+                                typeof h.lng === 'number';
+                              return (
+                                <div
+                                  key={`${h.name}-${hIdx}`}
+                                  className={`fc-hotel-pick${picked ? ' active' : ''}${displayPhoto ? ' has-photo' : ''}`}
+                                >
+                                  {displayPhoto ? (
+                                    <div className="fc-hotel-thumb-wrap">
+                                      {renderSpritePhoto(
+                                        displayPhoto,
+                                        'fc-exc-sprite'
                                       )}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
+                                      <span className="fc-thumb-pill is-actual">
+                                        <span className="fc-pill-full">
+                                          Hotel photo
+                                        </span>
+                                        <span
+                                          className="fc-pill-short"
+                                          aria-hidden="true"
+                                        >
+                                          Hotel
+                                        </span>
+                                      </span>
+                                    </div>
+                                  ) : null}
+                                  <div className="fc-hp-content">
+                                    <button
+                                      type="button"
+                                      className="fc-hotel-pick-btn"
+                                      aria-pressed={picked}
+                                      onClick={() => selectCityHotel(hIdx)}
                                     >
-                                      Map ↗
-                                    </a>
-                                    <span className="fc-sub-meta fc-hp-source-inline">
-                                      Source: {h.source}
-                                      {h.url ? (
-                                        <>
-                                          {' · '}
-                                          <a
-                                            href={safeUrl(h.url)}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                          >
-                                            Inspect listing ↗
-                                          </a>
-                                        </>
+                                      <span
+                                        className={`fc-radio-dot${picked ? ' is-on' : ''}`}
+                                        aria-hidden="true"
+                                      />
+                                      <div className="fc-hp-main">
+                                        <strong>{h.name}</strong>
+                                        <div className="fc-sub-meta">
+                                          {h.area || activeCity.city}
+                                          {h.stars ? ` · ${h.stars}★` : ''}
+                                          {h.rating ? ` · ${h.rating}/10` : ''}
+                                          {h.refundable ? ' · Refundable' : ''}
+                                        </div>
+                                      </div>
+                                      <div className="fc-hp-price">
+                                        <strong>
+                                          {formatUsd(
+                                            Math.round(h.nightlyUsd * nights)
+                                          )}
+                                        </strong>
+                                        <span>
+                                          {formatUsd(Math.round(h.nightlyUsd))}/nt
+                                        </span>
+                                      </div>
+                                    </button>
+                                    <div className="fc-hp-actions">
+                                      {isPinned ? (
+                                        <span className="fc-pin-chip">
+                                          Pinned H{hIdx + 1}
+                                        </span>
                                       ) : null}
-                                    </span>
+                                      <a
+                                        className="fc-hp-map-link"
+                                        href={googleMapsSearchUrl(
+                                          `${h.name} ${activeCity.city} ${activeCity.country}`
+                                        )}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                      >
+                                        Map ↗
+                                      </a>
+                                      <span className="fc-sub-meta fc-hp-source-inline">
+                                        Source: {h.source}
+                                        {h.url ? (
+                                          <>
+                                            {' · '}
+                                            <a
+                                              href={safeUrl(h.url)}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                            >
+                                              Inspect listing ↗
+                                            </a>
+                                          </>
+                                        ) : null}
+                                      </span>
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            );
-                          })}
+                              );
+                            });
+                          })()}
                         </div>
                       ) : (
                         <p className="fc-sub-meta">
@@ -1409,126 +1405,42 @@ export function DestinationsGridView({
                         day-by-day outline. Excursion costs stay separate from
                         the observed flight + hotel total.
                       </p>
-                      <div className="fc-exc-list">
-                        {(showAllExcursions
-                          ? mainExcursions
-                          : mainExcursions.slice(0, 4)
-                        ).map((ex: DestinationExcursionItem) => {
-                          const on = enabledExcIds.includes(ex.id);
+                      {(() => {
+                        const seenExcPhotoKeys = new Set<string>();
+                        const renderExcThumb = (ex: DestinationExcursionItem) => {
                           const p = ex.photo;
-                          const pinNum = excIndexMap.get(ex.id);
-                          const isPinned =
-                            typeof ex.lat === 'number' &&
-                            typeof ex.lng === 'number';
-                          return (
-                            <article
-                              key={ex.id}
-                              className={`fc-exc-row${on ? ' is-on' : ''}`}
-                            >
-                              <div className="fc-exc-thumb-wrap">
-                                {p && isLocalOfflinePhoto(p.spriteUrl) ? (
-                                  renderSpritePhoto(p, 'fc-exc-sprite')
-                                ) : (
-                                  <span className="fc-exc-thumb-gap">
-                                    Photo withheld
-                                  </span>
-                                )}
-                              </div>
-                              <div className="fc-exc-body">
-                                <div className="fc-exc-top">
-                                  <strong className="fc-exc-name">
-                                    {ex.name}
-                                  </strong>
-                                  <span className="fc-exc-price">
-                                    {ex.priceUsd === 0
-                                      ? 'Free'
-                                      : `${formatUsd(ex.priceUsd)} for 2`}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    className={`fc-exc-check${on ? ' is-on' : ''}`}
-                                    aria-pressed={on}
-                                    onClick={() => toggleCityExcursion(ex.id)}
-                                  >
-                                    {on ? '✓ Included' : '+ Add'}
-                                  </button>
-                                </div>
-                                {ex.sensory ? (
-                                  <div className="fc-exc-sensory">
-                                    {ex.sensory}
-                                  </div>
-                                ) : null}
-                                {ex.duration || ex.verdict || ex.bookingTip ? (
-                                  <div className="fc-exc-tip">
-                                    {ex.duration ? `${ex.duration} · ` : ''}
-                                    {ex.verdict || ex.bookingTip}
-                                  </div>
-                                ) : null}
-                                <div className="fc-exc-meta-row">
-                                  {isPinned && pinNum ? (
-                                    <span className="fc-pin-chip">
-                                      Pin #{pinNum}
-                                      {typeof ex.distanceKm === 'number'
-                                        ? ` · ${ex.distanceKm.toFixed(1)} km`
-                                        : ''}
-                                    </span>
-                                  ) : null}
-                                  {p ? (
-                                    <span className="fc-exc-credit">
-                                      {p.actual
-                                        ? 'Actual place'
-                                        : 'Illustrative city view'}
-                                      {p.attribution
-                                        ? ` · ${p.attribution}`
-                                        : ''}
-                                    </span>
-                                  ) : null}
-                                </div>
-                              </div>
-                            </article>
+                          const excPhotoKey =
+                            p && p.actual === true && isLocalOfflinePhoto(p.spriteUrl)
+                              ? `${p.spriteUrl}#${p.pos}`
+                              : null;
+                          const showExcPhoto = Boolean(
+                            excPhotoKey && !seenExcPhotoKeys.has(excPhotoKey)
                           );
-                        })}
-                      </div>
-                      {mainExcursions.length > 4 ? (
-                        <button
-                          type="button"
-                          className="fc-exc-more-btn"
-                          onClick={() => setShowAllExcursions((v) => !v)}
-                        >
-                          {showAllExcursions
-                            ? 'Show fewer excursions'
-                            : `Show all ${mainExcursions.length} excursions`}
-                        </button>
-                      ) : null}
-
-                      {trapExcursions.length > 0 ? (
-                        <div className="fc-traps-group">
-                          <button
-                            type="button"
-                            className="fc-trap-toggle"
-                            aria-expanded={showTraps}
-                            onClick={() => setShowTraps((v) => !v)}
-                          >
-                            <span>
-                              ⚠ {showTraps ? 'Hide' : 'Show'} tourist traps
-                              &amp; skip-default ({trapExcursions.length})
-                            </span>
-                            <span aria-hidden="true">
-                              {showTraps ? '▴' : '▾'}
-                            </span>
-                          </button>
-                          {showTraps ? (
-                            <div className="fc-exc-list fc-exc-trap-list">
-                              {trapExcursions.map((ex) => {
+                          if (showExcPhoto && excPhotoKey) {
+                            seenExcPhotoKeys.add(excPhotoKey);
+                          }
+                          return { p, showExcPhoto };
+                        };
+                        return (
+                          <>
+                            <div className="fc-exc-list">
+                              {(showAllExcursions
+                                ? mainExcursions
+                                : mainExcursions.slice(0, 4)
+                              ).map((ex: DestinationExcursionItem) => {
                                 const on = enabledExcIds.includes(ex.id);
-                                const p = ex.photo;
+                                const { p, showExcPhoto } = renderExcThumb(ex);
+                                const pinNum = excIndexMap.get(ex.id);
+                                const isPinned =
+                                  typeof ex.lat === 'number' &&
+                                  typeof ex.lng === 'number';
                                 return (
                                   <article
                                     key={ex.id}
-                                    className={`fc-exc-row is-trap${on ? ' is-on' : ''}`}
+                                    className={`fc-exc-row${on ? ' is-on' : ''}`}
                                   >
                                     <div className="fc-exc-thumb-wrap">
-                                      {p && isLocalOfflinePhoto(p.spriteUrl) ? (
+                                      {showExcPhoto && p ? (
                                         renderSpritePhoto(p, 'fc-exc-sprite')
                                       ) : (
                                         <span className="fc-exc-thumb-gap">
@@ -1541,9 +1453,6 @@ export function DestinationsGridView({
                                         <strong className="fc-exc-name">
                                           {ex.name}
                                         </strong>
-                                        <span className="fc-badge gap">
-                                          Skip-default
-                                        </span>
                                         <span className="fc-exc-price">
                                           {ex.priceUsd === 0
                                             ? 'Free'
@@ -1553,26 +1462,132 @@ export function DestinationsGridView({
                                           type="button"
                                           className={`fc-exc-check${on ? ' is-on' : ''}`}
                                           aria-pressed={on}
-                                          onClick={() =>
-                                            toggleCityExcursion(ex.id)
-                                          }
+                                          onClick={() => toggleCityExcursion(ex.id)}
                                         >
-                                          {on ? '✓ Included' : '+ Add anyway'}
+                                          {on ? '✓ Included' : '+ Add'}
                                         </button>
                                       </div>
-                                      {ex.verdict || ex.bookingTip ? (
+                                      {ex.sensory ? (
+                                        <div className="fc-exc-sensory">
+                                          {ex.sensory}
+                                        </div>
+                                      ) : null}
+                                      {ex.duration || ex.verdict || ex.bookingTip ? (
                                         <div className="fc-exc-tip">
+                                          {ex.duration ? `${ex.duration} · ` : ''}
                                           {ex.verdict || ex.bookingTip}
                                         </div>
                                       ) : null}
+                                      <div className="fc-exc-meta-row">
+                                        {isPinned && pinNum ? (
+                                          <span className="fc-pin-chip">
+                                            Pin #{pinNum}
+                                            {typeof ex.distanceKm === 'number'
+                                              ? ` · ${ex.distanceKm.toFixed(1)} km`
+                                              : ''}
+                                          </span>
+                                        ) : null}
+                                        {showExcPhoto && p ? (
+                                          <span className="fc-exc-credit">
+                                            Actual place
+                                            {p.attribution
+                                              ? ` · ${p.attribution}`
+                                              : ''}
+                                          </span>
+                                        ) : null}
+                                      </div>
                                     </div>
                                   </article>
                                 );
                               })}
                             </div>
-                          ) : null}
-                        </div>
-                      ) : null}
+                            {mainExcursions.length > 4 ? (
+                              <button
+                                type="button"
+                                className="fc-exc-more-btn"
+                                onClick={() => setShowAllExcursions((v) => !v)}
+                              >
+                                {showAllExcursions
+                                  ? 'Show fewer excursions'
+                                  : `Show all ${mainExcursions.length} excursions`}
+                              </button>
+                            ) : null}
+
+                            {trapExcursions.length > 0 ? (
+                              <div className="fc-traps-group">
+                                <button
+                                  type="button"
+                                  className="fc-trap-toggle"
+                                  aria-expanded={showTraps}
+                                  onClick={() => setShowTraps((v) => !v)}
+                                >
+                                  <span>
+                                    ⚠ {showTraps ? 'Hide' : 'Show'} tourist traps
+                                    &amp; skip-default ({trapExcursions.length})
+                                  </span>
+                                  <span aria-hidden="true">
+                                    {showTraps ? '▴' : '▾'}
+                                  </span>
+                                </button>
+                                {showTraps ? (
+                                  <div className="fc-exc-list fc-exc-trap-list">
+                                    {trapExcursions.map((ex) => {
+                                      const on = enabledExcIds.includes(ex.id);
+                                      const { p, showExcPhoto } = renderExcThumb(ex);
+                                      return (
+                                        <article
+                                          key={ex.id}
+                                          className={`fc-exc-row is-trap${on ? ' is-on' : ''}`}
+                                        >
+                                          <div className="fc-exc-thumb-wrap">
+                                            {showExcPhoto && p ? (
+                                              renderSpritePhoto(p, 'fc-exc-sprite')
+                                            ) : (
+                                              <span className="fc-exc-thumb-gap">
+                                                Photo withheld
+                                              </span>
+                                            )}
+                                          </div>
+                                          <div className="fc-exc-body">
+                                            <div className="fc-exc-top">
+                                              <strong className="fc-exc-name">
+                                                {ex.name}
+                                              </strong>
+                                              <span className="fc-badge gap">
+                                                Skip-default
+                                              </span>
+                                              <span className="fc-exc-price">
+                                                {ex.priceUsd === 0
+                                                  ? 'Free'
+                                                  : `${formatUsd(ex.priceUsd)} for 2`}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                className={`fc-exc-check${on ? ' is-on' : ''}`}
+                                                aria-pressed={on}
+                                                onClick={() =>
+                                                  toggleCityExcursion(ex.id)
+                                                }
+                                              >
+                                                {on ? '✓ Included' : '+ Add anyway'}
+                                              </button>
+                                            </div>
+                                            {ex.verdict || ex.bookingTip ? (
+                                              <div className="fc-exc-tip">
+                                                {ex.verdict || ex.bookingTip}
+                                              </div>
+                                            ) : null}
+                                          </div>
+                                        </article>
+                                      );
+                                    })}
+                                  </div>
+                                ) : null}
+                              </div>
+                            ) : null}
+                          </>
+                        );
+                      })()}
                     </div>
                   </details>
                 ) : null}

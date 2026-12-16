@@ -531,3 +531,42 @@ RISK: gemini-4-hydrogen times out >240s live; fallback parser active. NEXT: pick
     - Probe B (`New York -> London & Paris`, `2027-01-18` nearby date): served from Neon `flight_arc_cache` via `readFreshModeledFlightsInWindow` (`$1,242 [cached]`, **`liveApiMs: 0ms`**, **`flightLookupMs: 15ms`**, `totalServerMs: 113ms`, lead `"Condor (DE) · JFK → CDG"`, `"Sampled month lead date: 2027-01-15"`).
     - `/api/hops/price` (`JFK -> LHR`, `2027-01-18`, 2 pax): scaled `passengers=1` `2027-01-15` `$323` row cleanly to **`$646 [cached]`**, **`10ms` DB / `11ms` total server / `0ms` API**, lead `"Aer Lingus (EI) (month lead 2027-01-15)"`.
 - **ROLLBACK TAG:** `known-good-2026-12-16-travelpayouts-static-catalog-and-prewarmer` (prior: `known-good-2026-12-16-travelpayouts-fallbacks-and-solve-hops`).
+
+---
+
+## 2026-12-16 — Fix 21-Night Solver Infeasibility (`500`) & 3+ Country Anchor Matching (`known-good-2026-12-16-fix-21-night-solver-and-multi-country`)
+
+- **ROOT CAUSE:**
+  - `buildExplore110DynamicRoute` (`src/apps/web/src/lib/explore110-route-builder.ts`) hard-capped `maxNights` at `10` per anchor (`10 + 10 = 20 < 21`) and capped country extraction / anchors at `2`, causing `computeExtensionMarginals: no feasible anchors-only baseline itinerary found` (empty-body HTTP `500`) on any `21`-night query and dropping the 3rd country in `"Spain, Italy, and Greece"`.
+- **FIX:**
+  - Dynamic + canonical `maxNights` / `minNights` scaling in `explore110-route-builder.ts` guarantees `sum(anchor.minNights) <= effectiveNights <= sum(anchor.maxNights)` for `7..21` nights and `2..4` anchors (without altering `LISBON_ATHENS_JUNE_CITIES` solver parity constants).
+  - Country matching now matches up to `4` distinct Explore 110 countries in prompt mention order (preserving `maxExtensions: 0` on explicit 2-city `<=17n` trips).
+  - `/api/solve` returns structured HTTP `422` JSON if any extreme constraint combination is infeasible (`no feasible` / empty `ranked`) instead of silent `500`.
+- **EVIDENCE:**
+  - `npm run build:vercel`: `exit 0`; `npm run typecheck`: `exit 0`; `npm test`: `156` passing (including new 21-night 2-anchor & 3-anchor Spain/Italy/Greece tests in `src/packages/solver/src/__tests__/marginals.test.ts`); `python scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8)`.
+  - Independent `code-reviewer`: **PASS** (fixed premature `seenIds` mutation on 4+ countries and gated HTTP `422` strictly to feasibility errors).
+  - **Commit & Tag:** `9e94070` (`known-good-2026-12-16-fix-21-night-solver-and-multi-country`), live on Vercel `dpl_gvxea9LXFRocxC6tfBwh4EkNMgNn` (`READY`).
+  - **Live Vercel Production Verification (`dpl_gvxea9LXFRocxC6tfBwh4EkNMgNn`):**
+    - Exact screenshot prompt (`21n Spain/Italy/Greece` from `IAD`): HTTP `200`, `Rome, Italy (7n) -> Madrid, Spain (5n) -> London, United Kingdom (4n) -> Athens, Greece (5n)` (`21n` total; anchors `Madrid, Rome, Athens`; `IAD->Rome $1,474`, `Rome->Madrid $90`, `Madrid->London $116`).
+    - Canonical `Lisbon & Athens` (`21n`): HTTP `200`, `Lisbon (8n) -> Madrid (6n) -> Athens (7n)` (`21n` total, `329ms` wall).
+    - Control `London & Paris` (`10n`): HTTP `200`, `Paris (5n) -> London (5n)` (`10n` total, `maxExtensions: 0`, `227ms` wall).
+- **ROLLBACK TAG:** `known-good-2026-12-16-fix-21-night-solver-and-multi-country` (prior: `known-good-2026-12-16-travelpayouts-static-catalog-and-prewarmer`).
+
+---
+
+## 2026-12-16 — Fix Duplicate Hotel/Excursion Photos, Single-Country NZ Routing & `/dogfood` QA (`known-good-2026-12-16-fix-duplicate-photos-and-dogfood`)
+
+- **ROOT CAUSE:**
+  - `src/scripts/import_explore110.mjs`: `resolveExcPhoto` fell back to generic `P.hood`/`P.food`/`P.show` illustrative shots (`actual: false`) and matched generic single words (`sound`, `lagoon`, `museum`, etc.), causing repeated excursion thumbnails in 82/110 cities (e.g., Queenstown `Milford Sound` vs `Doubtful Sound`, Auckland neighborhood repeats).
+  - `src/apps/web/src/lib/live-trip-report-builder.ts` & `src/packages/ui/src/components/DestinationsGridView.tsx`: Fell back to `detail.hoodPhoto` on hotel cards/gaps and lacked uniqueness tracking across rendered hotel/excursion cards; `pickThreeTierHotels` also defaulted all-gap `mid`/`luxury` presets to `value`.
+  - `src/apps/web/src/lib/explore110-route-builder.ts`: Filled anchor #2 from the broader `Oceania` pool instead of `explicitCountryNames`, turning `"12 day trip to new zealand"` into `Auckland + Bora Bora` instead of `Auckland + Queenstown`.
+- **FIX:**
+  - Replaced `resolveExcPhoto` in `import_explore110.mjs` with a portable-root, 3-pass per-city unique allocator (`assignUniqueCityExcPhotos`) using `GENERIC_SINGLE_TOKEN` filtering and zero `actual: false` fallbacks (`688/1022` unique actual photos, `0` duplicates across all 110 cities, `0` illustrative fallbacks, `108` `hoodPhoto`s preserved, `120/120` unique manifest hashes).
+  - Removed `hoodPhoto` fallbacks on hotel cards/gaps and enforced trip-wide hotel + excursion uniqueness in `live-trip-report-builder.ts` and component-level uniqueness across hotels, main excursions, and traps in `DestinationsGridView.tsx`, plus `${photo.count * 100}% auto` sprite scaling in `RobbieTripView.tsx`.
+  - Fixed `defaultHotelByPreset` when all hotel tiers are gaps (`ISSUE-001`) so `Mid-Range` and `High Cost (Luxury)` select the corresponding per-stop radios cleanly.
+  - Prioritized `explicitCountryNames` when selecting anchors and set `maxExtensions = 0` for single-country `<=17n` queries so `"12 day trip to new zealand"` routes to `Auckland (6n) + Queenstown (6n)`.
+- **EVIDENCE:**
+  - `npm run build:vercel`: `exit 0`; `npm run typecheck`: `exit 0` (6 workspaces); `npm test`: `156` passing (`ui` `explore110-details.test.ts` asserts `actual === true`, 0 per-city duplicate excursion photos, and `Doubtful Sound !== Milford Sound`); `python scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8)`.
+  - Independent `/dogfood` (`dogfood-qa`) on rebuilt `http://127.0.0.1:3000/`: **`0` Critical / `0` High / `1` Open Medium (`ISSUE-002`: `#dream-nights < 7` silent clamp) / `1` Low (`ISSUE-003`: Wikimedia Waiheke "ducks crossing" upstream tile)**; **`ISSUE-001` Resolved & Verified**. Zero repeated hotel or excursion photos (`10/10` unique NZ report excursions, `5/5` Auckland & `6/6` Queenstown Explore 110 excursions), `0` console/page/HTTP errors, `0` broken images, `390 <= 390` mobile overflow across `/`, `/explore`, `/trips/lisbon-athens-summer-2027`. Report: `docs/dogfood/2026-12-16-nz-photos/report.md`.
+  - Independent `code-reviewer`: **PASS** (trap excursion & cross-stop hotel dedupe hardenings applied and re-verified).
+- **ROLLBACK TAG:** `known-good-2026-12-16-fix-duplicate-photos-and-dogfood` (prior: `known-good-2026-12-16-fix-21-night-solver-and-multi-country`).

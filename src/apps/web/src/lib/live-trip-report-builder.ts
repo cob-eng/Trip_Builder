@@ -777,8 +777,8 @@ function pickThreeTierHotels(
   cityName: string,
   nights: number,
   rawRows: readonly ResolvedHotelRow[],
-  hoodPhoto?: DestinationSpritePhoto | null,
   refreshPaused?: boolean,
+  usedHotelPhotoKeys: Set<string> = new Set<string>(),
 ): {
   hotels: HotelOption[];
   defaultHotelByPreset: Record<PresetTier, string>;
@@ -855,7 +855,19 @@ function pickThreeTierHotels(
             ? 'Non-refundable cached rate'
             : 'Verify cancellation terms before booking');
 
-      const spritePhoto = picked.photo ?? hoodPhoto ?? undefined;
+      let uniqueLocalPhotoPath: string | undefined;
+      let uniqueSpritePhoto: DestinationSpritePhoto | undefined;
+      const localPathCandidate = picked.localPhotoPath?.trim();
+      if (localPathCandidate && !usedHotelPhotoKeys.has(`local:${localPathCandidate}`)) {
+        usedHotelPhotoKeys.add(`local:${localPathCandidate}`);
+        uniqueLocalPhotoPath = localPathCandidate;
+      } else if (picked.photo && picked.photo.actual === true) {
+        const spriteKey = `sprite:${picked.photo.spriteUrl}#${picked.photo.pos}`;
+        if (!usedHotelPhotoKeys.has(spriteKey)) {
+          usedHotelPhotoKeys.add(spriteKey);
+          uniqueSpritePhoto = picked.photo;
+        }
+      }
 
       hotels.push({
         id: hotelId,
@@ -867,8 +879,8 @@ function pickThreeTierHotels(
         creditUsd: 0,
         perks,
         cancellation,
-        localPhotoPath: picked.localPhotoPath,
-        spritePhoto: picked.localPhotoPath ? undefined : spritePhoto,
+        localPhotoPath: uniqueLocalPhotoPath,
+        spritePhoto: uniqueSpritePhoto,
         provenance: {
           source: picked.source,
           checkedAt: picked.checkedAt,
@@ -893,7 +905,7 @@ function pickThreeTierHotels(
             : 'Configure LITEAPI_API_KEY for live hotel quotes',
         ],
         cancellation: 'Unpriced gap — excluded from verified total',
-        spritePhoto: hoodPhoto ?? undefined,
+        spritePhoto: undefined,
         provenance: {
           source: 'Named Cache Gap (no fabricated estimate)',
           checkedAt: '2026-12-15',
@@ -905,16 +917,23 @@ function pickThreeTierHotels(
   }
 
   const firstVerified =
-    hotels.find((h) => h.provenance.truthLabel !== 'gap')?.id ?? hotels[0]!.id;
+    hotels.find((h) => h.provenance.truthLabel !== 'gap')?.id;
 
   return {
     hotels,
     defaultHotelByPreset: {
-      value: hotels[0]!.id,
+      value:
+        hotels[0]!.provenance.truthLabel !== 'gap'
+          ? hotels[0]!.id
+          : (firstVerified ?? hotels[0]!.id),
       mid:
-        hotels[1]!.provenance.truthLabel !== 'gap' ? hotels[1]!.id : firstVerified,
+        hotels[1]!.provenance.truthLabel !== 'gap'
+          ? hotels[1]!.id
+          : (firstVerified ?? hotels[1]!.id),
       luxury:
-        hotels[2]!.provenance.truthLabel !== 'gap' ? hotels[2]!.id : firstVerified,
+        hotels[2]!.provenance.truthLabel !== 'gap'
+          ? hotels[2]!.id
+          : (firstVerified ?? hotels[2]!.id),
     },
     liveCount,
     cachedCount,
@@ -1357,6 +1376,8 @@ export async function buildLiveTripReport(
   const builtHops: TransportHop[] = [];
   const builtGaps: NamedGap[] = [];
   const builtPaymentRouting: PaymentRoutingRule[] = [];
+  const usedHotelPhotoKeys = new Set<string>();
+  const usedExcursionPhotoKeys = new Set<string>();
 
   let cursorIso = answers.startDate;
 
@@ -1383,8 +1404,8 @@ export async function buildLiveTripReport(
       stop.cityName,
       stop.nights,
       hotelCandidates,
-      detail?.hoodPhoto ?? null,
       refreshPaused,
+      usedHotelPhotoKeys,
     );
 
     liveCount += hotelPick.liveCount;
@@ -1494,6 +1515,20 @@ export async function buildLiveTripReport(
         ? `Skip/Trap flag: ${exc.verdict || exc.sensory || exc.bookingTip}`
         : exc.sensory || exc.verdict || exc.bookingTip || `${stop.cityName} curated sight`;
 
+      let uniqueExcLocalPhotoPath: string | undefined;
+      let uniqueExcSpritePhoto: DestinationSpritePhoto | undefined;
+      const excLocalCandidate = exc.localPhotoPath?.trim();
+      if (excLocalCandidate && !usedExcursionPhotoKeys.has(`local:${excLocalCandidate}`)) {
+        usedExcursionPhotoKeys.add(`local:${excLocalCandidate}`);
+        uniqueExcLocalPhotoPath = excLocalCandidate;
+      } else if (exc.spritePhoto && exc.spritePhoto.actual === true) {
+        const excSpriteKey = `sprite:${exc.spritePhoto.spriteUrl}#${exc.spritePhoto.pos}`;
+        if (!usedExcursionPhotoKeys.has(excSpriteKey)) {
+          usedExcursionPhotoKeys.add(excSpriteKey);
+          uniqueExcSpritePhoto = exc.spritePhoto;
+        }
+      }
+
       builtExcursions.push({
         id: exc.id,
         stopId: stop.cityId,
@@ -1508,11 +1543,11 @@ export async function buildLiveTripReport(
             ? 'Free entry'
             : `for ${answers.travelers} traveler${answers.travelers === 1 ? '' : 's'}`,
         durationLabel: exc.duration || '2–3h',
-        localPhotoPath: exc.localPhotoPath,
+        localPhotoPath: uniqueExcLocalPhotoPath,
         localPhotoAlt: exc.localPhotoAlt,
         localPhotoCaption: exc.localPhotoCaption,
         localPhotoAttribution: exc.localPhotoAttribution,
-        spritePhoto: exc.localPhotoPath ? undefined : exc.spritePhoto,
+        spritePhoto: uniqueExcSpritePhoto,
         isTrap: exc.isTrap,
         source: exc.source,
         sourceUrl: exc.sourceUrl,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T02:59:25.995Z",
+  "generatedAt": "2026-12-16T22:27:20.937Z",
   "policy": {
     "noAiImagery": true,
     "noInstagramTikTok": true,
@@ -1944,7 +1944,7 @@
     {
       "entityType": "city",
       "entityId": "seychelles",
-      "entityName": "Seychelles, SEYCHELLES",
+      "entityName": "Seychelles, Seychelles",
       "status": "cached",
       "localPath": "/images/cache/explore110/seychelles.webp",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Anse_Lazio_beach_Praslin_Seychelles.jpg",

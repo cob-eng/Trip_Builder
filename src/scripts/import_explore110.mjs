@@ -12,9 +12,11 @@
  */
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = 'C:\\Users\\isaac\\TripBuilderPort';
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(__dirname, '..', '..');
 const SRC_DIR = join(ROOT, 'data', 'explore110', '100-destinations-2027');
 const INDEX_HTML = join(SRC_DIR, 'index.html');
 const PUBLIC_DIR = join(ROOT, 'src', 'apps', 'web', 'public');
@@ -299,56 +301,99 @@ function main() {
     const entry = !isQuarantined(P.hood) ? P.hood : (!isQuarantined(P.vhood) ? P.vhood : null);
     return entry ? toSpritePhoto(entry, false, 'Neighborhood view') : null;
   };
-  const resolveExcPhoto = (cityName, rawMeta, ex, idx) => {
+  const GENERIC_SINGLE_TOKEN = new Set([
+    'sound', 'lagoon', 'castle', 'museum', 'temple', 'caldera', 'island', 'beach',
+    'market', 'palace', 'garden', 'tower', 'bridge', 'harbour', 'harbor', 'church',
+    'cathedral', 'square', 'river', 'lake', 'mountain', 'waterfall', 'waterfalls',
+    'canyon', 'cruise', 'ferry', 'trail', 'summit', 'valley', 'village', 'station',
+    'theatre', 'theater', 'opera', 'gallery', 'park', 'fort', 'pool', 'pools',
+    'wine', 'winery', 'food', 'sunset', 'sunrise', 'coast', 'coastal', 'cliff',
+    'cliffs', 'bay', 'rock', 'reef', 'snorkel', 'hike', 'bike', 'boat', 'train',
+    'canal', 'royal', 'national', 'historic', 'ancient', 'street', 'quarter',
+    'district', 'bar', 'bars', 'club', 'shop', 'shopping', 'hotel', 'resort',
+    'spa', 'zoo', 'aquarium', 'forest', 'hills', 'hill', 'peak', 'viewpoint',
+    'panoramic', 'scenic', 'ruins', 'monument', 'memorial', 'mosque', 'basilica',
+    'abbey', 'monastery', 'shrine', 'pagoda', 'citadel', 'fortress', 'plaza',
+    'avenue', 'promenade', 'boardwalk', 'waterfront', 'pier', 'port', 'marina',
+  ]);
+  const assignUniqueCityExcPhotos = (cityName, rawMeta, rawExcSlice) => {
     const P = PH?.[cityName] || {};
-    const extra = EXC_EXTRA?.[cityName]?.[String(idx)];
-    if (extra && !isQuarantined(extra)) {
-      return toSpritePhoto(extra, true, `Actual place photo — ${extra[1]}`);
-    }
-    const photoHint = String(ex[8] || '');
+    const result = new Array(rawExcSlice.length).fill(null);
+    const usedKeys = new Set();
+    const spriteKey = (sp) => `${sp.spriteUrl}#${sp.pos}`;
     const sightsArr = (rawMeta?.sights || '').split(';').map((s) => s.trim());
-    if (photoHint.startsWith('s') && Array.isArray(P.s) && P.s[Number(photoHint[1])] && !isQuarantined(P.s[Number(photoHint[1])])) {
-      const tile = P.s[Number(photoHint[1])];
-      const sight = String(sightsArr[Number(photoHint[1])] || '');
-      const et = new Set(photoTokens(ex[0]));
-      const st = new Set(photoTokens(sight));
-      const destT = new Set(photoTokens(cityName));
-      const overlap = photoTokens(tile[1]).filter((w) => !destT.has(w) && (et.has(w) || st.has(w)));
-      if (overlap.length > 0) {
-        return toSpritePhoto(tile, true, `Actual place photo — ${tile[1]}`);
+    const destT = new Set(photoTokens(cityName));
+
+    // Pass 1 (highest priority): exact index curated photos from EXC_EXTRA
+    for (let idx = 0; idx < rawExcSlice.length; idx++) {
+      const extra = EXC_EXTRA?.[cityName]?.[String(idx)];
+      if (!extra || isQuarantined(extra)) continue;
+      const sp = toSpritePhoto(extra, true, `Actual place photo — ${extra[1]}`);
+      if (!sp) continue;
+      const key = spriteKey(sp);
+      if (!usedKeys.has(key)) {
+        usedKeys.add(key);
+        result[idx] = sp;
       }
     }
-    // Token match across city sight/hood tiles
-    const head = String(ex[0] || '').split(/\(|—|–|\bvs\b/i)[0];
-    const et = new Set(photoTokens(head));
-    const destT = new Set(photoTokens(cityName));
-    const cands = [];
-    if (Array.isArray(P.s)) {
-      for (const e of P.s) if (!isQuarantined(e)) cands.push(e);
+
+    // Pass 2: explicit sight hint s0/s1/s2 with non-generic token overlap
+    for (let idx = 0; idx < rawExcSlice.length; idx++) {
+      if (result[idx] !== null) continue;
+      const ex = rawExcSlice[idx];
+      const photoHint = String(ex[8] || '');
+      const sMatch = /^s(\d+)$/.exec(photoHint);
+      if (!sMatch || !Array.isArray(P.s)) continue;
+      const tile = P.s[Number(sMatch[1])];
+      if (!tile || isQuarantined(tile)) continue;
+      const sight = String(sightsArr[Number(sMatch[1])] || '');
+      const et = new Set(photoTokens(ex[0]));
+      const st = new Set(photoTokens(sight));
+      const overlap = photoTokens(tile[1]).filter((w) => !destT.has(w) && (et.has(w) || st.has(w)));
+      const validOverlap =
+        overlap.length >= 2 ||
+        overlap.some((w) => w.length >= 4 && !GENERIC_SINGLE_TOKEN.has(w));
+      if (!validOverlap) continue;
+      const sp = toSpritePhoto(tile, true, `Actual place photo — ${tile[1]}`);
+      if (!sp) continue;
+      const key = spriteKey(sp);
+      if (!usedKeys.has(key)) {
+        usedKeys.add(key);
+        result[idx] = sp;
+      }
     }
-    if (!isQuarantined(P.hood)) cands.push(P.hood);
-    if (!isQuarantined(P.vhood)) cands.push(P.vhood);
-    let best = null;
-    for (const e of cands) {
-      const at = photoTokens(e[1]).filter((w) => !destT.has(w));
-      const ov = at.filter((w) => et.has(w));
-      if (!ov.length || (ov.length < 2 && Math.max(...ov.map((w) => w.length)) < 5)) continue;
-      const score = ov.length * 100 + ov.reduce((a, w) => a + w.length, 0);
-      if (!best || score > best.score) best = { e, score };
+
+    // Pass 3: best-score specific token match against unused P.s tiles only (no P.hood/P.food/P.show fallback)
+    const sightTiles = Array.isArray(P.s) ? P.s.filter((e) => !isQuarantined(e)) : [];
+    const pairs = [];
+    for (let idx = 0; idx < rawExcSlice.length; idx++) {
+      if (result[idx] !== null) continue;
+      const ex = rawExcSlice[idx];
+      const head = String(ex[0] || '').split(/\(|—|–|\bvs\b/i)[0];
+      const et = new Set(photoTokens(head));
+      for (const tile of sightTiles) {
+        const sp = toSpritePhoto(tile, true, `Actual place photo — ${tile[1]}`);
+        if (!sp) continue;
+        const key = spriteKey(sp);
+        if (usedKeys.has(key)) continue;
+        const at = photoTokens(tile[1]).filter((w) => !destT.has(w));
+        const ov = at.filter((w) => et.has(w));
+        const valid =
+          ov.length >= 2 ||
+          (ov.length === 1 && ov[0].length >= 5 && !GENERIC_SINGLE_TOKEN.has(ov[0]));
+        if (!valid) continue;
+        const score = ov.length * 100 + ov.reduce((a, w) => a + w.length, 0);
+        pairs.push({ idx, sp, key, score });
+      }
     }
-    if (best) {
-      return toSpritePhoto(best.e, true, `Actual place/area photo — ${best.e[1]}`);
+    pairs.sort((a, b) => b.score - a.score || a.idx - b.idx);
+    for (const pair of pairs) {
+      if (result[pair.idx] !== null || usedKeys.has(pair.key)) continue;
+      usedKeys.add(pair.key);
+      result[pair.idx] = pair.sp;
     }
-    if (photoHint === 'food' && !isQuarantined(P.food)) {
-      return toSpritePhoto(P.food, false, `Illustrative photo — food scene, ${cityName}`);
-    }
-    if (photoHint === 'show' && !isQuarantined(P.show)) {
-      return toSpritePhoto(P.show, false, `Illustrative photo — performance venue, ${cityName}`);
-    }
-    if (!isQuarantined(P.hood)) {
-      return toSpritePhoto(P.hood, false, `Illustrative photo — ${cityName} neighborhood`);
-    }
-    return null;
+
+    return result;
   };
 
   const rawByCity = new Map();
@@ -620,8 +665,10 @@ function main() {
     });
 
     const rawExcList = Array.isArray(EXC?.[cityName]) ? EXC[cityName] : [];
+    const slicedExcList = rawExcList.slice(0, 10);
+    const excPhotos = assignUniqueCityExcPhotos(cityName, rawMeta, slicedExcList);
     const cityExcPins = Array.isArray(MAP_PINS?.exc?.[cityName]) ? MAP_PINS.exc[cityName] : [];
-    const excursions = rawExcList.slice(0, 10).map((ex, idx) => {
+    const excursions = slicedExcList.map((ex, idx) => {
       const name = String(ex[0] ?? 'Sight');
       let dflt = Number(ex[2]);
       if (
@@ -645,7 +692,7 @@ function main() {
         bookingTip: String(ex[5] ?? ''),
         verdict: String(ex[6] ?? ''),
         sensory: String(ex[7] ?? ''),
-        photo: resolveExcPhoto(cityName, rawMeta, ex, idx),
+        photo: excPhotos[idx] ?? null,
         lat: pin && Number.isFinite(Number(pin[1])) ? Number(pin[1]) : null,
         lng: pin && Number.isFinite(Number(pin[2])) ? Number(pin[2]) : null,
         distanceKm: pin && Number.isFinite(Number(pin[4])) ? Number(pin[4]) : null,

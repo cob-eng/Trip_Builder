@@ -53,7 +53,7 @@ function renderRobbieSpritePhoto(
       aria-label={photo.alt}
       style={{
         backgroundImage: `url(${photo.spriteUrl})`,
-        backgroundSize: `${photo.count * 100}% 100%`,
+        backgroundSize: `${photo.count * 100}% auto`,
         backgroundPosition: `${spritePosPct}% 50%`,
       }}
     />

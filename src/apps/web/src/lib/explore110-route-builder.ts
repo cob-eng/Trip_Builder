@@ -189,29 +189,38 @@ export function buildExplore110DynamicRoute(
   // 1. Match explicitly requested cities (and countries) from parsedIntent against real Explore 110 rows
   const matchedCards: DestinationGridCard[] = [];
   const seenIds = new Set<string>();
+  const explicitCountryNames = new Set<string>();
   const sortedByScore = [...destinations].sort(
     (a, b) => scoreCandidateForSelection(b) - scoreCandidateForSelection(a),
   );
+  const promptNorm = ` ${norm(`${parsedIntent.rawPrompt} ${parsedIntent.targetRegions.join(' ')}`)} `;
   for (const rawCity of parsedIntent.targetCities) {
     const q = norm(rawCity);
     if (!q) continue;
-    const hit =
-      destinations.find(
-        (d) =>
-          norm(d.city) === q ||
-          norm(d.id) === q ||
-          norm(d.city).includes(q) ||
-          q.includes(norm(d.city)),
-      ) ?? sortedByScore.find((d) => norm(d.country) === q && !seenIds.has(d.id));
+    const cityHit = destinations.find(
+      (d) =>
+        norm(d.city) === q ||
+        norm(d.id) === q ||
+        norm(d.city).includes(q) ||
+        q.includes(norm(d.city)),
+    );
+    const countryHit = cityHit
+      ? null
+      : sortedByScore.find((d) => norm(d.country) === q && !seenIds.has(d.id));
+    const hit = cityHit ?? countryHit;
     if (hit && !seenIds.has(hit.id)) {
       seenIds.add(hit.id);
       matchedCards.push(hit);
+      if (countryHit) {
+        explicitCountryNames.add(norm(countryHit.country));
+      } else if (norm(hit.country) && promptNorm.includes(` ${norm(hit.country)} `)) {
+        explicitCountryNames.add(norm(hit.country));
+      }
     }
   }
 
   // If fewer than 4 explicit cities matched, match distinct country names mentioned in rawPrompt / targetRegions (preserving prompt order)
   if (matchedCards.length < 4) {
-    const promptNorm = ` ${norm(`${parsedIntent.rawPrompt} ${parsedIntent.targetRegions.join(' ')}`)} `;
     const matchedCountries = new Set(matchedCards.map((c) => norm(c.country)));
     const countryHits: Array<{ pos: number; card: DestinationGridCard }> = [];
     for (const card of sortedByScore) {
@@ -220,6 +229,7 @@ export function buildExplore110DynamicRoute(
       const pos = promptNorm.indexOf(` ${cNorm} `);
       if (pos !== -1) {
         matchedCountries.add(cNorm);
+        explicitCountryNames.add(cNorm);
         countryHits.push({ pos, card });
       }
     }
@@ -328,7 +338,15 @@ export function buildExplore110DynamicRoute(
   const maxExplicitAnchors = effectiveNights >= 12 ? 4 : effectiveNights >= 9 ? 3 : 2;
   const anchors: DestinationGridCard[] = [...matchedCards.slice(0, maxExplicitAnchors)];
   while (anchors.length < 2 && regionalPool.length > 0) {
-    const next = regionalPool.shift()!;
+    // Prefer additional cities inside an explicitly requested country before falling back to other regional countries
+    const sameCountryIdx =
+      explicitCountryNames.size > 0
+        ? regionalPool.findIndex((d) => explicitCountryNames.has(norm(d.country)))
+        : -1;
+    const next =
+      sameCountryIdx >= 0
+        ? regionalPool.splice(sameCountryIdx, 1)[0]!
+        : regionalPool.shift()!;
     seenIds.add(next.id);
     anchors.push(next);
   }
@@ -482,13 +500,23 @@ export function buildExplore110DynamicRoute(
     ...(anchorIds.length > 0 ? [anchorIds[anchorIds.length - 1]!] : []),
   ]);
 
-  // When the user names 2+ exact cities without asking for extra cities/side-stops (for <=17 nights),
+  // When the user names 2+ exact cities or asks for a single country with 2+ in-country anchors (for <=17 nights),
   // keep the primary itinerary focused on those anchors while leaving alternatives in Extension Scout.
   const wantsExtraStops =
     /\b(extra stop|add\b|more cities|three cities|3 cities|open to (?:two or )?three|or more|side[- ]?trip|extension)\b/i.test(
       parsedIntent.rawPrompt,
     );
-  const maxExtensions = matchedCards.length >= 2 && !wantsExtraStops && effectiveNights < 18 ? 0 : 1;
+  const singleCountryFocused =
+    explicitCountryNames.size === 1 &&
+    matchedCards.length >= 1 &&
+    anchors.length >= 2 &&
+    anchors.every((a) => explicitCountryNames.has(norm(a.country)));
+  const maxExtensions =
+    (matchedCards.length >= 2 || singleCountryFocused) &&
+    !wantsExtraStops &&
+    effectiveNights < 18
+      ? 0
+      : 1;
 
   const spec: TripSpec = {
     totalNights: effectiveNights,

@@ -56,10 +56,25 @@ test('explore110-details.json satisfies enriched DestinationCityDetail contract 
       }
     }
 
+    const usedExcPhotoKeys = new Set<string>();
     for (const exc of city.excursions) {
       if (exc.isTrap) {
         excTraps++;
         assert.equal(exc.defaultIncluded, false);
+      }
+      if (exc.photo) {
+        assert.equal(
+          exc.photo.actual,
+          true,
+          `Excursion photo for ${city.id}/${exc.id} must be actual (no illustrative hood/food/show fallback)`
+        );
+        const key = `${exc.photo.spriteUrl}#${exc.photo.pos}`;
+        assert.equal(
+          usedExcPhotoKeys.has(key),
+          false,
+          `Duplicate excursion photo ${key} in ${city.id} (${exc.name})`
+        );
+        usedExcPhotoKeys.add(key);
       }
       if (exc.lat !== null && exc.lat !== undefined && exc.lng !== null && exc.lng !== undefined) {
         excWithCoords++;
@@ -67,6 +82,14 @@ test('explore110-details.json satisfies enriched DestinationCityDetail contract 
       }
     }
   }
+
+  // Regression: Doubtful Sound must not share Milford Sound's sprite slot in Queenstown
+  const queenstownExcs = details['queenstown']?.excursions ?? [];
+  const milford = queenstownExcs.find((e) => /milford sound/i.test(e.name));
+  const doubtful = queenstownExcs.find((e) => /doubtful sound/i.test(e.name));
+  assert.ok(milford?.photo, 'Milford Sound should have an actual photo');
+  assert.equal(doubtful?.photo ?? null, null, 'Doubtful Sound must not reuse Milford Sound photo');
+  assert.ok((details['auckland']?.excursions.length ?? 0) > 0);
 
   assert.equal(citiesWithAnchor, 110);
   assert.equal(citiesWithNonhotel, 110);
