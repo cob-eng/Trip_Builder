@@ -11,7 +11,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "build:vercel": "npm run build --workspace=@tripbuilder/truth && npm run build --workspace=@tripbuilder/solver && npm run build --workspace=@tripbuilder/db && npm run build --workspace=@tripbuilder/workers && npm run build --workspace=@tripbuilder/ui && npm run build --workspace=@tripbuilder/web",
+    "db:migrate": "node scripts/db/migrate.mjs",
+    "build:vercel": "npm run build --workspace=@tripbuilder/truth && npm run build --workspace=@tripbuilder/solver && npm run build --workspace=@tripbuilder/db && npm run db:migrate && npm run build --workspace=@tripbuilder/workers && npm run build --workspace=@tripbuilder/ui && npm run build --workspace=@tripbuilder/web",
     "verify": "python scripts/verify/run_all.py"
   },
   "engines": {
