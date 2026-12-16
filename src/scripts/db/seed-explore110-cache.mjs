@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Idempotent PostgreSQL cache seeder for TripBuilderPort.
+ * Idempotent PostgreSQL cache seeder for TripBuilderPort (v2 — fast multi-row batching).
  *
- * Seeds verified 2026-12-15 cached observations from:
- * - Explore 110 dataset (110 cities, curated excursions, real sampled airline flights & named hotels)
+ * Seeds verified cached observations from:
+ * - Explore 110 dataset (110 cities, 1,022 curated excursions, real sampled airline flights & named hotels)
+ * - Official published rail & ferry corridor tariffs (bidirectional in official-corridor-hops.json)
  * - Verified Lisbon & Athens hotel/hop cache
  *
  * Truth invariants:
@@ -23,8 +24,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const WEB_LIB_DIR = resolve(__dirname, '../../apps/web/src/lib');
 const ADVISORY_LOCK_KEY = 88421004;
-const SEED_VERSION = 'seed_explore110_cache_v1';
+const SEED_VERSION = 'seed_explore110_cache_v2';
 const OBSERVED_AT_ISO = '2026-12-15T18:00:00Z';
+const CORRIDOR_OBSERVED_AT_ISO = '2026-12-16T12:00:00Z';
 
 const COUNTRY_TO_ISO2 = {
   argentina: 'AR',
@@ -210,6 +212,9 @@ async function main() {
   const exploreDetails = JSON.parse(
     readFileSync(resolve(WEB_LIB_DIR, 'explore110-details.json'), 'utf8'),
   );
+  const corridorHops = JSON.parse(
+    readFileSync(resolve(WEB_LIB_DIR, 'official-corridor-hops.json'), 'utf8'),
+  );
   const destinations = Array.isArray(exploreData.destinations)
     ? exploreData.destinations
     : [];
@@ -255,9 +260,8 @@ async function main() {
 
         await client.query('BEGIN');
         try {
-          // 1. Upsert all 110 cities
-          let cityCount = 0;
-          for (const card of destinations) {
+          // 1. Batch-upsert all 110 cities
+          const cityRows = destinations.map((card) => {
             const detail = exploreDetails[card.id] || {};
             const lat = Number.isFinite(detail?.anchor?.lat) ? detail.anchor.lat : 0;
             const lon = Number.isFinite(detail?.anchor?.lng) ? detail.anchor.lng : 0;
@@ -265,13 +269,41 @@ async function main() {
               typeof card.cachedHotelNightly === 'number' && card.cachedHotelNightly > 0
                 ? Math.round(card.cachedHotelNightly * 100)
                 : null;
+            return [
+              card.id,
+              card.city,
+              toCountryIso2(card.country),
+              card.region,
+              lat,
+              lon,
+              card.alignedHeadlineUsd !== null ? 8.6 : 8.2,
+              3.5,
+              modeledHotelCents,
+              card.bestSeason || null,
+              card.localPhotoPath || null,
+              card.localPhotoAttribution || null,
+            ];
+          });
+
+          const CITY_CHUNK = 55;
+          for (let i = 0; i < cityRows.length; i += CITY_CHUNK) {
+            const chunk = cityRows.slice(i, i + CITY_CHUNK);
+            const placeholders = [];
+            const params = [];
+            for (let idx = 0; idx < chunk.length; idx++) {
+              const r = chunk[idx];
+              const b = idx * 12;
+              placeholders.push(
+                `($${b + 1}, $${b + 2}, $${b + 3}, $${b + 4}, $${b + 5}, $${b + 6}, 'anchor', $${b + 7}, $${b + 8}, 'hand_prior', $${b + 9}, $${b + 10}, $${b + 11}, $${b + 12})`,
+              );
+              params.push(...r);
+            }
             await client.query(
               `INSERT INTO cities (
                  id, name, country_code, region, lat, lon, role,
                  quality_a, capacity_tau, quality_source,
                  modeled_hotel_cents, best_season_note, hero_photo_path, hero_photo_credit
-               )
-               VALUES ($1, $2, $3, $4, $5, $6, 'anchor', $7, $8, 'hand_prior', $9, $10, $11, $12)
+               ) VALUES ${placeholders.join(', ')}
                ON CONFLICT (id) DO UPDATE SET
                  name = EXCLUDED.name,
                  country_code = EXCLUDED.country_code,
@@ -283,39 +315,31 @@ async function main() {
                  hero_photo_path = COALESCE(EXCLUDED.hero_photo_path, cities.hero_photo_path),
                  hero_photo_credit = COALESCE(EXCLUDED.hero_photo_credit, cities.hero_photo_credit),
                  updated_at = NOW()`,
-              [
-                card.id,
-                card.city,
-                toCountryIso2(card.country),
-                card.region,
-                lat,
-                lon,
-                card.alignedHeadlineUsd !== null ? 8.6 : 8.2,
-                3.5,
-                modeledHotelCents,
-                card.bestSeason || null,
-                card.localPhotoPath || null,
-                card.localPhotoAttribution || null,
-              ],
+              params,
             );
-            cityCount += 1;
           }
 
-          // 2. Clear prior explore110 / sample_direct seed observations cleanly
+          // 2. Clear prior seed observations cleanly
           await client.query(
             `DELETE FROM price_observations
-             WHERE provider IN ('explore110_flight', 'explore110_hotel', 'explore110_excursion', 'sample_direct_hotel', 'sample_direct_hop')`,
+             WHERE provider IN (
+               'explore110_flight',
+               'explore110_hotel',
+               'explore110_excursion',
+               'sample_direct_hotel',
+               'sample_direct_hop',
+               'official_corridor_hop'
+             )`,
           );
 
-          // 3. Batch-insert curated excursions + observation rows
-          let excCount = 0;
+          // 3. Collect curated excursions + observation rows
+          const excRows = [];
           const obsRows = [];
 
           for (const card of destinations) {
             const detail = exploreDetails[card.id];
             if (!detail) continue;
 
-            // 3a. Excursions
             const excursions = Array.isArray(detail.excursions) ? detail.excursions : [];
             for (const exc of excursions) {
               const verdict = exc.isTrap
@@ -323,32 +347,17 @@ async function main() {
                 : exc.defaultIncluded
                   ? 'anchor'
                   : 'optional';
-              await client.query(
-                `INSERT INTO excursions (
-                   id, city_id, name, category, verdict, platform,
-                   review_count, forum_verified, official_verified,
-                   photo_path, photo_credit, booking_notes
-                 )
-                 VALUES ($1, $2, $3, $4, $5, 'explore110_curated', 0, FALSE, $6, $7, $8, $9)
-                 ON CONFLICT (id) DO UPDATE SET
-                   name = EXCLUDED.name,
-                   verdict = EXCLUDED.verdict,
-                   photo_path = EXCLUDED.photo_path,
-                   photo_credit = EXCLUDED.photo_credit,
-                   booking_notes = EXCLUDED.booking_notes`,
-                [
-                  exc.id,
-                  card.id,
-                  exc.name,
-                  exc.isTrap ? 'trap' : exc.defaultIncluded ? 'anchor' : 'addon',
-                  verdict,
-                  /official/i.test(String(exc.priceNote || '')),
-                  exc.photo?.spriteUrl || null,
-                  exc.photo?.attribution || null,
-                  [exc.bookingTip, exc.verdict].filter(Boolean).join(' · ').slice(0, 500),
-                ],
-              );
-              excCount += 1;
+              excRows.push([
+                exc.id,
+                card.id,
+                exc.name,
+                exc.isTrap ? 'trap' : exc.defaultIncluded ? 'anchor' : 'addon',
+                verdict,
+                /official/i.test(String(exc.priceNote || '')),
+                exc.photo?.spriteUrl || null,
+                exc.photo?.attribution || null,
+                [exc.bookingTip, exc.verdict].filter(Boolean).join(' · ').slice(0, 500),
+              ]);
 
               if (typeof exc.priceUsd === 'number' && Number.isFinite(exc.priceUsd) && exc.priceUsd >= 0) {
                 obsRows.push({
@@ -356,7 +365,10 @@ async function main() {
                   destinationCityId: null,
                   component: 'excursion',
                   provider: 'explore110_excursion',
-                  sourceLabel: exc.priceNote ? `Curated cache (${String(exc.priceNote).slice(0, 80)})` : 'Explore 110 Excursion Cache',
+                  sourceLabel: exc.priceNote
+                    ? `Curated cache (${String(exc.priceNote).slice(0, 80)})`
+                    : 'Explore 110 Excursion Cache',
+                  fetchedAt: OBSERVED_AT_ISO,
                   departDate: '2027-06-01',
                   returnDate: null,
                   nights: null,
@@ -379,7 +391,6 @@ async function main() {
               }
             }
 
-            // 3b. Flights & Hotels from Explore 110 dated samples
             const samples = Array.isArray(detail.samples) ? detail.samples : [];
             for (const sample of samples) {
               const isoDate = sample.isoDate;
@@ -392,7 +403,9 @@ async function main() {
                   destinationCityId: null,
                   component: 'flight',
                   provider: 'explore110_flight',
-                  sourceLabel: sample.flight.source || `Official airline — ${sample.flight.airline || 'Carrier'}`,
+                  sourceLabel:
+                    sample.flight.source || `Official airline — ${sample.flight.airline || 'Carrier'}`,
+                  fetchedAt: OBSERVED_AT_ISO,
                   departDate: isoDate,
                   returnDate: retDate,
                   nights: 5,
@@ -420,6 +433,7 @@ async function main() {
                   component: 'hotel',
                   provider: 'explore110_hotel',
                   sourceLabel: h.source || 'Hotel Quote Cache',
+                  fetchedAt: OBSERVED_AT_ISO,
                   departDate: isoDate,
                   returnDate: retDate,
                   nights: 5,
@@ -439,7 +453,37 @@ async function main() {
             }
           }
 
-          // 3c. Verified Lisbon & Athens multi-tier cached hotels + LIS->ATH flight hop
+          // Batch-upsert excursions
+          const EXC_CHUNK = 120;
+          for (let i = 0; i < excRows.length; i += EXC_CHUNK) {
+            const chunk = excRows.slice(i, i + EXC_CHUNK);
+            const placeholders = [];
+            const params = [];
+            for (let idx = 0; idx < chunk.length; idx++) {
+              const r = chunk[idx];
+              const b = idx * 9;
+              placeholders.push(
+                `($${b + 1}, $${b + 2}, $${b + 3}, $${b + 4}, $${b + 5}, 'explore110_curated', 0, FALSE, $${b + 6}, $${b + 7}, $${b + 8}, $${b + 9})`,
+              );
+              params.push(...r);
+            }
+            await client.query(
+              `INSERT INTO excursions (
+                 id, city_id, name, category, verdict, platform,
+                 review_count, forum_verified, official_verified,
+                 photo_path, photo_credit, booking_notes
+               ) VALUES ${placeholders.join(', ')}
+               ON CONFLICT (id) DO UPDATE SET
+                 name = EXCLUDED.name,
+                 verdict = EXCLUDED.verdict,
+                 photo_path = EXCLUDED.photo_path,
+                 photo_credit = EXCLUDED.photo_credit,
+                 booking_notes = EXCLUDED.booking_notes`,
+              params,
+            );
+          }
+
+          // Verified Lisbon & Athens sample hotels + hop
           for (const sh of VERIFIED_SAMPLE_HOTELS) {
             obsRows.push({
               cityId: sh.cityId,
@@ -447,6 +491,7 @@ async function main() {
               component: 'hotel',
               provider: 'sample_direct_hotel',
               sourceLabel: sh.sourceLabel,
+              fetchedAt: OBSERVED_AT_ISO,
               departDate: sh.departDate,
               returnDate: addDaysIso(sh.departDate, sh.nights),
               nights: sh.nights,
@@ -471,6 +516,7 @@ async function main() {
             component: 'hop',
             provider: 'sample_direct_hop',
             sourceLabel: 'Airline Direct Fare Cache (2 travelers, cabin bag)',
+            fetchedAt: OBSERVED_AT_ISO,
             departDate: '2027-06-07',
             returnDate: null,
             nights: null,
@@ -487,7 +533,37 @@ async function main() {
             deepLink: 'https://en.aegeanair.com/',
           });
 
-          // Chunked multi-row INSERT into price_observations for fast remote Neon seeding
+          // Official published rail & ferry corridor hops (both directions A->B and B->A)
+          for (const hop of corridorHops) {
+            for (const [fromId, toId] of [
+              [hop.fromCityId, hop.toCityId],
+              [hop.toCityId, hop.fromCityId],
+            ]) {
+              obsRows.push({
+                cityId: fromId,
+                destinationCityId: toId,
+                component: 'hop',
+                provider: 'official_corridor_hop',
+                sourceLabel: hop.source,
+                fetchedAt: CORRIDOR_OBSERVED_AT_ISO,
+                departDate: '2027-06-01',
+                returnDate: null,
+                nights: null,
+                travelers: 2,
+                valueCents: Math.round(hop.fareUsdForTwo * 100),
+                isRefundable: null,
+                optionName: hop.durationLabel,
+                fareOrRoomSpec: {
+                  mode: hop.mode,
+                  durationLabel: hop.durationLabel,
+                  leads: hop.leads,
+                },
+                deepLink: hop.sourceUrl,
+              });
+            }
+          }
+
+          // Batch-insert price_observations in chunks of 200
           const CHUNK_SIZE = 200;
           for (let i = 0; i < obsRows.length; i += CHUNK_SIZE) {
             const chunk = obsRows.slice(i, i + CHUNK_SIZE);
@@ -505,7 +581,7 @@ async function main() {
                 r.component,
                 r.provider,
                 r.sourceLabel,
-                OBSERVED_AT_ISO,
+                r.fetchedAt,
                 r.departDate,
                 r.returnDate,
                 r.nights,
@@ -535,7 +611,7 @@ async function main() {
 
           await client.query('COMMIT');
           console.log(
-            `[db:seed-cache] seeded ${cityCount} cities, ${excCount} excursions, ${obsRows.length} verified cached price observations (${SEED_VERSION}).`,
+            `[db:seed-cache] seeded ${cityRows.length} cities, ${excRows.length} excursions, ${obsRows.length} verified cached price observations (${SEED_VERSION}).`,
           );
         } catch (txErr) {
           await client.query('ROLLBACK').catch(() => {});

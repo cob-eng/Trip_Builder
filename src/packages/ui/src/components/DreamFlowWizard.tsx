@@ -81,7 +81,22 @@ export interface DreamFlowWizardProps {
 interface DreamFieldErrors {
   dreamPrompt?: string | undefined;
   dates?: string | undefined;
+  travelers?: string | undefined;
   timeValue?: string | undefined;
+}
+
+function addDaysIsoClient(isoDate: string, days: number): string {
+  const dt = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return isoDate;
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+
+function diffDaysIsoClient(startIso: string, endIso: string): number | null {
+  const s = Date.parse(`${startIso}T00:00:00Z`);
+  const e = Date.parse(`${endIso}T00:00:00Z`);
+  if (!Number.isFinite(s) || !Number.isFinite(e)) return null;
+  return Math.round((e - s) / 86_400_000);
 }
 
 const REWARD_PROGRAM_CATALOG: Array<{
@@ -164,17 +179,20 @@ export function DreamFlowWizard({
 
   // Blank-slate entry: NO default destination, NO personal balances
   const [dreamPrompt, setDreamPrompt] = useState<string>('');
+  const [homeAirport, setHomeAirport] = useState<string>('');
   const [startDate, setStartDate] = useState<string>('2027-06-03');
   const [endDate, setEndDate] = useState<string>('2027-06-13');
   const [nights, setNights] = useState<number>(10);
   const [nightsRaw, setNightsRaw] = useState<string>('10');
   const [travelers, setTravelers] = useState<number>(2);
+  const [travelersRaw, setTravelersRaw] = useState<string>('2');
   const [checkedBags, setCheckedBags] = useState<number>(1);
   const [sitTogether, setSitTogether] = useState<boolean>(true);
   const [timeValuePerHourUsd, setTimeValuePerHourUsd] = useState<number>(34);
   const [timeValueRaw, setTimeValueRaw] = useState<string>('34');
   const [planCodeInput, setPlanCodeInput] = useState<string>('');
   const [planCodeStatus, setPlanCodeStatus] = useState<string>('');
+  const [planCodeStatusKind, setPlanCodeStatusKind] = useState<'ok' | 'error'>('ok');
 
   // Collapsible searchable rewards & 53-card picker
   const [rewardsOpen, setRewardsOpen] = useState<boolean>(false);
@@ -213,6 +231,7 @@ export function DreamFlowWizard({
 
   const promptRef = useRef<HTMLTextAreaElement | null>(null);
   const endDateRef = useRef<HTMLInputElement | null>(null);
+  const travelersRef = useRef<HTMLInputElement | null>(null);
   const timeValueRef = useRef<HTMLInputElement | null>(null);
   const reportTopRef = useRef<HTMLDivElement | null>(null);
 
@@ -235,10 +254,10 @@ export function DreamFlowWizard({
   }, [rewardSearch]);
 
   function handleAddHeldCard(): void {
-    const chosenId = selectedCardId || filteredCards[0]?.id;
-    if (!chosenId) return;
-    const card = cardCatalog.find((c) => c.id === chosenId);
-    if (!card) return;
+    const activeCard =
+      filteredCards.find((c) => c.id === selectedCardId) ?? filteredCards[0];
+    if (!activeCard) return;
+    const card = activeCard;
     const pts = Number(cardBalanceInput.replace(/[^0-9]/g, ''));
     const entry: UserHeldCardSelection = {
       cardId: card.id,
@@ -259,9 +278,9 @@ export function DreamFlowWizard({
   }
 
   function handleAddReward(): void {
-    const prog = REWARD_PROGRAM_CATALOG.find(
-      (p) => p.programId === selectedProgramId
-    );
+    const prog =
+      filteredPrograms.find((p) => p.programId === selectedProgramId) ??
+      filteredPrograms[0];
     if (!prog || !rewardAmountLabel.trim()) return;
     setRewards((prev) => [
       ...prev.filter((r) => r.programId !== prog.programId),
@@ -292,6 +311,29 @@ export function DreamFlowWizard({
       next.dates = 'Choose both a start date and an end date.';
     } else if (candidateEnd < candidateStart) {
       next.dates = 'End date must be on or after the start date.';
+    } else {
+      const span = diffDaysIsoClient(candidateStart, candidateEnd);
+      if (span !== null && (span < 7 || span > 21)) {
+        next.dates = 'Trip length between start and end date must be 7 to 21 nights.';
+      }
+    }
+    const parsedNights = Number.parseInt(nightsRaw, 10);
+    if (
+      nightsRaw.trim() === '' ||
+      !Number.isInteger(parsedNights) ||
+      parsedNights < 7 ||
+      parsedNights > 21
+    ) {
+      next.dates = 'Nights must be between 7 and 21.';
+    }
+    const parsedTrav = Number(travelersRaw);
+    if (
+      travelersRaw.trim() === '' ||
+      !Number.isInteger(parsedTrav) ||
+      parsedTrav < 1 ||
+      parsedTrav > 6
+    ) {
+      next.travelers = 'Enter between 1 and 6 travelers.';
     }
     const parsedTime = Number(timeValueRaw);
     if (
@@ -307,11 +349,13 @@ export function DreamFlowWizard({
 
   function handleResetForm(): void {
     setDreamPrompt('');
+    setHomeAirport('');
     setStartDate('2027-06-03');
     setEndDate('2027-06-13');
     setNights(10);
     setNightsRaw('10');
     setTravelers(2);
+    setTravelersRaw('2');
     setCheckedBags(1);
     setSitTogether(true);
     setTimeValuePerHourUsd(34);
@@ -325,6 +369,7 @@ export function DreamFlowWizard({
     setHeldCards([]);
     setFieldErrors({});
     setErrorMsg('');
+    setPlanCodeStatus('');
     setResult(null);
     setFormExpanded(true);
     promptRef.current?.focus();
@@ -334,8 +379,10 @@ export function DreamFlowWizard({
     overrideStart?: string,
     overrideEnd?: string
   ): DreamElicitationAnswers {
+    const cleanAirport = homeAirport.trim().toUpperCase();
     return {
       dreamPrompt: dreamPrompt.trim(),
+      ...( /^[A-Z]{3}$/.test(cleanAirport) ? { homeAirport: cleanAirport } : {}),
       startDate: overrideStart ?? startDate,
       endDate: overrideEnd ?? endDate,
       nights,
@@ -360,7 +407,12 @@ export function DreamFlowWizard({
     const sDate = overrideStart ?? startDate;
     const eDate = overrideEnd ?? endDate;
     const validation = validateInputs(sDate, eDate);
-    if (validation.dreamPrompt || validation.dates || validation.timeValue) {
+    if (
+      validation.dreamPrompt ||
+      validation.dates ||
+      validation.travelers ||
+      validation.timeValue
+    ) {
       setFieldErrors(validation);
       setErrorMsg('');
       setFormExpanded(true);
@@ -368,6 +420,8 @@ export function DreamFlowWizard({
         promptRef.current?.focus();
       } else if (validation.dates) {
         endDateRef.current?.focus();
+      } else if (validation.travelers) {
+        travelersRef.current?.focus();
       } else if (validation.timeValue) {
         timeValueRef.current?.focus();
       }
@@ -414,6 +468,7 @@ export function DreamFlowWizard({
   async function handleCopyDreamPlanCode(): Promise<void> {
     const code = encodePlanCode('dream', buildCurrentAnswers());
     setPlanCodeInput(code);
+    setPlanCodeStatusKind('ok');
     if (
       typeof navigator !== 'undefined' &&
       navigator.clipboard &&
@@ -436,20 +491,51 @@ export function DreamFlowWizard({
       'dream'
     );
     if (!decoded) {
+      setPlanCodeStatusKind('error');
       setPlanCodeStatus('Invalid Dream Plan Code.');
       return;
     }
     const p = decoded.payload;
-    setDreamPrompt(p.dreamPrompt ?? '');
-    const restoredNights = Math.min(21, Math.max(7, p.nights ?? 10));
-    setStartDate(p.startDate ?? '2027-06-03');
-    setEndDate(p.endDate ?? '2027-06-13');
+    setDreamPrompt(typeof p.dreamPrompt === 'string' ? p.dreamPrompt : '');
+    const rawHome =
+      typeof p.homeAirport === 'string' ? p.homeAirport.trim().toUpperCase() : '';
+    setHomeAirport(/^[A-Z]{3}$/.test(rawHome) ? rawHome : '');
+    const isoRe = /^\d{4}-\d{2}-\d{2}$/;
+    const nextStart =
+      typeof p.startDate === 'string' && isoRe.test(p.startDate)
+        ? p.startDate
+        : '2027-06-03';
+    const rawNights =
+      typeof p.nights === 'number' && Number.isFinite(p.nights)
+        ? Math.round(p.nights)
+        : 10;
+    const restoredNights = Math.min(21, Math.max(7, rawNights));
+    const nextEnd =
+      typeof p.endDate === 'string' && isoRe.test(p.endDate)
+        ? p.endDate
+        : addDaysIsoClient(nextStart, restoredNights);
+    setStartDate(nextStart);
+    setEndDate(nextEnd);
     setNights(restoredNights);
     setNightsRaw(String(restoredNights));
-    setTravelers(p.travelers ?? 2);
-    setCheckedBags(p.checkedBags ?? 1);
-    setSitTogether(p.sitTogether ?? true);
-    const restoredTime = p.timeValuePerHourUsd ?? 34;
+    const rawTrav =
+      typeof p.travelers === 'number' && Number.isFinite(p.travelers)
+        ? Math.round(p.travelers)
+        : 2;
+    const restoredTravelers = Math.min(6, Math.max(1, rawTrav));
+    setTravelers(restoredTravelers);
+    setTravelersRaw(String(restoredTravelers));
+    setCheckedBags(
+      typeof p.checkedBags === 'number' && Number.isFinite(p.checkedBags)
+        ? Math.min(6, Math.max(0, Math.round(p.checkedBags)))
+        : 1
+    );
+    setSitTogether(p.sitTogether !== false);
+    const restoredTime =
+      typeof p.timeValuePerHourUsd === 'number' &&
+      Number.isFinite(p.timeValuePerHourUsd)
+        ? Math.min(250, Math.max(0, Math.round(p.timeValuePerHourUsd)))
+        : 34;
     setTimeValuePerHourUsd(restoredTime);
     setTimeValueRaw(String(restoredTime));
     setPaceDepth(p.paceDepth ?? 'balanced');
@@ -462,6 +548,7 @@ export function DreamFlowWizard({
       setHeldCards(p.heldCards);
     }
     setFieldErrors({});
+    setPlanCodeStatusKind('ok');
     setPlanCodeStatus('Restored Dream Flow inputs losslessly.');
   }
 
@@ -631,11 +718,15 @@ export function DreamFlowWizard({
                       onChange={(e) => {
                         const nextStart = e.target.value;
                         setStartDate(nextStart);
-                        if (fieldErrors.dates && nextStart && endDate >= nextStart) {
-                          setFieldErrors((prev) => ({
-                            ...prev,
-                            dates: undefined,
-                          }));
+                        if (nextStart) {
+                          const syncedEnd = addDaysIsoClient(nextStart, nights);
+                          setEndDate(syncedEnd);
+                          if (fieldErrors.dates) {
+                            setFieldErrors((prev) => ({
+                              ...prev,
+                              dates: undefined,
+                            }));
+                          }
                         }
                       }}
                     />
@@ -657,11 +748,16 @@ export function DreamFlowWizard({
                       onChange={(e) => {
                         const nextEnd = e.target.value;
                         setEndDate(nextEnd);
-                        if (fieldErrors.dates && startDate && nextEnd >= startDate) {
-                          setFieldErrors((prev) => ({
-                            ...prev,
-                            dates: undefined,
-                          }));
+                        const span = diffDaysIsoClient(startDate, nextEnd);
+                        if (span !== null && span >= 7 && span <= 21) {
+                          setNights(span);
+                          setNightsRaw(String(span));
+                          if (fieldErrors.dates) {
+                            setFieldErrors((prev) => ({
+                              ...prev,
+                              dates: undefined,
+                            }));
+                          }
                         }
                       }}
                     />
@@ -683,6 +779,13 @@ export function DreamFlowWizard({
                         const parsed = Number.parseInt(raw, 10);
                         if (Number.isInteger(parsed) && parsed >= 7 && parsed <= 21) {
                           setNights(parsed);
+                          setEndDate(addDaysIsoClient(startDate, parsed));
+                          if (fieldErrors.dates) {
+                            setFieldErrors((prev) => ({
+                              ...prev,
+                              dates: undefined,
+                            }));
+                          }
                         }
                       }}
                       onBlur={() => {
@@ -692,21 +795,63 @@ export function DreamFlowWizard({
                           : 10;
                         setNights(clamped);
                         setNightsRaw(String(clamped));
+                        setEndDate(addDaysIsoClient(startDate, clamped));
                       }}
                     />
                   </div>
                   <div className="robbie-field">
                     <label htmlFor="dream-travelers" className="robbie-label">
-                      Travelers
+                      Travelers (1–6)
                     </label>
                     <input
                       id="dream-travelers"
+                      ref={travelersRef}
                       type="number"
                       min={1}
                       max={6}
                       className="robbie-input"
-                      value={travelers}
-                      onChange={(e) => setTravelers(Number(e.target.value) || 1)}
+                      value={travelersRaw}
+                      aria-invalid={Boolean(fieldErrors.travelers)}
+                      aria-describedby={
+                        fieldErrors.travelers ? 'dream-travelers-error' : undefined
+                      }
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        setTravelersRaw(raw);
+                        const parsed = Number.parseInt(raw, 10);
+                        if (
+                          raw.trim() !== '' &&
+                          Number.isInteger(parsed) &&
+                          parsed >= 1 &&
+                          parsed <= 6
+                        ) {
+                          setTravelers(parsed);
+                          if (fieldErrors.travelers) {
+                            setFieldErrors((prev) => ({
+                              ...prev,
+                              travelers: undefined,
+                            }));
+                          }
+                        }
+                      }}
+                    />
+                  </div>
+                  <div className="robbie-field">
+                    <label htmlFor="dream-home-airport" className="robbie-label">
+                      Home airport (optional)
+                    </label>
+                    <input
+                      id="dream-home-airport"
+                      type="text"
+                      maxLength={3}
+                      className="robbie-input"
+                      placeholder="e.g. IAD, JFK, LAX"
+                      value={homeAirport}
+                      onChange={(e) =>
+                        setHomeAirport(
+                          e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3)
+                        )
+                      }
                     />
                   </div>
                   <div className="robbie-field">
@@ -784,6 +929,16 @@ export function DreamFlowWizard({
                     {fieldErrors.dates}
                   </p>
                 ) : null}
+                {fieldErrors.travelers ? (
+                  <p
+                    id="dream-travelers-error"
+                    className="feedback-alert"
+                    role="alert"
+                  >
+                    <span aria-hidden="true">⚠ </span>
+                    {fieldErrors.travelers}
+                  </p>
+                ) : null}
                 {fieldErrors.timeValue ? (
                   <p
                     id="dream-timevalue-error"
@@ -841,29 +996,34 @@ export function DreamFlowWizard({
                               setCardSearch(e.target.value);
                               const q = e.target.value.trim().toLowerCase();
                               const first = cardCatalog.find((c) =>
-                                `${c.name} ${c.issuer} ${c.transferPartners ?? ''}`
+                                `${c.name} ${c.issuer} ${c.transferPartners ?? ''} ${c.lounge ?? ''} ${c.baggage ?? ''}`
                                   .toLowerCase()
                                   .includes(q)
                               );
-                              if (first) setSelectedCardId(first.id);
+                              setSelectedCardId(first ? first.id : '');
                             }}
                           />
                           <div className="robbie-inline-grid">
                             <select
                               aria-label="Select credit card from catalog"
                               className="robbie-input"
-                              value={selectedCardId}
+                              value={filteredCards.length > 0 ? selectedCardId : ''}
+                              disabled={filteredCards.length === 0}
                               onChange={(e) => setSelectedCardId(e.target.value)}
                             >
-                              {filteredCards.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.name} ({c.issuer} · ${c.annualFeeUsd}/yr ·{' '}
-                                  {c.verifiedInDocs && !c.unverified
-                                    ? 'Verified'
-                                    : 'Unverified — recheck issuer terms'}
-                                  )
-                                </option>
-                              ))}
+                              {filteredCards.length === 0 ? (
+                                <option value="">No matching cards</option>
+                              ) : (
+                                filteredCards.map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.name} ({c.issuer} · ${c.annualFeeUsd}/yr ·{' '}
+                                    {c.verifiedInDocs && !c.unverified
+                                      ? 'Verified'
+                                      : 'Unverified — recheck issuer terms'}
+                                    )
+                                  </option>
+                                ))
+                              )}
                             </select>
                             <input
                               type="text"
@@ -903,6 +1063,7 @@ export function DreamFlowWizard({
                             <button
                               type="button"
                               className="robbie-pill-btn"
+                              disabled={filteredCards.length === 0}
                               onClick={handleAddHeldCard}
                             >
                               Add card
@@ -946,20 +1107,33 @@ export function DreamFlowWizard({
                         placeholder="Filter generic reward programs..."
                         aria-label="Filter reward programs"
                         value={rewardSearch}
-                        onChange={(e) => setRewardSearch(e.target.value)}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setRewardSearch(val);
+                          const q = val.trim().toLowerCase();
+                          const first = REWARD_PROGRAM_CATALOG.find((p) =>
+                            !q || p.programName.toLowerCase().includes(q)
+                          );
+                          setSelectedProgramId(first ? first.programId : '');
+                        }}
                       />
                       <div className="robbie-inline-grid">
                         <select
                           aria-label="Select reward program"
                           className="robbie-input"
-                          value={selectedProgramId}
+                          value={filteredPrograms.length > 0 ? selectedProgramId : ''}
+                          disabled={filteredPrograms.length === 0}
                           onChange={(e) => setSelectedProgramId(e.target.value)}
                         >
-                          {filteredPrograms.map((p) => (
-                            <option key={p.programId} value={p.programId}>
-                              {p.programName}
-                            </option>
-                          ))}
+                          {filteredPrograms.length === 0 ? (
+                            <option value="">No matching reward programs</option>
+                          ) : (
+                            filteredPrograms.map((p) => (
+                              <option key={p.programId} value={p.programId}>
+                                {p.programName}
+                              </option>
+                            ))
+                          )}
                         </select>
                         <input
                           type="text"
@@ -972,6 +1146,7 @@ export function DreamFlowWizard({
                         <button
                           type="button"
                           className="robbie-pill-btn"
+                          disabled={filteredPrograms.length === 0}
                           onClick={handleAddReward}
                         >
                           Add reward
@@ -1227,7 +1402,16 @@ export function DreamFlowWizard({
                     </button>
                   </div>
                   {planCodeStatus ? (
-                    <p className="feedback-ok" aria-live="polite">
+                    <p
+                      className={
+                        planCodeStatusKind === 'error'
+                          ? 'feedback-alert'
+                          : 'feedback-ok'
+                      }
+                      role={planCodeStatusKind === 'error' ? 'alert' : 'status'}
+                      aria-live="polite"
+                    >
+                      {planCodeStatusKind === 'error' ? '⚠ ' : ''}
                       {planCodeStatus}
                     </p>
                   ) : null}

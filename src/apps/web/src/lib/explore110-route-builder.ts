@@ -5,8 +5,9 @@ import {
   type SolverGraph,
   type TripSpec,
 } from '@tripbuilder/solver';
-import type { DestinationGridCard, DreamElicitationAnswers } from '@tripbuilder/ui';
+import type { DestinationCityDetail, DestinationGridCard, DreamElicitationAnswers } from '@tripbuilder/ui';
 import type { ParsedDreamIntent } from '@tripbuilder/workers';
+import explore110DetailsRaw from './explore110-details.json';
 
 export interface RouteGenerationMeta {
   readonly source: 'explore110_dynamic' | 'lisbon_athens_canonical';
@@ -49,9 +50,37 @@ const REGION_COORDS: Record<DestinationGridCard['region'], readonly [number, num
   Oceania: [-33.0, 151.0],
 };
 
-function pseudoCoordForCity(card: DestinationGridCard, index: number): readonly [number, number] {
+const EXPLORE_DETAILS = explore110DetailsRaw as unknown as Record<
+  string,
+  DestinationCityDetail
+>;
+
+function haversineKm(aLat: number, aLon: number, bLat: number, bLon: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(bLat - aLat);
+  const dLon = toRad(bLon - aLon);
+  const s1 = Math.sin(dLat / 2);
+  const s2 = Math.sin(dLon / 2);
+  const h =
+    s1 * s1 + Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * s2 * s2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+function realOrPseudoCoord(
+  card: DestinationGridCard,
+  index: number,
+): readonly [number, number] {
+  const anchor = EXPLORE_DETAILS[card.id]?.anchor;
+  if (
+    anchor &&
+    typeof anchor.lat === 'number' &&
+    typeof anchor.lng === 'number' &&
+    Number.isFinite(anchor.lat) &&
+    Number.isFinite(anchor.lng)
+  ) {
+    return [anchor.lat, anchor.lng];
+  }
   const [baseLat, baseLon] = REGION_COORDS[card.region];
-  // Deterministic spread (~3–8 degrees) so inter-city hops have realistic regional distances
   const angle = (index * 137.5 * Math.PI) / 180;
   const radius = 3.5 + (index % 5) * 1.4;
   return [
@@ -281,11 +310,35 @@ export function buildExplore110DynamicRoute(
     }
   }
 
-  // 3. Pick up to 4 extension candidates from the same region (preferring aligned/priced Explore 110 cities)
+  // Sort extension candidates by score minus geographic distance penalty from anchor centroid
+  const anchorCoords = anchors.map((a, idx) => realOrPseudoCoord(a, idx));
+  const centroidLat =
+    anchorCoords.reduce((acc, c) => acc + c[0], 0) / Math.max(1, anchorCoords.length);
+  const centroidLon =
+    anchorCoords.reduce((acc, c) => acc + c[1], 0) / Math.max(1, anchorCoords.length);
+
+  const proximitySortedPool = [...regionalPool].sort((a, b) => {
+    const [aLat, aLon] = realOrPseudoCoord(a, 10);
+    const [bLat, bLon] = realOrPseudoCoord(b, 11);
+    const distA = haversineKm(centroidLat, centroidLon, aLat, aLon);
+    const distB = haversineKm(centroidLat, centroidLon, bLat, bLon);
+    const scoreA = scoreCandidateForSelection(a) - Math.max(0, distA - 450) * 0.45;
+    const scoreB = scoreCandidateForSelection(b) - Math.max(0, distB - 450) * 0.45;
+    return scoreB - scoreA;
+  });
+
+  // 3. Pick up to 4 extension candidates near the selected anchors
   const extraRequested = matchedCards.slice(2, 4);
+  const nearbyExtensions = proximitySortedPool
+    .filter((c) => {
+      const [cLat, cLon] = realOrPseudoCoord(c, 20);
+      return haversineKm(centroidLat, centroidLon, cLat, cLon) <= 1800;
+    });
+  const extensionPool =
+    nearbyExtensions.length >= 2 ? nearbyExtensions : proximitySortedPool;
   const extensions: DestinationGridCard[] = [
     ...extraRequested,
-    ...regionalPool.slice(0, Math.max(0, 4 - extraRequested.length)),
+    ...extensionPool.slice(0, Math.max(0, 4 - extraRequested.length)),
   ];
 
   const graphCards: DestinationGridCard[] = [...anchors, ...extensions];
@@ -296,13 +349,13 @@ export function buildExplore110DynamicRoute(
 
   const cities: CityNode[] = graphCards.map((card, idx) => {
     const isAnchor = idx < anchors.length;
-    const [lat, lon] = pseudoCoordForCity(card, idx);
+    const [lat, lon] = realOrPseudoCoord(card, idx);
     const nightly =
       typeof card.cachedHotelNightly === 'number' && card.cachedHotelNightly > 0
         ? card.cachedHotelNightly
         : defaultNightlyFallback(card.region);
     // Higher quality prior for explicitly requested anchors & aligned cities
-    const qualityA = isAnchor ? 8.9 - idx * 0.2 : card.alignedHeadlineUsd !== null ? 8.5 : 8.2;
+    const qualityA = isAnchor ? 9.1 - idx * 0.15 : card.alignedHeadlineUsd !== null ? 8.5 : 8.2;
 
     return {
       id: card.id,
@@ -385,11 +438,20 @@ export function buildExplore110DynamicRoute(
     ...(anchorIds[1] ? [anchorIds[1]] : []),
   ]);
 
+  // When the user names 2+ exact cities without asking for extra cities/side-stops,
+  // keep the primary itinerary focused on those anchors while leaving alternatives in Extension Scout.
+  const wantsExtraStops =
+    matchedCards.length >= 3 ||
+    /\b(extra stop|add\b|more cities|three cities|3 cities|open to (?:two or )?three|or more|side[- ]?trip|extension)\b/i.test(
+      parsedIntent.rawPrompt,
+    );
+  const maxExtensions = matchedCards.length >= 2 && !wantsExtraStops ? 0 : 1;
+
   const spec: TripSpec = {
     totalNights: effectiveNights,
     startDate: answers.startDate,
     anchorIds,
-    maxExtensions: 1,
+    maxExtensions,
     anchorMinNights,
     establishedRoutes,
   };

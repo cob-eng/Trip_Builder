@@ -255,6 +255,9 @@ function validateSolvePayload(
       : 'plus_minus_3d';
 
   const utilityVersion: UtilityVersion = b.utilityVersion === 'v3' ? 'v3' : 'v2';
+  const homeAirportRaw =
+    typeof b.homeAirport === 'string' ? b.homeAirport.trim().toUpperCase() : '';
+  const homeAirport = /^[A-Z]{3}$/.test(homeAirportRaw) ? homeAirportRaw : undefined;
   const softBudgetCents =
     typeof b.softBudgetCents === 'number' &&
     Number.isFinite(b.softBudgetCents) &&
@@ -267,6 +270,7 @@ function validateSolvePayload(
     ok: true,
     data: {
       dreamPrompt: b.dreamPrompt.trim(),
+      ...(homeAirport ? { homeAirport } : {}),
       startDate,
       endDate,
       nights,
@@ -534,9 +538,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const answers = parsed.data;
   const v3Options = parsed.v3Options;
-  // Parse natural-language dreamPrompt via lightweight LLM (Gemini 2.5 Flash-Lite) when enabled,
+  // Parse natural-language dreamPrompt via lightweight LLM (cached 10m per prompt) when enabled,
   // or cleanly via the deterministic local parser when no key is set or disabled.
-  const parsedIntent = await parseDreamIntent(answers.dreamPrompt);
+  const rawParsedIntent = await parseDreamIntent(answers.dreamPrompt);
+  const parsedIntent = answers.homeAirport
+    ? { ...rawParsedIntent, originHint: answers.homeAirport }
+    : rawParsedIntent;
   const refreshPaused = isRefreshPausedFromEnv();
   const providerStatus = {
     refreshPaused,

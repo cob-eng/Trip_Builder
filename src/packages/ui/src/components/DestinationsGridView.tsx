@@ -975,7 +975,9 @@ export function DestinationsGridView({
                         aria-live="polite"
                         aria-atomic="true"
                       >
-                        ≈ {formatUsd(perPersonUsd)} / person
+                        {splitWays === 1
+                          ? `≈ ${formatUsd(perPersonUsd)} total (1 payer)`
+                          : `≈ ${formatUsd(perPersonUsd)} / person`}
                       </span>
                     ) : null}
                   </div>

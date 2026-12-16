@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  clearDreamIntentCache,
   parseDreamIntent,
   parseDreamIntentDeterministic,
   LiteApiHotelsAdapter,
@@ -260,4 +261,57 @@ test('AllowlistDealScout blocks prohibited OTA/Google hosts and parses allowlist
   const res = await scout.fetchFeed('the-flight-deal-rss', ['Lisbon']);
   assert.equal(res.status, 'ok');
   assert.equal(res.leads.length, 1);
+});
+
+test('parseDreamIntent reuses 10m in-memory prompt cache on repeat solves without re-calling LLM', async () => {
+  clearDreamIntentCache();
+  let calls = 0;
+  const fetchFn = async () => {
+    calls += 1;
+    return new Response(
+      JSON.stringify({
+        candidates: [
+          {
+            finishReason: 'STOP',
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    originHint: 'IAD',
+                    targetCities: ['London', 'Paris'],
+                    targetRegions: ['Europe'],
+                    nightsHint: 10,
+                    travelersHint: 2,
+                    paceHint: 'balanced',
+                    budgetHint: 'mid_sweet_spot',
+                    transitHint: 'moderate',
+                    focusHint: 'food_culture',
+                    monthHints: ['June'],
+                    keywords: ['food', 'museums'],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  };
+
+  const r1 = await parseDreamIntent('10 days in London and Paris with great food', {
+    llmEnabled: true,
+    apiKey: 'test-key-not-real',
+    fetchFn,
+  });
+  const r2 = await parseDreamIntent('10 days in London and Paris with great food', {
+    llmEnabled: true,
+    apiKey: 'test-key-not-real',
+    fetchFn,
+  });
+  assert.equal(calls, 1);
+  assert.equal(r1.parserMode, 'llm_flash_lite');
+  assert.equal(r2.parserMode, 'llm_flash_lite');
+  assert.deepEqual([...r2.targetCities], ['London', 'Paris']);
+  clearDreamIntentCache();
 });

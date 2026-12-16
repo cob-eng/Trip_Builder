@@ -1,0 +1,205 @@
+[
+  {
+    "fromCityId": "london",
+    "toCityId": "paris",
+    "mode": "rail",
+    "durationLabel": "2h 16m direct rail (Eurostar)",
+    "fareUsdForTwo": 110,
+    "source": "Eurostar official published advance standard ($55/person x 2)",
+    "sourceUrl": "https://www.eurostar.com/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Eurostar city-center St Pancras to Gare du Nord; dynamic pricing rises closer to departure",
+      "Arrive 45-60 min prior for border/security checks"
+    ]
+  },
+  {
+    "fromCityId": "paris",
+    "toCityId": "amsterdam",
+    "mode": "rail",
+    "durationLabel": "3h 20m direct rail (Eurostar)",
+    "fareUsdForTwo": 86,
+    "source": "Eurostar official published advance standard (EUR 40/person x 2)",
+    "sourceUrl": "https://www.eurostar.com/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Direct high-speed service Gare du Nord to Amsterdam Centraal",
+      "Schengen corridor with no passport queue"
+    ]
+  },
+  {
+    "fromCityId": "paris",
+    "toCityId": "brussels",
+    "mode": "rail",
+    "durationLabel": "1h 22m direct rail (Eurostar)",
+    "fareUsdForTwo": 68,
+    "source": "Eurostar official published advance standard (EUR 32/person x 2)",
+    "sourceUrl": "https://www.eurostar.com/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Direct high-speed service Gare du Nord to Brussels-Midi"
+    ]
+  },
+  {
+    "fromCityId": "amsterdam",
+    "toCityId": "brussels",
+    "mode": "rail",
+    "durationLabel": "1h 50m direct rail (Eurostar)",
+    "fareUsdForTwo": 71,
+    "source": "Eurostar official published advance standard (EUR 33/person x 2)",
+    "sourceUrl": "https://www.eurostar.com/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Frequent daily Eurostar & IC departures between Amsterdam Centraal and Brussels-Midi"
+    ]
+  },
+  {
+    "fromCityId": "tokyo",
+    "toCityId": "kyoto",
+    "mode": "rail",
+    "durationLabel": "2h 15m direct Shinkansen (Nozomi)",
+    "fareUsdForTwo": 176,
+    "source": "JR Tokai official published tariff (14,170 JPY reserved x 2)",
+    "sourceUrl": "https://global.jr-central.co.jp/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "JR Tokaido Shinkansen Nozomi ordinary reserved seat (regular season)",
+      "Reserve Mount Fuji window seat (right-hand side departing Tokyo) via SmartEX"
+    ]
+  },
+  {
+    "fromCityId": "tokyo",
+    "toCityId": "osaka",
+    "mode": "rail",
+    "durationLabel": "2h 30m direct Shinkansen (Nozomi)",
+    "fareUsdForTwo": 183,
+    "source": "JR Tokai official published tariff (14,720 JPY reserved x 2)",
+    "sourceUrl": "https://global.jr-central.co.jp/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "JR Tokaido Shinkansen Tokyo Station to Shin-Osaka",
+      "Add 15 min local Midosuji subway to central Namba/Umeda"
+    ]
+  },
+  {
+    "fromCityId": "kyoto",
+    "toCityId": "osaka",
+    "mode": "rail",
+    "durationLabel": "15m Shinkansen / 29m JR Special Rapid",
+    "fareUsdForTwo": 31,
+    "source": "JR Tokai published Shinkansen reserved fare (2,500 JPY x 2; unreserved 1,500 JPY)",
+    "sourceUrl": "https://global.jr-central.co.jp/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Non-reserved JR Special Rapid (~580 JPY/person) reaches central Osaka directly"
+    ]
+  },
+  {
+    "fromCityId": "lisbon",
+    "toCityId": "porto",
+    "mode": "rail",
+    "durationLabel": "2h 50m direct rail (CP Alfa Pendular)",
+    "fareUsdForTwo": 76,
+    "source": "CP Comboios de Portugal standard Turistica tariff (EUR 35.70 x 2)",
+    "sourceUrl": "https://www.cp.pt/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Santa Apolonia / Oriente to Porto Campanha",
+      "Early-bird Promo tickets can drop lower when summer window opens (~60 days out)"
+    ]
+  },
+  {
+    "fromCityId": "rome",
+    "toCityId": "florence",
+    "mode": "rail",
+    "durationLabel": "1h 36m direct rail (Frecciarossa)",
+    "fareUsdForTwo": 118,
+    "source": "Trenitalia Frecciarossa Standard Base tariff (EUR 55 x 2)",
+    "sourceUrl": "https://www.trenitalia.com/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Advance Super Economy fares start around EUR 19.90/person when booked early",
+      "Roma Termini to Firenze Santa Maria Novella"
+    ]
+  },
+  {
+    "fromCityId": "rome",
+    "toCityId": "milan",
+    "mode": "rail",
+    "durationLabel": "3h 00m direct rail (Frecciarossa)",
+    "fareUsdForTwo": 203,
+    "source": "Trenitalia Frecciarossa Standard Base tariff (EUR 95 x 2)",
+    "sourceUrl": "https://www.trenitalia.com/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Advance Economy/Super Economy fares start near EUR 29/person",
+      "City-center Roma Termini to Milano Centrale"
+    ]
+  },
+  {
+    "fromCityId": "rome",
+    "toCityId": "venice",
+    "mode": "rail",
+    "durationLabel": "3h 59m direct rail (Frecciarossa)",
+    "fareUsdForTwo": 193,
+    "source": "Trenitalia Frecciarossa Standard Base tariff (EUR 90 x 2)",
+    "sourceUrl": "https://www.trenitalia.com/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Direct high-speed service to Venezia Santa Lucia lagoon terminus",
+      "Advance fares available ~90-120 days ahead"
+    ]
+  },
+  {
+    "fromCityId": "madrid",
+    "toCityId": "barcelona",
+    "mode": "rail",
+    "durationLabel": "2h 30m direct rail (Renfe AVE)",
+    "fareUsdForTwo": 150,
+    "source": "Renfe AVE standard class tariff (EUR 70 x 2)",
+    "sourceUrl": "https://www.renfe.com/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Multi-operator corridor (Renfe AVE, Avlo, Iryo, Ouigo) with advance fares from EUR 14-29"
+    ]
+  },
+  {
+    "fromCityId": "new-york-city",
+    "toCityId": "boston",
+    "mode": "rail",
+    "durationLabel": "3h 50m direct rail (Amtrak Northeast Regional)",
+    "fareUsdForTwo": 116,
+    "source": "Amtrak Northeast Regional published coach midpoint ($58/person x 2)",
+    "sourceUrl": "https://www.amtrak.com/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Dynamic coach fares range $20-$114+ one-way; Moynihan Train Hall to South Station"
+    ]
+  },
+  {
+    "fromCityId": "toronto",
+    "toCityId": "montreal",
+    "mode": "rail",
+    "durationLabel": "5h 15m direct rail (VIA Rail)",
+    "fareUsdForTwo": 62,
+    "source": "VIA Rail published Escape advance tariff (~$45 CAD/person x 2)",
+    "sourceUrl": "https://www.viarail.ca/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Advance Escape fares start around CAD $37+ each way; Toronto Union to Montreal Central"
+    ]
+  },
+  {
+    "fromCityId": "athens",
+    "toCityId": "santorini",
+    "mode": "ferry",
+    "durationLabel": "5h 00m–7h 30m direct ferry (Blue Star)",
+    "fareUsdForTwo": 103,
+    "source": "Blue Star Ferries published economy deck tariff (EUR 48/person x 2)",
+    "sourceUrl": "https://www.bluestarferries.com/",
+    "checkedAt": "2026-12-16",
+    "leads": [
+      "Athens Piraeus Port to Santorini (Thira); SeaJets fast catamarans take ~5h at higher seasonal cost"
+    ]
+  }
+]

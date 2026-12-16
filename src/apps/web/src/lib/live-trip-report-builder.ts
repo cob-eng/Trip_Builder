@@ -1,4 +1,9 @@
-import { getSharedPool } from '@tripbuilder/db';
+import {
+  getSharedPool,
+  readFreshBookableFlights,
+  readFreshModeledFlights,
+  type FlightCacheLookupKey,
+} from '@tripbuilder/db';
 import {
   addDaysIso,
   type HeldCardEvaluationSummary,
@@ -24,7 +29,9 @@ import {
   LiteApiHotelsAdapter,
   type ParsedDreamIntent,
 } from '@tripbuilder/workers';
+import { getCityIata } from './city-iata';
 import explore110DetailsRaw from './explore110-details.json';
+import officialCorridorHopsRaw from './official-corridor-hops.json';
 import {
   getCachedCityPhoto,
   getCachedHotelPhoto,
@@ -44,6 +51,31 @@ const DEST_BY_ID = new Map<string, DestinationGridCard>(
 const SAMPLE_STOP_BY_ID = new Map(
   SAMPLE_LISBON_ATHENS_TRIP.stops.map((s) => [s.id, s]),
 );
+
+interface OfficialCorridorHop {
+  readonly fromCityId: string;
+  readonly toCityId: string;
+  readonly mode: 'rail' | 'ferry';
+  readonly durationLabel: string;
+  readonly fareUsdForTwo: number;
+  readonly source: string;
+  readonly sourceUrl: string;
+  readonly checkedAt: string;
+  readonly leads: readonly string[];
+}
+
+const OFFICIAL_CORRIDOR_HOPS = officialCorridorHopsRaw as readonly OfficialCorridorHop[];
+
+function findBundledCorridorHop(
+  fromCityId: string,
+  toCityId: string,
+): OfficialCorridorHop | undefined {
+  return OFFICIAL_CORRIDOR_HOPS.find(
+    (h) =>
+      (h.fromCityId === fromCityId && h.toCityId === toCityId) ||
+      (h.toCityId === fromCityId && h.fromCityId === toCityId),
+  );
+}
 
 const DB_READ_TIMEOUT_MS = 3_000;
 const LIVE_API_TIMEOUT_MS = 4_000;
@@ -405,6 +437,9 @@ async function queryDbCacheForCities(
             modeRaw === 'rail' || modeRaw === 'ferry' || modeRaw === 'surface'
               ? modeRaw
               : 'flight';
+          const leadsList = Array.isArray(spec['leads'])
+            ? spec['leads'].filter((x): x is string => typeof x === 'string')
+            : [String(row['option_name'] ?? source)];
           bundle.hops.push({
             fromCityId: cityId,
             toCityId: destId,
@@ -418,7 +453,7 @@ async function queryDbCacheForCities(
             url,
             checkedAt,
             truthLabel,
-            leads: [String(row['option_name'] ?? source)],
+            leads: leadsList,
           });
         }
       } else if (component === 'excursion') {
@@ -922,6 +957,78 @@ export async function buildLiveTripReport(
     await Promise.allSettled(liveTasks);
   }
 
+  // 1b. Pre-fetch fresh bookable/modeled inter-city & gateway flight arcs from flight_arc_cache
+  const arcByRoute = new Map<string, { status: 'live' | 'cached'; fareUsd: number; source: string; url?: string | undefined; checkedAt: string }>();
+  if (process.env['DATABASE_URL']?.trim()) {
+    try {
+      const pool = getSharedPool({
+        max: 3,
+        connectionTimeoutMillis: DB_READ_TIMEOUT_MS,
+        queryTimeoutMs: DB_READ_TIMEOUT_MS,
+      });
+      const arcKeys: FlightCacheLookupKey[] = [];
+      const rawOrigin = answers.homeAirport?.trim().toUpperCase() || parsedIntent.originHint?.trim().toUpperCase();
+      const validOrigin = rawOrigin && /^[A-Z]{3}$/.test(rawOrigin) ? rawOrigin : null;
+      if (validOrigin && stops[0]) {
+        const destIata = getCityIata(stops[0].cityId);
+        if (destIata && destIata !== validOrigin) {
+          arcKeys.push({
+            originIata: validOrigin,
+            destinationIata: destIata,
+            departLocalDate: answers.startDate,
+            returnLocalDate: answers.endDate,
+            passengers: answers.travelers,
+            currencyCode: 'USD',
+          });
+        }
+      }
+      for (let idx = 0; idx < stops.length - 1; idx++) {
+        const fromIata = getCityIata(stops[idx]!.cityId);
+        const toIata = getCityIata(stops[idx + 1]!.cityId);
+        if (fromIata && toIata && fromIata !== toIata) {
+          arcKeys.push({
+            originIata: fromIata,
+            destinationIata: toIata,
+            departLocalDate: stopWindows[idx]!.checkOut,
+            returnLocalDate: null,
+            passengers: answers.travelers,
+            currencyCode: 'USD',
+          });
+        }
+      }
+      if (arcKeys.length > 0) {
+        const [bookArcs, modArcs] = await withTimeout(
+          Promise.all([
+            readFreshBookableFlights(pool, arcKeys),
+            readFreshModeledFlights(pool, arcKeys),
+          ]),
+          DB_READ_TIMEOUT_MS,
+          'DB flight_arc_cache timeout',
+        );
+        for (const arc of modArcs) {
+          arcByRoute.set(`${arc.originIata}->${arc.destinationIata}:${arc.departLocalDate}`, {
+            status: 'cached',
+            fareUsd: Math.round(arc.totalCents / 100),
+            source: arc.source,
+            url: arc.deepLinkUrl ?? undefined,
+            checkedAt: arc.observedAt.toISOString().slice(0, 10),
+          });
+        }
+        for (const arc of bookArcs) {
+          arcByRoute.set(`${arc.originIata}->${arc.destinationIata}:${arc.departLocalDate}`, {
+            status: 'live',
+            fareUsd: Math.round(arc.totalCents / 100),
+            source: arc.source,
+            url: arc.deepLinkUrl ?? undefined,
+            checkedAt: arc.observedAt.toISOString().slice(0, 10),
+          });
+        }
+      }
+    } catch {
+      // Fall through cleanly to price_observations & bundled corridor cache
+    }
+  }
+
   let liveCount = 0;
   let cachedCount = 0;
   let gapCount = 0;
@@ -1116,11 +1223,38 @@ export async function buildLiveTripReport(
           break;
         }
       }
+      const originIata =
+        answers.homeAirport?.trim().toUpperCase() ||
+        (parsedIntent.originHint && /^[A-Z]{3}$/.test(parsedIntent.originHint.trim().toUpperCase())
+          ? parsedIntent.originHint.trim().toUpperCase()
+          : null);
       const originLabel = parsedIntent.originHint
         ? `Origin (${parsedIntent.originHint})`
         : 'Home Gateway';
+      const primaryDestIata = getCityIata(stop.cityId);
+      const cachedGatewayArc =
+        originIata && primaryDestIata
+          ? arcByRoute.get(`${originIata}->${primaryDestIata}:${answers.startDate}`)
+          : undefined;
 
-      if (bestFlight) {
+      if (cachedGatewayArc) {
+        if (cachedGatewayArc.status === 'live') liveCount += 1;
+        else cachedCount += 1;
+        builtHops.push({
+          id: `hop-gateway-${stop.cityId}`,
+          fromCity: originLabel,
+          toCity: `${stop.cityName} (roundtrip baseline)`,
+          mode: 'flight',
+          durationLabel: 'Direct / cached gateway flight',
+          datesLabel: formatDateRangeShort(answers.startDate, answers.endDate),
+          fareUsd: cachedGatewayArc.fareUsd,
+          truthLabel: cachedGatewayArc.status,
+          source: cachedGatewayArc.source,
+          sourceUrl: cachedGatewayArc.url,
+          checkedAt: cachedGatewayArc.checkedAt,
+          leads: [`${originIata} -> ${primaryDestIata} (${cachedGatewayArc.source})`],
+        });
+      } else if (bestFlight) {
         if (bestFlight.truthLabel === 'live') liveCount += 1;
         else cachedCount += 1;
         const totalFareUsd = Math.round(bestFlight.farePpUsd * answers.travelers);
@@ -1177,10 +1311,17 @@ export async function buildLiveTripReport(
       const dbHops = dbBundle?.hops ?? [];
       const matchedHop = dbHops.find((h) => h.toCityId === nextStop.cityId);
 
-      // Also check Sample Lisbon->Athens verified hop
+      // Also check Sample Lisbon->Athens verified hop, official rail/ferry corridors, and flight_arc_cache
       const sampleHop =
         stop.cityId === 'lisbon' && nextStop.cityId === 'athens'
           ? SAMPLE_LISBON_ATHENS_TRIP.hops.find((h) => h.id === 'hop-lis-ath')
+          : undefined;
+      const corridorHop = findBundledCorridorHop(stop.cityId, nextStop.cityId);
+      const fromIata = getCityIata(stop.cityId);
+      const toIata = getCityIata(nextStop.cityId);
+      const cachedFlightArc =
+        fromIata && toIata
+          ? arcByRoute.get(`${fromIata}->${toIata}:${checkOut}`)
           : undefined;
 
       if (matchedHop) {
@@ -1199,6 +1340,39 @@ export async function buildLiveTripReport(
           sourceUrl: matchedHop.url,
           checkedAt: matchedHop.checkedAt,
           leads: [...matchedHop.leads],
+        });
+      } else if (corridorHop) {
+        cachedCount += 1;
+        builtHops.push({
+          id: `hop-${stop.cityId}-${nextStop.cityId}`,
+          fromCity: stop.cityName,
+          toCity: nextStop.cityName,
+          mode: corridorHop.mode,
+          durationLabel: corridorHop.durationLabel,
+          datesLabel: checkOut,
+          fareUsd: Math.round((corridorHop.fareUsdForTwo * answers.travelers) / 2),
+          truthLabel: 'cached',
+          source: corridorHop.source,
+          sourceUrl: corridorHop.sourceUrl,
+          checkedAt: corridorHop.checkedAt,
+          leads: [...corridorHop.leads],
+        });
+      } else if (cachedFlightArc) {
+        if (cachedFlightArc.status === 'live') liveCount += 1;
+        else cachedCount += 1;
+        builtHops.push({
+          id: `hop-${stop.cityId}-${nextStop.cityId}`,
+          fromCity: stop.cityName,
+          toCity: nextStop.cityName,
+          mode: 'flight',
+          durationLabel: 'Direct / cached flight arc',
+          datesLabel: checkOut,
+          fareUsd: cachedFlightArc.fareUsd,
+          truthLabel: cachedFlightArc.status,
+          source: cachedFlightArc.source,
+          sourceUrl: cachedFlightArc.url,
+          checkedAt: cachedFlightArc.checkedAt,
+          leads: [`${fromIata} -> ${toIata} (${cachedFlightArc.source})`],
         });
       } else if (sampleHop && sampleHop.fareUsd !== null) {
         cachedCount += 1;
@@ -1321,8 +1495,16 @@ export async function buildLiveTripReport(
     });
   }
 
-  // 4. Extensions from solver marginals
-  const extensions: ExtensionIdea[] = extensionCandidates.slice(0, 4).map((ext) => ({
+  // 4. Extensions from solver marginals (strictly exclude cities already included in stops!)
+  const activeStopIds = new Set(stops.map((s) => s.cityId.toLowerCase()));
+  const activeStopNames = new Set(stops.map((s) => s.cityName.trim().toLowerCase()));
+  const filteredExtensions = extensionCandidates.filter((ext) => {
+    const extId = ext.id.replace(/^ext-/, '').toLowerCase();
+    const extCity = ext.city.trim().toLowerCase();
+    return !activeStopIds.has(extId) && !activeStopNames.has(extCity);
+  });
+
+  const extensions: ExtensionIdea[] = filteredExtensions.slice(0, 4).map((ext) => ({
     id: ext.id,
     title: `Add ${ext.city} side-stop`,
     kind: 'within_trip_swap',

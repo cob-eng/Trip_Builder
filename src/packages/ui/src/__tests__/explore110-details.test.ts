@@ -89,4 +89,19 @@ test('explore110-details.json satisfies enriched DestinationCityDetail contract 
   assert.equal(manifest.summary.citiesCached, 110);
   assert.equal(manifest.summary.excursionsCached, 4);
   assert.equal(manifest.summary.hotelsCached, 6);
+
+  // Verify corrected Explore 110 region distribution & Seychelles country normalization
+  const regionCounts = new Map<string, number>();
+  for (const city of cities) {
+    assert.notEqual(city.country, 'SEYCHELLES', 'Country casing must be normalized');
+    regionCounts.set(city.region, (regionCounts.get(city.region) ?? 0) + 1);
+  }
+  assert.equal(regionCounts.get('Middle East & Africa'), 15);
+  assert.equal(regionCounts.get('Oceania'), 8);
+  assert.equal(regionCounts.get('Europe'), 35);
+  assert.equal(regionCounts.get('Americas'), 29);
+  assert.equal(regionCounts.get('Asia'), 23);
+  assert.equal(details['seychelles']?.region, 'Middle East & Africa');
+  assert.equal(details['seychelles']?.country, 'Seychelles');
+  assert.equal(details['dubai']?.region, 'Middle East & Africa');
 });

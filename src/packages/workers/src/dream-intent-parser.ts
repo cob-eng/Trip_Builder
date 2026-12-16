@@ -46,10 +46,21 @@ export interface DreamIntentParserOptions {
 
 const DEFAULT_GEMINI_BASE = 'https://generativelanguage.googleapis.com';
 const FALLBACK_GEMINI_MODEL = 'gemini-4-hydrogen';
-const DEFAULT_LLM_TIMEOUT_MS = 15_000;
+const DEFAULT_LLM_TIMEOUT_MS = 8_000;
 const MIN_LLM_TIMEOUT_MS = 2_000;
 const MAX_LLM_TIMEOUT_MS = 60_000;
 const ALLOWED_LLM_HOSTS = ['generativelanguage.googleapis.com'] as const;
+
+const INTENT_CACHE_TTL_MS = 10 * 60 * 1000;
+const INTENT_CACHE_MAX_ENTRIES = 200;
+const LLM_INTENT_CACHE = new Map<
+  string,
+  { readonly result: ParsedDreamIntent; readonly expiresAtMs: number }
+>();
+
+export function clearDreamIntentCache(): void {
+  LLM_INTENT_CACHE.clear();
+}
 
 const DREAM_INTENT_RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -414,6 +425,14 @@ export async function parseDreamIntent(
   const model =
     (resolvedModel || FALLBACK_GEMINI_MODEL).replace(/[^a-zA-Z0-9._-]/g, '') ||
     FALLBACK_GEMINI_MODEL;
+
+  const cacheKey = `${model}|${prompt.toLowerCase()}`;
+  const nowMs = Date.now();
+  const cachedHit = LLM_INTENT_CACHE.get(cacheKey);
+  if (cachedHit && cachedHit.expiresAtMs > nowMs) {
+    return cachedHit.result;
+  }
+
   const fetchFn: FetchLike = options.fetchFn ?? fetch;
   const timeoutMs = resolveTimeoutMs(options.timeoutMs);
 
@@ -579,7 +598,7 @@ export async function parseDreamIntent(
     const llmMonths = asStringArray(parsed.monthHints, 6);
     const llmKeywords = asStringArray(parsed.keywords, 10);
 
-    return {
+    const llmResult: ParsedDreamIntent = {
       rawPrompt: prompt,
       parserMode: 'llm_flash_lite',
       modelUsed: model,
@@ -599,6 +618,18 @@ export async function parseDreamIntent(
       keywords: llmKeywords.length > 0 ? llmKeywords : det.keywords,
       fallbackReason: null,
     };
+
+    if (LLM_INTENT_CACHE.size >= INTENT_CACHE_MAX_ENTRIES) {
+      const oldestKey = LLM_INTENT_CACHE.keys().next().value;
+      if (oldestKey !== undefined) {
+        LLM_INTENT_CACHE.delete(oldestKey);
+      }
+    }
+    LLM_INTENT_CACHE.set(cacheKey, {
+      result: llmResult,
+      expiresAtMs: Date.now() + INTENT_CACHE_TTL_MS,
+    });
+    return llmResult;
   } catch (err) {
     const msg = redactErrorSnippet(err instanceof Error ? err.message : 'unknown error');
     return parseDreamIntentDeterministic(

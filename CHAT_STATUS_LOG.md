@@ -434,3 +434,25 @@ RISK: gemini-4-hydrogen times out >240s live; fallback parser active. NEXT: pick
   - Independent `visual-qa-inspector` (`docs/visual-qa/2026-12-16-live-trip-report/REPORT.md`): **PASS** (Cycle 2, 0 CRITICAL / 0 HIGH / 0 MEDIUM defects across `1280x800` & `390x844` Dark/Light; `smallButtons: 0`, `0px` horizontal overflow, `0` broken images, `0` console/network errors; Low `$4,081` / Mid-Range `$4,643` / High `$5,457` + excursion toggle `$4,643 -> $4,679`).
 - **BLOCKED / USER-ONLY:** Live real-time API refresh (`truthLabel: 'live'`) requires user-supplied provider API keys (`DUFFEL_API_KEY`, `LITEAPI_API_KEY`, `TRAVELPAYOUTS_API_TOKEN`) in Vercel + explicitly lifting `REFRESH_PAUSED=true`; until then, verified cached observations (`2026-12-15`) serve from Neon Postgres and uncached legs remain honestly marked `gap`.
 - **ROLLBACK TAG:** `known-good-2026-12-16-live-trip-report` (prior: `known-good-2026-12-16-llm-live-fast`).
+
+---
+
+## 2026-12-16 — Option B Corridor Hops, Option A Live-Hop Plumbing & All 9 Dogfood Fixes (`known-good-2026-12-16-dogfood-fixes-and-hops`)
+
+- **DONE:**
+  - **Option B Official Corridor Hops (`official-corridor-hops.json` + `seed_explore110_cache_v2`):** Added 15 verified official rail & ferry corridors (bidirectional — Eurostar London↔Paris `$110`, Paris↔Amsterdam `$86`, Paris↔Brussels `$68`, Amsterdam↔Brussels `$71`; JR Shinkansen Tokyo↔Kyoto `$176`, Tokyo↔Osaka `$183`, Kyoto↔Osaka `$31`; CP Alfa Pendular Lisbon↔Porto `$76`; Trenitalia Frecciarossa Rome↔Florence `$118`, Milan `$203`, Venice `$193`; Renfe AVE Madrid↔Barcelona `$150`; Amtrak NY↔Boston `$116`; VIA Rail Toronto↔Montreal `$62`; Blue Star Ferries Athens↔Santorini `$103`). Batch-optimized `seed-explore110-cache.mjs` (`110` cities, `1,022` excursions, `1,678` cached price observations) and wired `live-trip-report-builder.ts` to read corridor hops + `flight_arc_cache`.
+  - **Option A Ready-to-Activate Plumbing:** Created `city-iata.ts` (all 110 city IATAs) and `POST /api/hops/price` (`flight_arc_cache` read-first + bounded parallel `DuffelFlightsAdapter` / `TravelpayoutsFlightsAdapter` + `after()` write-through, honoring `REFRESH_PAUSED=true` with zero live spend when unkeyed/paused).
+  - **Resolved all 9 `dogfood-qa` findings (`docs/dogfood/2026-12-16/report.md`):**
+    - `ISSUE-001` (High) & `ISSUE-009`: Fixed `import_explore110.mjs`, `explore110-data.json`, and `explore110-details.json` region classification (`Middle East & Africa: 15`, `Oceania: 8`, `Europe: 35`, `Americas: 29`, `Asia: 23`) + `SEYCHELLES` → `Seychelles`.
+    - `ISSUE-002`, `003`, `005`, `007`, `009`: Synced `startDate`/`endDate`/`nights (7–21)`, enforced `travelers` `1..6` validation, added optional `homeAirport` IATA input, disabled empty reward/card dropdowns & add buttons, styled Plan Code errors as `.feedback-alert`, padded `<select>` chevrons, styled inline checkboxes, and clarified `1 person` split wording on `/explore` (`total (1 payer)`).
+    - `ISSUE-004`: Added real anchor coordinates + Haversine proximity scoring + strict `maxExtensions=0` on 2-city explicit prompts + strict Extension Scout deduplication against active stops.
+    - `ISSUE-006`: Added bounded 10-minute in-memory TTL cache in `parseDreamIntent` (keyed by `model|prompt`) and lowered default LLM timeout to `8,000 ms`.
+    - `ISSUE-008`: Added `src/apps/web/src/app/icon.svg` and valid 176-byte `src/apps/web/public/favicon.ico`.
+- **EVIDENCE:**
+  - `npm run db:seed-cache` (`seed_explore110_cache_v2`): seeded `110 cities, 1022 excursions, 1678 verified cached price observations`.
+  - `npm run build:vercel`: `exit 0` (`db:migrate` + `db:seed-cache` + Next.js 15.5.29 build).
+  - `npm run typecheck`: `exit 0` (6 workspaces).
+  - `npm run test`: `exit 0` (`147` tests across db/solver/truth/ui/workers).
+  - `python scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8)`.
+  - Independent `code-reviewer`: **PASS** (all 3 `[WARNING]` hardening suggestions applied and re-verified).
+- **ROLLBACK TAG:** `known-good-2026-12-16-dogfood-fixes-and-hops` (prior: `known-good-2026-12-16-live-trip-report`).

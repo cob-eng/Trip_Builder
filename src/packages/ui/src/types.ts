@@ -364,6 +364,7 @@ export interface UserHeldCardSelection {
 
 export interface DreamElicitationAnswers {
   dreamPrompt: string;
+  homeAirport?: string | undefined;
   startDate: string;
   endDate: string;
   nights: number;

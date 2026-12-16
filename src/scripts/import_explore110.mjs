@@ -66,11 +66,28 @@ function slugifyAscii(name) {
     .replace(/^-|-$/g, '');
 }
 
-function mapRegion(rawRegion) {
+const OCEANIA_COUNTRIES = new Set([
+  'australia',
+  'new zealand',
+  'fiji',
+  'french polynesia',
+]);
+
+function normalizeCountryName(rawCountry) {
+  const c = String(rawCountry || '').trim();
+  if (!c) return '';
+  if (c.toUpperCase() === 'SEYCHELLES') return 'Seychelles';
+  return c;
+}
+
+function mapRegion(rawRegion, country = '') {
   const r = rawRegion.trim().toLowerCase();
+  const c = normalizeCountryName(country).toLowerCase();
   if (r.includes('europe')) return 'Europe';
   if (r.includes('asia')) return 'Asia';
   if (r.includes('america') || r.includes('caribbean')) return 'Americas';
+  if (c && OCEANIA_COUNTRIES.has(c)) return 'Oceania';
+  if (r.includes('middle east') || r.includes('africa')) return 'Middle East & Africa';
   if (r.includes('oceania') || r.includes('pacific') || r.includes('australia')) return 'Oceania';
   return 'Middle East & Africa';
 }
@@ -343,8 +360,8 @@ function main() {
     const nonhotelDailyUsd = Number.isFinite(oldDaily) && oldDaily > 0 ? Math.round((oldDaily * 0.52) / 5) * 5 : null;
     rawByCity.set(name.trim(), {
       name: name.trim(),
-      country: country.trim(),
-      region: mapRegion(region),
+      country: normalizeCountryName(country),
+      region: mapRegion(region, country),
       nonhotelDailyUsd,
       bestSeason: formatBestSeason(peakMonths || ''),
       hood: (hood || '').trim(),

@@ -1539,6 +1539,17 @@ label.hotel,
   line-height: 1.4;
 }
 
+.robbie-shell select.robbie-input {
+  padding-right: 36px;
+}
+
+.robbie-shell .robbie-inline-check input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+
 .robbie-shell textarea.robbie-input {
   resize: vertical;
   min-height: 88px;
