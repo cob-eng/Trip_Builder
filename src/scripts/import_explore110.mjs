@@ -20,6 +20,7 @@ const INDEX_HTML = join(SRC_DIR, 'index.html');
 const PUBLIC_DIR = join(ROOT, 'src', 'apps', 'web', 'public');
 const CACHE_ROOT = join(PUBLIC_DIR, 'images', 'cache');
 const EXPLORE_IMG_DIR = join(CACHE_ROOT, 'explore110');
+const EXPLORE_SPRITES_DIR = join(CACHE_ROOT, 'explore110-sprites');
 const MANIFEST_PATH = join(CACHE_ROOT, 'manifest.json');
 const OUT_JSON = join(ROOT, 'src', 'apps', 'web', 'src', 'lib', 'explore110-data.json');
 const OUT_DETAILS_JSON = join(ROOT, 'src', 'apps', 'web', 'src', 'lib', 'explore110-details.json');
@@ -101,7 +102,150 @@ function main() {
   const DATA = extractJsonVar(script, 'DATA');
   const SUMMER = extractJsonVar(script, 'SUMMER');
   const EXC = extractJsonVar(script, 'EXC');
+  const PH = extractJsonVar(script, 'PH');
+  const EXC_EXTRA = extractJsonVar(script, 'EXC_EXTRA');
+  const ATLAS_FILES = extractJsonVar(script, 'ATLAS_FILES');
   const rawLines = extractRawTemplate(script);
+
+  // Extract PHOTO_BLOCK quarantined tiles (withheld wrong-place / non-photo tiles)
+  const PHOTO_BLOCK = new Set();
+  const pbMatch = /const\s+PHOTO_BLOCK\s*=\s*new\s+Set\(\[([\s\S]*?)\]\);/.exec(script);
+  if (pbMatch) {
+    const strRx = /"([^"]+)"/g;
+    let sm;
+    while ((sm = strRx.exec(pbMatch[1])) !== null) {
+      PHOTO_BLOCK.add(sm[1]);
+    }
+  }
+
+  // Build THUMB_POS map matching Muse sprite strip layout
+  const THUMB_POS = new Map();
+  const thumbCounts = {};
+  for (const nm of ATLAS_FILES) {
+    const d = nm.slice(0, 4);
+    const pos = thumbCounts[d] || 0;
+    thumbCounts[d] = pos + 1;
+    THUMB_POS.set(nm, { d, pos, count: 0 });
+  }
+  for (const nm of ATLAS_FILES) {
+    THUMB_POS.get(nm).count = thumbCounts[nm.slice(0, 4)];
+  }
+
+  // Copy 110 thumbs + 110 exc sprite strips locally
+  rmSync(EXPLORE_SPRITES_DIR, { recursive: true, force: true });
+  for (const sub of ['thumbs', 'exc']) {
+    const srcSub = join(SRC_DIR, 'assets', sub);
+    const dstSub = join(EXPLORE_SPRITES_DIR, sub);
+    mkdirSync(dstSub, { recursive: true });
+    for (const f of readdirSync(srcSub)) {
+      if (f.endsWith('.webp')) {
+        copyFileSync(join(srcSub, f), join(dstSub, f));
+      }
+    }
+  }
+
+  const PHOTO_STOP = new Set([
+    'city', 'town', 'tour', 'walk', 'trip', 'view', 'area', 'half', 'full', 'day',
+    'night', 'hour', 'from', 'with', 'near', 'into', 'over', 'free', 'best', 'good',
+    'old', 'new', 'the', 'and', 'for', 'south', 'north', 'east', 'west', 'center',
+    'centre', 'central', 'street', 'district', 'quarter', 'neighborhood', 'neighbourhood',
+  ]);
+  const photoTokens = (t) =>
+    String(t || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 4 && !PHOTO_STOP.has(w));
+  const isQuarantined = (e) => !Array.isArray(e) || !e[0] || PHOTO_BLOCK.has(String(e[0]));
+  const toSpritePhoto = (e, actual, label) => {
+    if (isQuarantined(e)) return null;
+    const ref = String(e[0]);
+    let dir = '';
+    let d = '';
+    let pos = 0;
+    let count = 1;
+    if (ref.startsWith('thumb:')) {
+      const t = THUMB_POS.get(ref.slice(6));
+      if (!t) return null;
+      dir = 'thumbs';
+      d = t.d;
+      pos = t.pos;
+      count = t.count;
+    } else if (ref.startsWith('exc:')) {
+      const parts = ref.slice(4).split('-');
+      dir = 'exc';
+      d = parts[0];
+      pos = Number(parts[1]);
+      count = Number(parts[2]);
+      if (!/^d\d{3}$/.test(d) || !(count >= 1) || !(pos >= 0 && pos < count)) return null;
+    } else {
+      return null;
+    }
+    const creator = String(e[4] || '').trim();
+    const lic = String(e[3] || 'Open-license').trim();
+    const attribution = sanitizeAttribution(creator ? `${creator} · ${lic}` : lic);
+    return {
+      spriteUrl: `/images/cache/explore110-sprites/${dir}/${d}.webp`,
+      pos,
+      count,
+      alt: `${String(e[1] || 'Excursion sight')} — photograph`,
+      attribution,
+      actual,
+      label,
+    };
+  };
+  const resolveExcPhoto = (cityName, rawMeta, ex, idx) => {
+    const P = PH?.[cityName] || {};
+    const extra = EXC_EXTRA?.[cityName]?.[String(idx)];
+    if (extra && !isQuarantined(extra)) {
+      return toSpritePhoto(extra, true, `Actual place photo — ${extra[1]}`);
+    }
+    const photoHint = String(ex[8] || '');
+    const sightsArr = (rawMeta?.sights || '').split(';').map((s) => s.trim());
+    if (photoHint.startsWith('s') && Array.isArray(P.s) && P.s[Number(photoHint[1])] && !isQuarantined(P.s[Number(photoHint[1])])) {
+      const tile = P.s[Number(photoHint[1])];
+      const sight = String(sightsArr[Number(photoHint[1])] || '');
+      const et = new Set(photoTokens(ex[0]));
+      const st = new Set(photoTokens(sight));
+      const destT = new Set(photoTokens(cityName));
+      const overlap = photoTokens(tile[1]).filter((w) => !destT.has(w) && (et.has(w) || st.has(w)));
+      if (overlap.length > 0) {
+        return toSpritePhoto(tile, true, `Actual place photo — ${tile[1]}`);
+      }
+    }
+    // Token match across city sight/hood tiles
+    const head = String(ex[0] || '').split(/\(|—|–|\bvs\b/i)[0];
+    const et = new Set(photoTokens(head));
+    const destT = new Set(photoTokens(cityName));
+    const cands = [];
+    if (Array.isArray(P.s)) {
+      for (const e of P.s) if (!isQuarantined(e)) cands.push(e);
+    }
+    if (!isQuarantined(P.hood)) cands.push(P.hood);
+    if (!isQuarantined(P.vhood)) cands.push(P.vhood);
+    let best = null;
+    for (const e of cands) {
+      const at = photoTokens(e[1]).filter((w) => !destT.has(w));
+      const ov = at.filter((w) => et.has(w));
+      if (!ov.length || (ov.length < 2 && Math.max(...ov.map((w) => w.length)) < 5)) continue;
+      const score = ov.length * 100 + ov.reduce((a, w) => a + w.length, 0);
+      if (!best || score > best.score) best = { e, score };
+    }
+    if (best) {
+      return toSpritePhoto(best.e, true, `Actual place/area photo — ${best.e[1]}`);
+    }
+    if (photoHint === 'food' && !isQuarantined(P.food)) {
+      return toSpritePhoto(P.food, false, `Illustrative photo — food scene, ${cityName}`);
+    }
+    if (photoHint === 'show' && !isQuarantined(P.show)) {
+      return toSpritePhoto(P.show, false, `Illustrative photo — performance venue, ${cityName}`);
+    }
+    if (!isQuarantined(P.hood)) {
+      return toSpritePhoto(P.hood, false, `Illustrative photo — ${cityName} neighborhood`);
+    }
+    return null;
+  };
 
   const rawByCity = new Map();
   for (const line of rawLines) {
@@ -147,16 +291,18 @@ function main() {
     return hit ? join(srcCitiesDir, hit) : '';
   };
 
-  // Load existing manifest to preserve excursion entries
-  let existingExcursions = [];
+  // Load existing manifest to preserve excursion and hotel entries
+  let existingNonCities = [];
   if (existsSync(MANIFEST_PATH)) {
     try {
       const prev = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
-      existingExcursions = (prev.entries || []).filter((e) => e.entityType === 'excursion');
+      existingNonCities = (prev.entries || []).filter(
+        (e) => e.entityType === 'excursion' || e.entityType === 'hotel'
+      );
     } catch {}
   }
 
-  const usedHashes = new Set(existingExcursions.map((e) => e.sha256).filter(Boolean));
+  const usedHashes = new Set(existingNonCities.map((e) => e.sha256).filter(Boolean));
   const unpricedSet = new Set(SUMMER.unpriced || []);
   const dates = SUMMER.dates || [];
   const fetchedAt = '2026-12-15T00:00:00Z';
@@ -367,6 +513,7 @@ function main() {
       bookingTip: String(ex[5] ?? ''),
       verdict: String(ex[6] ?? ''),
       sensory: String(ex[7] ?? ''),
+      photo: resolveExcPhoto(cityName, rawMeta, ex, idx),
     }));
 
     detailsById[id] = {
@@ -493,7 +640,9 @@ function main() {
   writeFileSync(OUT_JSON, JSON.stringify(outData, null, 2), 'utf8');
   writeFileSync(OUT_DETAILS_JSON, JSON.stringify(detailsById), 'utf8');
 
-  const allEntries = [...existingExcursions, ...cityManifestEntries];
+  const allEntries = [...existingNonCities, ...cityManifestEntries];
+  const existingExcursions = existingNonCities.filter((e) => e.entityType === 'excursion');
+  const existingHotels = existingNonCities.filter((e) => e.entityType === 'hotel');
   const totalBytes = allEntries.reduce((s, e) => s + (e.bytes || 0), 0);
   const manifest = {
     schemaVersion: 2,
@@ -513,6 +662,8 @@ function main() {
       excursionsTotal: existingExcursions.length,
       excursionsCached: existingExcursions.filter((e) => e.status === 'cached').length,
       excursionsGaps: existingExcursions.filter((e) => e.status === 'gap').length,
+      hotelsTotal: existingHotels.length,
+      hotelsCached: existingHotels.filter((e) => e.status === 'cached').length,
       uniqueHashes: usedHashes.size,
       totalBytes,
     },
@@ -520,7 +671,19 @@ function main() {
   };
   writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2), 'utf8');
 
+  let excTotal = 0, excWithPhoto = 0, excActual = 0, excIllustrative = 0;
+  for (const d of Object.values(detailsById)) {
+    for (const ex of d.excursions) {
+      excTotal++;
+      if (ex.photo) {
+        excWithPhoto++;
+        if (ex.photo.actual) excActual++;
+        else excIllustrative++;
+      }
+    }
+  }
   console.log('EXPLORE 110 SUMMARY:', JSON.stringify(outData.summary));
+  console.log('EXCURSION PHOTOS:', JSON.stringify({ excTotal, excWithPhoto, excActual, excIllustrative, quarantinedRules: PHOTO_BLOCK.size }));
   console.log('PHOTO MANIFEST SUMMARY:', JSON.stringify(manifest.summary));
 }
 

@@ -280,6 +280,16 @@ export interface DestinationSampleSlot {
   gapReason: string | null;
 }
 
+export interface DestinationSpritePhoto {
+  spriteUrl: string;
+  pos: number;
+  count: number;
+  alt: string;
+  attribution: string;
+  actual: boolean;
+  label: string;
+}
+
 export interface DestinationExcursionItem {
   id: string;
   name: string;
@@ -290,6 +300,7 @@ export interface DestinationExcursionItem {
   bookingTip: string;
   verdict: string;
   sensory: string;
+  photo?: DestinationSpritePhoto | null | undefined;
 }
 
 export interface DestinationCityDetail {

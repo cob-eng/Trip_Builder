@@ -310,3 +310,21 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
 - **VERIFICATION EVIDENCE:**
   - `node src/scripts/visual_qa_capture.mjs` (`2026-12-15-airbnb-theme`): **PASS** (`10/10` captures, `0` defects, `0px` overflow, `0` console errors across desktop `1280x800` & mobile `390x844`).
   - `npm.cmd run test` + `next build` (2.6s) + `python scripts/verify/run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8).`): exit `0`.
+
+---
+## 2026-12-15T21:33:00-05:00 — Explore 110 Excursion Photos + City View Pill Cleanup
+- **DONE:**
+  - Copied all 220 curated WebP sprite strips (`110` in `assets/thumbs/`, `4.82 MB` + `110` in `assets/exc/`, `14.86 MB`) from `data/explore110/100-destinations-2027/` into `src/apps/web/public/images/cache/explore110-sprites/{thumbs,exc}/`.
+  - Updated `src/scripts/import_explore110.mjs` to parse `PH`, `EXC_EXTRA`, `ATLAS_FILES`, and `PHOTO_BLOCK` (`47` quarantined wrong-place tiles withheld) and emit `photo` sprite descriptors on `1,000/1,022` excursions (`761` actual place + `239` illustrative neighborhood/food/venue; `22` honest withheld gaps) in `src/apps/web/src/lib/explore110-details.json`, while preserving all `120/120` manifest entries (`110` cities + `4` sample excursions + `6` sample hotels).
+  - Updated `src/packages/ui/src/types.ts`, `src/packages/ui/src/components/DestinationsGridView.tsx`, and `src/packages/ui/src/tokens/five-cities.css`:
+    - Rendered `4:3` (`108×81px` desktop / `84×63px` mobile) local WebP sprite thumbnails on every Explore 110 excursion card with `Actual place` vs `Illustrative city view` label & creator/license attribution.
+    - Fixed `.fc-shell button` / `button[aria-pressed="true"]` CSS selector leak that turned selected date/hotel/excursion cards into dark blocks.
+    - Replaced stacked oval pills in the city sheet header with a clean inline metadata strip (`.fc-route-meta`), neutral entry callout (`.fc-entry-note`), borderless Airbnb-style section tabs (`.fc-tab-btn`), and a segmented stay-length control (`.fc-seg-btn`).
+- **EVIDENCE:**
+  - `npm.cmd run typecheck` (6/6 workspaces): PASS
+  - `npm.cmd run test` (solver/truth/ui/workers): PASS
+  - `npm.cmd run build --workspace=@tripbuilder/web`: PASS (2.7s)
+  - `python src/scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8).`
+  - `node src/scripts/visual_qa_capture.mjs`: `VISUAL_QA_DONE: verdict=PASS captures=10 defects=0`
+  - Live smoke check: `GET /api/destinations/london` -> `10/10` excursions with photos; `GET /images/cache/explore110-sprites/thumbs/d026.webp` -> HTTP `200` (`42,952` bytes).
+- **TAG:** `known-good-2026-12-15-excursion-photos-pills`

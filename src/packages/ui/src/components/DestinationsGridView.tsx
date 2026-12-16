@@ -490,26 +490,24 @@ export function DestinationsGridView({
                 )}
               </p>
 
-              <ul className="fc-route-pills">
-                <li>
-                  Home → {activeCity.city}{' '}
-                  <span>
-                    {activeSample?.dateLabel ?? 'Jun–Aug 2027'} · {nights}n
-                  </span>
-                </li>
-                <li>
-                  Stay{' '}
-                  <span>
-                    {(cityDetail?.hood ?? 'Central quarter').split(';')[0]}
-                  </span>
-                </li>
-                <li>
-                  2 travelers <span>1 room</span>
-                </li>
-              </ul>
+              <div className="fc-route-meta" aria-label="Trip snapshot">
+                <span>
+                  <strong>Home → {activeCity.city}</strong>{' '}
+                  {activeSample?.dateLabel ?? 'Jun–Aug 2027'} · {nights}n
+                </span>
+                <span className="fc-meta-dot" aria-hidden="true">·</span>
+                <span>
+                  <strong>Stay:</strong>{' '}
+                  {(cityDetail?.hood ?? 'Central quarter').split(';')[0]}
+                </span>
+                <span className="fc-meta-dot" aria-hidden="true">·</span>
+                <span>
+                  <strong>2 travelers</strong> · 1 room
+                </span>
+              </div>
 
               {cityDetail?.entry ? (
-                <div className="fc-entry-pill">
+                <div className="fc-entry-note">
                   <strong>Entry:</strong> {cityDetail.entry}
                 </div>
               ) : null}
@@ -520,30 +518,35 @@ export function DestinationsGridView({
               >
                 <button
                   type="button"
+                  className="fc-tab-btn"
                   onClick={() => scrollSheetSection('fc-sec-dates')}
                 >
                   6 Dates
                 </button>
                 <button
                   type="button"
+                  className="fc-tab-btn"
                   onClick={() => scrollSheetSection('fc-sec-stays')}
                 >
                   Stays &amp; flights
                 </button>
                 <button
                   type="button"
+                  className="fc-tab-btn"
                   onClick={() => scrollSheetSection('fc-sec-excursions')}
                 >
                   Excursions
                 </button>
                 <button
                   type="button"
+                  className="fc-tab-btn"
                   onClick={() => scrollSheetSection('fc-sec-days')}
                 >
                   Day-by-day
                 </button>
                 <button
                   type="button"
+                  className="fc-tab-btn"
                   onClick={() => scrollSheetSection('fc-sec-traps')}
                 >
                   Entry &amp; traps
@@ -591,22 +594,25 @@ export function DestinationsGridView({
             )}
 
             {/* Stay length switcher inside the city report */}
-            <div
-              className="fc-report-nights"
-              role="group"
-              aria-label="City report stay length"
-            >
-              <span>Stay length:</span>
-              {([5, 7, 10, 14] as const).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={nights === n}
-                  onClick={() => setNights(n)}
-                >
-                  {n}n{n === 5 ? ' (sampled)' : ''}
-                </button>
-              ))}
+            <div className="fc-report-nights-wrap">
+              <span className="fc-report-nights-label">Stay length</span>
+              <div
+                className="fc-report-nights"
+                role="group"
+                aria-label="City report stay length"
+              >
+                {([5, 7, 10, 14] as const).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className="fc-seg-btn"
+                    aria-pressed={nights === n}
+                    onClick={() => setNights(n)}
+                  >
+                    {n}n{n === 5 ? ' (sampled)' : ''}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {detailLoading ? (
@@ -814,6 +820,9 @@ export function DestinationsGridView({
                 <div className="fc-exc-list">
                   {cityDetail.excursions.map((ex) => {
                     const on = enabledExcIds.includes(ex.id);
+                    const p = ex.photo;
+                    const spritePosPct =
+                      p && p.count > 1 ? (p.pos / (p.count - 1)) * 100 : 0;
                     return (
                       <button
                         key={ex.id}
@@ -822,23 +831,49 @@ export function DestinationsGridView({
                         aria-pressed={on}
                         onClick={() => toggleCityExcursion(ex.id)}
                       >
-                        <div className="fc-exc-top">
-                          <span className="fc-exc-check">
-                            {on ? '✓ On' : 'Off'}
-                          </span>
-                          <strong className="fc-exc-name">{ex.name}</strong>
-                          <span className="fc-exc-price">
-                            {ex.priceUsd === 0
-                              ? 'Free'
-                              : `${formatUsd(ex.priceUsd)}/pp`}
-                          </span>
+                        <div className="fc-exc-thumb-wrap">
+                          {p && isLocalOfflinePhoto(p.spriteUrl) ? (
+                            <span
+                              className="fc-exc-sprite"
+                              role="img"
+                              aria-label={p.alt}
+                              style={{
+                                backgroundImage: `url(${p.spriteUrl})`,
+                                backgroundSize: `${p.count * 100}% auto`,
+                                backgroundPosition: `${spritePosPct}% 50%`,
+                              }}
+                            />
+                          ) : (
+                            <span className="fc-exc-thumb-gap">
+                              Photo withheld
+                            </span>
+                          )}
                         </div>
-                        {ex.sensory ? (
-                          <div className="fc-exc-sensory">{ex.sensory}</div>
-                        ) : null}
-                        <div className="fc-sub-meta">
-                          {ex.duration ? `${ex.duration} · ` : ''}
-                          {ex.verdict || ex.bookingTip}
+                        <div className="fc-exc-body">
+                          <div className="fc-exc-top">
+                            <strong className="fc-exc-name">{ex.name}</strong>
+                            <span className="fc-exc-price">
+                              {ex.priceUsd === 0
+                                ? 'Free'
+                                : `${formatUsd(ex.priceUsd)}/pp`}
+                            </span>
+                            <span className={`fc-exc-check${on ? ' is-on' : ''}`}>
+                              {on ? '✓ Included' : '+ Add'}
+                            </span>
+                          </div>
+                          {ex.sensory ? (
+                            <div className="fc-exc-sensory">{ex.sensory}</div>
+                          ) : null}
+                          <div className="fc-sub-meta">
+                            {ex.duration ? `${ex.duration} · ` : ''}
+                            {ex.verdict || ex.bookingTip}
+                          </div>
+                          {p ? (
+                            <div className="fc-exc-credit">
+                              {p.actual ? 'Actual place' : 'Illustrative city view'}
+                              {p.attribution ? ` · ${p.attribution}` : ''}
+                            </div>
+                          ) : null}
                         </div>
                       </button>
                     );

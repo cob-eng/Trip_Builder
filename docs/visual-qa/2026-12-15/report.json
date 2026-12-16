@@ -142,7 +142,7 @@
             "tag": "a",
             "text": "Watch neighborhood feel on YouTube",
             "x": 287,
-            "y": 1500,
+            "y": 2003,
             "width": 233,
             "height": 18
           },
@@ -150,7 +150,7 @@
             "tag": "a",
             "text": "Direct stay page",
             "x": 531,
-            "y": 1500,
+            "y": 2003,
             "width": 99,
             "height": 18
           },
@@ -158,7 +158,7 @@
             "tag": "a",
             "text": "Watch neighborhood feel on YouTube",
             "x": 716,
-            "y": 2100,
+            "y": 3115,
             "width": 233,
             "height": 18
           },
@@ -166,7 +166,7 @@
             "tag": "a",
             "text": "Direct stay page",
             "x": 230,
-            "y": 2100,
+            "y": 3115,
             "width": 796,
             "height": 40
           },
@@ -174,7 +174,7 @@
             "tag": "a",
             "text": "GetYourGuide (verified listing)",
             "x": 261,
-            "y": 3609,
+            "y": 4646,
             "width": 173,
             "height": 17
           },
@@ -182,7 +182,7 @@
             "tag": "a",
             "text": "Devour Tours Lisbon",
             "x": 690,
-            "y": 3608,
+            "y": 4645,
             "width": 118,
             "height": 17
           },
@@ -190,7 +190,7 @@
             "tag": "a",
             "text": "GetYourGuide (verified listing)",
             "x": 261,
-            "y": 4072,
+            "y": 5130,
             "width": 173,
             "height": 17
           },
@@ -198,7 +198,7 @@
             "tag": "a",
             "text": "Local operator rough quote (unverified)",
             "x": 690,
-            "y": 4071,
+            "y": 5129,
             "width": 229,
             "height": 17
           }
@@ -238,7 +238,7 @@
             "tag": "a",
             "text": "Watch neighborhood feel on YouTube",
             "x": 287,
-            "y": -2982,
+            "y": -3537,
             "width": 233,
             "height": 18
           },
@@ -246,7 +246,7 @@
             "tag": "a",
             "text": "Direct stay page",
             "x": 531,
-            "y": -2982,
+            "y": -3537,
             "width": 99,
             "height": 18
           },
@@ -254,7 +254,7 @@
             "tag": "a",
             "text": "Watch neighborhood feel on YouTube",
             "x": 716,
-            "y": -2382,
+            "y": -2425,
             "width": 233,
             "height": 18
           },
@@ -262,7 +262,7 @@
             "tag": "a",
             "text": "Direct stay page",
             "x": 230,
-            "y": -2382,
+            "y": -2425,
             "width": 796,
             "height": 40
           },
@@ -270,7 +270,7 @@
             "tag": "a",
             "text": "GetYourGuide (verified listing)",
             "x": 261,
-            "y": -873,
+            "y": -894,
             "width": 173,
             "height": 17
           },
@@ -278,7 +278,7 @@
             "tag": "a",
             "text": "Devour Tours Lisbon",
             "x": 690,
-            "y": -874,
+            "y": -895,
             "width": 118,
             "height": 17
           },
@@ -390,7 +390,7 @@
             "tag": "a",
             "text": "Watch neighborhood feel on YouTube",
             "x": 33,
-            "y": 2284,
+            "y": 2802,
             "width": 263,
             "height": 40
           },
@@ -398,7 +398,7 @@
             "tag": "a",
             "text": "Direct stay page",
             "x": 235,
-            "y": 2305,
+            "y": 2824,
             "width": 99,
             "height": 18
           },
@@ -406,7 +406,7 @@
             "tag": "a",
             "text": "Watch neighborhood feel on YouTube",
             "x": 33,
-            "y": 3263,
+            "y": 4305,
             "width": 319,
             "height": 40
           },
@@ -414,7 +414,7 @@
             "tag": "a",
             "text": "Direct stay page",
             "x": 143,
-            "y": 3284,
+            "y": 4327,
             "width": 99,
             "height": 18
           },
@@ -422,7 +422,7 @@
             "tag": "a",
             "text": "GetYourGuide (verified listing)",
             "x": 64,
-            "y": 5352,
+            "y": 6416,
             "width": 173,
             "height": 17
           },
@@ -430,7 +430,7 @@
             "tag": "a",
             "text": "Devour Tours Lisbon",
             "x": 64,
-            "y": 5794,
+            "y": 6879,
             "width": 118,
             "height": 17
           },
@@ -438,7 +438,7 @@
             "tag": "a",
             "text": "GetYourGuide (verified listing)",
             "x": 64,
-            "y": 6260,
+            "y": 7367,
             "width": 173,
             "height": 17
           },
@@ -446,7 +446,7 @@
             "tag": "a",
             "text": "Local operator rough quote (unverified)",
             "x": 64,
-            "y": 6701,
+            "y": 7808,
             "width": 229,
             "height": 17
           }
@@ -472,7 +472,7 @@
         "header": {
           "position": "static",
           "height": 105,
-          "y": -7225
+          "y": -8332
         },
         "stickyBar": {
           "text": "Partial total · 2 unpriced items excluded (+2n Nafplio Coast, open-jaw flight)$3,772Ledger ↓",
@@ -486,7 +486,7 @@
             "tag": "a",
             "text": "Watch neighborhood feel on YouTube",
             "x": 33,
-            "y": -4941,
+            "y": -5530,
             "width": 263,
             "height": 40
           },
@@ -494,7 +494,7 @@
             "tag": "a",
             "text": "Direct stay page",
             "x": 235,
-            "y": -4920,
+            "y": -5508,
             "width": 99,
             "height": 18
           },
@@ -502,7 +502,7 @@
             "tag": "a",
             "text": "Watch neighborhood feel on YouTube",
             "x": 33,
-            "y": -3962,
+            "y": -4027,
             "width": 319,
             "height": 40
           },
@@ -510,7 +510,7 @@
             "tag": "a",
             "text": "Direct stay page",
             "x": 143,
-            "y": -3941,
+            "y": -4005,
             "width": 99,
             "height": 18
           },
@@ -518,7 +518,7 @@
             "tag": "a",
             "text": "GetYourGuide (verified listing)",
             "x": 64,
-            "y": -1873,
+            "y": -1916,
             "width": 173,
             "height": 17
           },
@@ -526,7 +526,7 @@
             "tag": "a",
             "text": "Devour Tours Lisbon",
             "x": 64,
-            "y": -1431,
+            "y": -1453,
             "width": 118,
             "height": 17
           },
