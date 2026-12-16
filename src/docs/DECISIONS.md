@@ -22,3 +22,12 @@
 - **MCP Surface (6 read-only tools only):** `search_cached`, `refresh` (refuses with `REFRESH_PAUSED|budget|429`), `get_rows`, `forum_candidates` (identities only, zero prices), `photo_candidates` (manifest + license/perceptual hash), `status`. Zero book/pay/cancel/loyalty/personal tools.
 - **Governor Controls:** Enforces `REFRESH_PAUSED`, canonical query hash + in-flight coalescing + negative cache, HTTP `429` hard-stop circuit breaker (`15m -> 30m -> 1h -> 4h`), TTLs (flights `6-72h`, hotels `24-72h`, excursions `7-30d`; exclude `>4x TTL`), and call/token caps (`0/<=2k` cache, `<=12/<=8k` 1-city, `<=60/<=25k` 5-city, script-only sharded `<=5k` summary for 110 cities).
 - **Build Order (Phase 2):** Governor + schema + cache search -> flight/hotel adapters -> forum-first excursion & licensed photo pipeline -> 10-city golden tests + external search-only MCP pilot (adopt only if beating internal adapter on golden set).
+
+## ADR-007: Sourcing Archive Constraints & Non-Retry Dead-End Ledger (`docs/sourcing/`)
+- **Status:** Adopted (`2026-12-15`); archive index at `docs/sourcing/README.md` (10 files verified readable; read on demand only to save tokens).
+- **Hard Non-Retry Dead Ends & Gates:**
+  - **Duffel §2.5(d) metasearch ban:** Booking/verification apps only (not a 110-city comparison grid or redirect-only metasearch).
+  - **Dead / Closed:** Amadeus Self-Service (decommissioned Jul 17, 2026), Kiwi Tequila (closed May 2024), TripAdvisor Content API (retired Aug 31, 2026), Rome2rio (post-Omio portal down), Lonely Planet Thorn Tree (closed).
+  - **Traffic / Partner Gates:** Skyscanner Travel API (`>=100k MAU`), Travelpayouts Live & Kiwi (`>=50k MAU`), GetYourGuide API (`>=100k` visits), Viator Full API (Basic per-product only until Full approval), Hotelbeds Cache / RateHawk / Expedia Rapid / Booking Demand (contract/certification).
+  - **ToS & Scraper Boundary:** Google Flights and Booking.com are **outbound verification links only** (never scrape). RapidAPI / SerpApi / SearchApi scrapers are prototype-grade only and not licensing-clean to sell on.
+  - **Only free live no-MAU hotel API:** Nuitee Connect / LiteAPI (5,000:1 search-to-book; verify Price Index pricing discrepancy and ToS cache/display rights before production).

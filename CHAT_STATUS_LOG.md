@@ -217,3 +217,14 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
   - `npm.cmd run typecheck` + `npm.cmd run build --workspace=@tripbuilder/web` (2.9s): exit `0`.
   - `python scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8).`
 - **BLOCKED / JACOB-ONLY:** API key signups (`GEMINI_API_KEY`, `DUFFEL_API_KEY`, `LITEAPI_API_KEY`, `TRAVELPAYOUTS_API_TOKEN`) require Jacob to sign up personally and add keys to `.env.local` / Vercel; agent never creates accounts or credentials. `REFRESH_PAUSED=true` remains active.
+
+---
+
+## 2026-12-15 20:50 EST — Sourcing Archive Verification & Matrix/ADR Delta Sync
+
+- **VERIFIED READABILITY (`docs/sourcing/`):** `10/10` files readable, `0` blocked (`9/10` had Windows `Zone.Identifier` ADS from transfer; none blocked read). Read index (`README.md`) + `TRAVEL_APIS.md` + `FREE_LIVE_APIS.md` on demand only (lean token use).
+- **UPDATED:**
+  - `src/docs/FREE_API_MATRIX.md`: added Duffel §2.5(d) metasearch ban (booking/verification apps only, not comparison grid), Skyscanner `>=100k MAU` gate, Travelpayouts Live/Kiwi `>=50k MAU` gate, GetYourGuide `>=100k` visits + anti-cache rule, Nuitee/LiteAPI as sole free live no-MAU hotel API + Price Index `$0.05/$0.02` discrepancy note, Hotelbeds Cache prod path, TripAdvisor Content Aug 31 2026 retirement, Thorn Tree closure, and Google/Booking outbound-only + RapidAPI/SerpApi/SearchApi prototype-only scraper boundary.
+  - `src/docs/DECISIONS.md`: added `ADR-007` locking the non-retry dead-end ledger and sourcing archive policy.
+- **PRIVACY NOTE:** Left `docs/sourcing/` untracked in git because `docs/sourcing/TRAVEL_APIS.md` contains an account ID (`822549`); all committed docs remain 100% personal-data-free.
+- **GATES:** `python scripts/verify/run_all.py --quiet` -> `ALL VERIFICATION GATES PASSED (8/8).`
