@@ -2,14 +2,23 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   addDaysIso,
   computeExtensionMarginals,
+  DEFAULT_UTILITY_V3_PARAMS,
   elicitUtilityConfig,
   evaluateHeldCardsSummary,
   solveDagDp,
   solveTripDP,
+  solveTripParetoFrontierV3,
   TUNED_UTILITY_CONFIG,
+  type CityNode,
+  type CityProfileV3,
   type ElicitationAnswers as SolverElicitationAnswers,
+  type HotelOptionV3,
+  type SatiationCurve,
+  type SolverGraph,
   type UserHeldCardInput,
   type UtilityConfig,
+  type UtilityV3Params,
+  type UtilityVersion,
 } from '@tripbuilder/solver';
 import type {
   DreamElicitationAnswers,
@@ -30,6 +39,7 @@ function isValidCalendarIsoDate(value: unknown): value is string {
   const parts = value.split('-').map(Number);
   const [y, m, d] = parts;
   if (y === undefined || m === undefined || d === undefined) return false;
+  if (y < 2025 || y > 2035) return false;
   const dt = new Date(Date.UTC(y, m - 1, d));
   return (
     !Number.isNaN(dt.getTime()) &&
@@ -108,9 +118,74 @@ function sanitizeHeldCardsInput(raw: unknown): UserHeldCardSelection[] {
   return out;
 }
 
+interface SolveV3RequestOptions {
+  readonly utilityVersion: UtilityVersion;
+  readonly softBudgetCents?: number;
+  readonly v3ParamOverrides?: Partial<UtilityV3Params>;
+}
+
+const VALID_SATIATION_CURVES = new Set<SatiationCurve>([
+  'exponential',
+  'mdcev_log',
+  'weibull',
+]);
+
+function clampFinite(value: unknown, min: number, max: number): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return undefined;
+  }
+  return Math.min(max, Math.max(min, value));
+}
+
+function sanitizeV3ParamOverrides(raw: unknown): Partial<UtilityV3Params> | undefined {
+  if (!raw || typeof raw !== 'object') {
+    return undefined;
+  }
+  const r = raw as Record<string, unknown>;
+  const out: Record<string, number | SatiationCurve> = {};
+
+  const numericBounds: ReadonlyArray<readonly [keyof UtilityV3Params, number, number]> = [
+    ['lambda', 20, 250],
+    ['w_food', 0, 1],
+    ['w_sights', 0, 1],
+    ['w_beach', 0, 1],
+    ['w_amenity', 0, 5],
+    ['w_contrast', 0, 5],
+    ['tauScale', 0.4, 2.5],
+    ['weibullShape', 0.6, 3.0],
+    ['breakfastValPerNight', 0, 150],
+    ['lateCheckoutVal', 0, 200],
+    ['loungeValPerNight', 0, 250],
+    ['stayCreditCap', 0, 500],
+    ['kappa', 0, 0.01],
+    ['varietyB2', 0, 5],
+    ['varietyDecay', 0.1, 0.95],
+    ['anchorDepthWeight', 0, 5],
+    ['routePriorWeight', 0, 5],
+  ];
+
+  for (const [key, min, max] of numericBounds) {
+    const val = clampFinite(r[key], min, max);
+    if (val !== undefined) {
+      out[key] = val;
+    }
+  }
+
+  if (
+    typeof r.satiationCurve === 'string' &&
+    VALID_SATIATION_CURVES.has(r.satiationCurve as SatiationCurve)
+  ) {
+    out.satiationCurve = r.satiationCurve as SatiationCurve;
+  }
+
+  return Object.keys(out).length > 0 ? (out as Partial<UtilityV3Params>) : undefined;
+}
+
 function validateSolvePayload(
   body: unknown
-): { ok: true; data: DreamElicitationAnswers } | { ok: false; error: string } {
+):
+  | { ok: true; data: DreamElicitationAnswers; v3Options: SolveV3RequestOptions }
+  | { ok: false; error: string } {
   if (!body || typeof body !== 'object') {
     return { ok: false, error: 'Request body must be a JSON object.' };
   }
@@ -124,9 +199,11 @@ function validateSolvePayload(
   const startDate = isValidCalendarIsoDate(b.startDate)
     ? b.startDate
     : '2027-06-03';
-  const endDate = isValidCalendarIsoDate(b.endDate)
+  const candidateEnd = isValidCalendarIsoDate(b.endDate)
     ? b.endDate
     : addDaysIso(startDate, 10);
+  const endDate =
+    candidateEnd > startDate ? candidateEnd : addDaysIso(startDate, 10);
   const nights =
     typeof b.nights === 'number' && Number.isInteger(b.nights)
       ? Math.min(21, Math.max(7, b.nights))
@@ -181,6 +258,15 @@ function validateSolvePayload(
       ? (b.advancedMode as Record<string, unknown>)
       : undefined;
 
+  const utilityVersion: UtilityVersion = b.utilityVersion === 'v3' ? 'v3' : 'v2';
+  const softBudgetCents =
+    typeof b.softBudgetCents === 'number' &&
+    Number.isFinite(b.softBudgetCents) &&
+    b.softBudgetCents > 0
+      ? Math.min(50_000_000, Math.max(50_000, Math.round(b.softBudgetCents)))
+      : undefined;
+  const v3ParamOverrides = sanitizeV3ParamOverrides(b.v3ParamOverrides);
+
   return {
     ok: true,
     data: {
@@ -217,7 +303,178 @@ function validateSolvePayload(
             }
           : undefined,
     },
+    v3Options: {
+      utilityVersion,
+      ...(softBudgetCents !== undefined ? { softBudgetCents } : {}),
+      ...(v3ParamOverrides !== undefined ? { v3ParamOverrides } : {}),
+    },
   };
+}
+
+function buildCityProfileV3(city: CityNode): CityProfileV3 {
+  if (city.v3Profile !== undefined) {
+    return city.v3Profile;
+  }
+  const baseQ = Math.min(10, Math.max(3, city.qualityA));
+  const isIsland = city.isIsland === true;
+  return {
+    cityId: city.id,
+    foodScore: Math.min(10, Number((baseQ * 1.03).toFixed(2))),
+    sightsScore: Math.min(10, Number((baseQ * 0.98).toFixed(2))),
+    beachScore: isIsland ? Math.min(10, Number((baseQ * 1.02).toFixed(2))) : 0,
+    baseTau: city.tau,
+    cuisineFamily: city.country.trim().toLowerCase(),
+    archetype: isIsland ? 'resort' : 'urban_culinary',
+    tzOffsetHours: Math.round(city.lon / 15),
+  };
+}
+
+function buildV3EnrichedGraph(baseGraph: SolverGraph): SolverGraph {
+  const citiesWithV3: readonly CityNode[] = baseGraph.cities.map((city) => ({
+    ...city,
+    v3Profile: buildCityProfileV3(city),
+  }));
+
+  return {
+    cities: citiesWithV3,
+    getHotelPrice(cityId: string, date: string): number | undefined {
+      return baseGraph.getHotelPrice(cityId, date);
+    },
+    getArc(fromId: string, toId: string, date: string) {
+      return baseGraph.getArc(fromId, toId, date);
+    },
+    getGatewayCost(
+      entryCityId: string,
+      exitCityId: string,
+      startDate: string,
+      endDate: string
+    ): number | undefined {
+      return baseGraph.getGatewayCost(entryCityId, exitCityId, startDate, endDate);
+    },
+    getHotelOptionsV3(
+      cityId: string,
+      checkInDate: string,
+      checkOutDate: string
+    ): readonly HotelOptionV3[] | undefined {
+      if (baseGraph.getHotelOptionsV3 !== undefined) {
+        const existing = baseGraph.getHotelOptionsV3(cityId, checkInDate, checkOutDate);
+        if (existing !== undefined && existing.length > 0) {
+          return existing;
+        }
+      }
+      let baseStayUsd = 0;
+      let cursor = checkInDate;
+      let guard = 0;
+      while (cursor < checkOutDate && guard < 35) {
+        const nightUsd = baseGraph.getHotelPrice(cityId, cursor);
+        if (nightUsd === undefined || !Number.isFinite(nightUsd)) {
+          return undefined;
+        }
+        baseStayUsd += nightUsd;
+        cursor = addDaysIso(cursor, 1);
+        guard += 1;
+      }
+      if (guard === 0) {
+        return undefined;
+      }
+      const baseCents = Math.max(100, Math.round(baseStayUsd * 100));
+      // Strictly BookableMoney cash totals: perks & verified credits are NEVER subtracted from totalCents
+      return [
+        {
+          propertyKey: `${cityId}:value_3star`,
+          tierBand: '3_star',
+          qualityScore: 5.0,
+          totalCents: baseCents,
+          payAtPropertyCents: 0,
+          isPrepaid: true,
+          freeBreakfast: false,
+          lateCheckout: false,
+          loungeAccess: false,
+          verifiedCreditCents: 0,
+          cardProgramTags: [],
+        },
+        {
+          propertyKey: `${cityId}:boutique_4star`,
+          tierBand: '4_star',
+          qualityScore: 7.4,
+          totalCents: Math.round(baseCents * 1.38),
+          payAtPropertyCents: 0,
+          isPrepaid: true,
+          freeBreakfast: true,
+          lateCheckout: false,
+          loungeAccess: false,
+          verifiedCreditCents: 0,
+          cardProgramTags: ['chase_edit'],
+        },
+        {
+          propertyKey: `${cityId}:luxury_5star`,
+          tierBand: '5_star',
+          qualityScore: 9.1,
+          totalCents: Math.round(baseCents * 2.05),
+          payAtPropertyCents: Math.round(baseCents * 2.05),
+          isPrepaid: false,
+          freeBreakfast: true,
+          lateCheckout: true,
+          loungeAccess: true,
+          verifiedCreditCents: 10_000,
+          cardProgramTags: ['amex_fhr', 'chase_edit'],
+        },
+      ];
+    },
+  };
+}
+
+function deriveV3Params(
+  answers: DreamElicitationAnswers,
+  overrides?: Partial<UtilityV3Params>
+): UtilityV3Params {
+  const lambdaBase =
+    answers.comfortBudget === 'luxury'
+      ? 85.0
+      : answers.comfortBudget === 'value'
+        ? 50.0
+        : DEFAULT_UTILITY_V3_PARAMS.lambda;
+  const amenityBase =
+    answers.comfortBudget === 'luxury'
+      ? 1.55
+      : answers.comfortBudget === 'value'
+        ? 0.65
+        : DEFAULT_UTILITY_V3_PARAMS.w_amenity;
+  const tauScaleBase =
+    answers.paceDepth === 'slow_deep'
+      ? 1.25
+      : answers.paceDepth === 'fast_highlights'
+        ? 0.8
+        : DEFAULT_UTILITY_V3_PARAMS.tauScale;
+  const streamWeights =
+    answers.experienceFocus === 'food_culture'
+      ? { w_food: 0.55, w_sights: 0.35, w_beach: 0.10 }
+      : answers.experienceFocus === 'coast_scenery'
+        ? { w_food: 0.30, w_sights: 0.30, w_beach: 0.40 }
+        : {
+            w_food: DEFAULT_UTILITY_V3_PARAMS.w_food,
+            w_sights: DEFAULT_UTILITY_V3_PARAMS.w_sights,
+            w_beach: DEFAULT_UTILITY_V3_PARAMS.w_beach,
+          };
+
+  const merged: UtilityV3Params = {
+    ...DEFAULT_UTILITY_V3_PARAMS,
+    lambda: lambdaBase,
+    w_amenity: amenityBase,
+    tauScale: tauScaleBase,
+    ...streamWeights,
+    ...overrides,
+  };
+  const weightSum = merged.w_food + merged.w_sights + merged.w_beach;
+  if (weightSum > 0 && Math.abs(weightSum - 1) > 1e-6) {
+    return {
+      ...merged,
+      w_food: merged.w_food / weightSum,
+      w_sights: merged.w_sights / weightSum,
+      w_beach: merged.w_beach / weightSum,
+    };
+  }
+  return merged;
 }
 
 function mapToSolverElicitation(
@@ -298,6 +555,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const answers = parsed.data;
+  const v3Options = parsed.v3Options;
   // Parse natural-language dreamPrompt via lightweight LLM (Gemini 2.5 Flash-Lite) when enabled,
   // or cleanly via the deterministic local parser when no key is set or disabled.
   const parsedIntent = await parseDreamIntent(answers.dreamPrompt);
@@ -459,8 +717,84 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
   );
 
+  if (v3Options.utilityVersion === 'v3') {
+    const v3Graph = buildV3EnrichedGraph(graph);
+    const v3Params = deriveV3Params(answers, v3Options.v3ParamOverrides);
+    const paretoV3Result = solveTripParetoFrontierV3(spec, v3Graph, {
+      utilityVersion: 'v3',
+      utilityV3Params: v3Params,
+      ...(v3Options.softBudgetCents !== undefined
+        ? { softBudgetCents: v3Options.softBudgetCents }
+        : {}),
+      beamWidth: 80,
+      maxResults: 5,
+    });
+
+    const serializeParetoPoint = (
+      pt: (typeof paretoV3Result.frontier)[number]
+    ) => ({
+      alpha: pt.alpha,
+      totalCashCostCents: pt.totalCostCents,
+      modeledTotalUsd: Math.round(pt.totalCostCents / 100),
+      enjoymentUtils: Number(pt.enjoymentUtils.toFixed(2)),
+      netUtilityDollars: Number(pt.netUtilityDollars.toFixed(2)),
+      curvedUtilityDollars: Number(
+        (pt.curvedUtilityDollars ?? pt.netUtilityDollars).toFixed(2)
+      ),
+      stops: pt.itinerary.stops.map((s) => ({
+        cityId: s.cityId,
+        city: s.cityName,
+        nights: s.nights,
+        hotelCashCostUsd: s.hotelCostUsd,
+        selectedHotelKey: s.selectedHotelKey ?? null,
+      })),
+      breakdown: pt.breakdown,
+      truthLabel: 'estimate' as const,
+      quarantinedNote:
+        'Modeled Utility v3 estimate — perks & credits are evaluated in utility only and never netted into BookableMoney cash totals.',
+    });
+
+    return NextResponse.json({
+      quarantinedModeled: true,
+      utilityVersion: 'v3' as const,
+      truthDisclaimer:
+        'All solver outputs use quarantined calibration priors (truthLabel: "estimate"). Never treat modeled totals as live checkout fares. Hotel perks and contingent card credits are NEVER netted into BookableMoney cash totals.',
+      parsedIntent,
+      providerStatus,
+      routeMeta,
+      cardRoutingSummary,
+      preferenceSummary: elicited.summary,
+      derivedParams: {
+        lambda: config.lambdaUsdPerUtil,
+        mu: config.hopPenaltyUsd,
+        B: config.varietyB2,
+        anchorDepthWeight: config.anchorDepthWeight,
+        doorHourUsd: config.frictionUsdPerHour,
+      },
+      utilityV3Params: v3Params,
+      ...(v3Options.softBudgetCents !== undefined
+        ? { softBudgetCents: v3Options.softBudgetCents }
+        : {}),
+      utilityV3Breakdown: paretoV3Result.budgetOptimal?.breakdown ?? null,
+      paretoFrontierV3: {
+        frontier: paretoV3Result.frontier.map(serializeParetoPoint),
+        budgetOptimal:
+          paretoV3Result.budgetOptimal !== null
+            ? serializeParetoPoint(paretoV3Result.budgetOptimal)
+            : null,
+        tradeOffs: paretoV3Result.tradeOffs,
+        evaluatedAlphas: paretoV3Result.evaluatedAlphas,
+      },
+      worthDeciding,
+      topDateRanges,
+      paretoFrontier,
+      extensionScout,
+    });
+  }
+
   return NextResponse.json({
     quarantinedModeled: true,
+    utilityVersion: 'v2' as const,
     truthDisclaimer:
       'All solver outputs use quarantined hand-set calibration priors (truthLabel: "estimate"). Never treat modeled totals as live checkout fares. Unverified and contingent card credits are never netted into headline totals.',
     parsedIntent,

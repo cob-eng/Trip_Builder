@@ -1,13 +1,29 @@
 import {
   attachFreshness,
   DEFAULT_OBSERVATION_MAX_AGE_MS,
+  isEarlyArrivalTime,
+  readFreshBookableHotels,
+  readStage0CacheSnapshot,
+  upsertBookableFlightsBatch,
+  upsertBookableHotelsBatch,
+  type BatchUpsertResult,
   type CacheLookupQuery,
+  type CachedFlightArcRow,
+  type CachedHotelStayRow,
+  type CachedPriceGapRow,
   type FreshnessOptions,
   type GapReason,
+  type HotelCacheLookupKey,
   type InsertGapObservationInput,
   type InsertObservationInput,
+  type ManagedPool,
   type ObservationWithFreshness,
   type PriceObservationRow,
+  type QueryExecutor,
+  type Stage0CacheQuery,
+  type Stage0CacheSnapshot,
+  type UpsertFlightArcInput,
+  type UpsertHotelStayInput,
 } from '@tripbuilder/db';
 import type { FetchRequest, ProviderAdapter } from './adapter.js';
 import type { ProviderCooldownTracker } from './cooldown.js';
@@ -325,4 +341,225 @@ export class CacheFirstExecutor {
       refreshRunId: meta.refreshRunId,
     };
   }
+}
+
+// ============================================================================
+// Tiered Price Cache (003) Stage 0 Precedence & Stage 2a -> 2b Handoff Helpers
+// ============================================================================
+
+export type Stage0PrecedenceResult<TBookable, TModeled> =
+  | {
+      readonly kind: 'bookable';
+      readonly truthStatus: 'cached';
+      readonly items: readonly TBookable[];
+    }
+  | {
+      readonly kind: 'gap';
+      readonly truthStatus: 'gap';
+      readonly gap: CachedPriceGapRow;
+    }
+  | {
+      readonly kind: 'modeled';
+      readonly truthStatus: 'estimate';
+      readonly items: readonly TModeled[];
+    }
+  | {
+      readonly kind: 'miss';
+      readonly truthStatus: 'gap';
+      readonly gapReason: 'not_researched';
+    };
+
+/**
+ * Enforces strict Stage 0 tiered-cache read precedence:
+ *   fresh BookableMoney > active price_gap_cache > fresh ModeledMoney > cache miss.
+ */
+export function resolveStage0SlotPrecedence<TBookable, TModeled>(input: {
+  readonly bookableRows: readonly TBookable[];
+  readonly activeGaps: readonly CachedPriceGapRow[];
+  readonly modeledRows: readonly TModeled[];
+}): Stage0PrecedenceResult<TBookable, TModeled> {
+  if (input.bookableRows.length > 0) {
+    return {
+      kind: 'bookable',
+      truthStatus: 'cached',
+      items: input.bookableRows,
+    };
+  }
+
+  if (input.activeGaps.length > 0) {
+    const sortedGaps = [...input.activeGaps].sort(
+      (a, b) => b.observedAt.getTime() - a.observedAt.getTime(),
+    );
+    const freshestGap = sortedGaps[0];
+    if (freshestGap) {
+      return {
+        kind: 'gap',
+        truthStatus: 'gap',
+        gap: freshestGap,
+      };
+    }
+  }
+
+  if (input.modeledRows.length > 0) {
+    return {
+      kind: 'modeled',
+      truthStatus: 'estimate',
+      items: input.modeledRows,
+    };
+  }
+
+  return {
+    kind: 'miss',
+    truthStatus: 'gap',
+    gapReason: 'not_researched',
+  };
+}
+
+export interface Stage0ReadResult {
+  readonly paused: boolean;
+  readonly snapshot: Stage0CacheSnapshot;
+}
+
+/**
+ * Executes Stage 0 tiered-cache read sequentially over ONE pool client via readStage0CacheSnapshot.
+ * Respects REFRESH_PAUSED=true (zero outbound calls).
+ */
+export async function executeStage0TieredCacheRead(
+  pool: ManagedPool,
+  query: Stage0CacheQuery,
+  options: { readonly isRefreshPaused?: (() => boolean) | undefined } = {},
+): Promise<Stage0ReadResult> {
+  const paused = (options.isRefreshPaused ?? (() => isRefreshPausedFromEnv()))();
+  const snapshot = await readStage0CacheSnapshot(pool, query);
+  return { paused, snapshot };
+}
+
+export interface FlightArrivalAlignment {
+  readonly checkInDate: string;
+  readonly arrivalLocalTime: string | null;
+  readonly earlyArrivalWarning: boolean;
+  readonly earlyArrivalNote: string | null;
+}
+
+/**
+ * Derives hotel check_in_date strictly from observed flight arrival_local_date (never mutating
+ * checkInDate silently) and flags arrivals before 06:00:00 local time.
+ */
+export function deriveHotelAlignmentFromFlight(
+  flight: Pick<CachedFlightArcRow, 'arrivalLocalDate' | 'arrivalLocalTime'>,
+): FlightArrivalAlignment {
+  const arrivalLocalTime = flight.arrivalLocalTime ?? null;
+  const earlyArrivalWarning = isEarlyArrivalTime(arrivalLocalTime);
+  return {
+    checkInDate: flight.arrivalLocalDate,
+    arrivalLocalTime,
+    earlyArrivalWarning,
+    earlyArrivalNote: earlyArrivalWarning
+      ? `Pre-dawn arrival (${arrivalLocalTime}) on ${flight.arrivalLocalDate} precedes standard 15:00 hotel check-in; consider early check-in or daytime transit buffer.`
+      : null,
+  };
+}
+
+export interface Stage2HotelSlotRequest {
+  readonly flight: Pick<CachedFlightArcRow, 'arrivalLocalDate' | 'arrivalLocalTime'>;
+  readonly citySlug: string;
+  readonly checkOutDate: string;
+  readonly adults?: number | undefined;
+  readonly tierBand?: HotelCacheLookupKey['tierBand'] | undefined;
+  readonly currencyCode?: string | undefined;
+}
+
+export interface Stage2HandoffInput {
+  readonly verifiedFlights: readonly UpsertFlightArcInput[];
+  readonly hotelSlots: readonly Stage2HotelSlotRequest[];
+  readonly verifyMissingHotels?:
+    | ((missingKeys: readonly HotelCacheLookupKey[]) => Promise<readonly UpsertHotelStayInput[]>)
+    | undefined;
+  readonly isRefreshPaused?: (() => boolean) | undefined;
+}
+
+export interface Stage2HandoffResult {
+  readonly paused: boolean;
+  readonly flightUpsert: BatchUpsertResult | null;
+  readonly hotelUpsert: BatchUpsertResult | null;
+  readonly cachedHotels: readonly CachedHotelStayRow[];
+  readonly missingHotelKeys: readonly HotelCacheLookupKey[];
+  readonly alignments: readonly (FlightArrivalAlignment & { readonly citySlug: string })[];
+}
+
+/**
+ * Wires Stage 2a -> Stage 2b alignment handoff:
+ *  1. Flushes Stage 2a verified flights via upsertBookableFlightsBatch (clears matching flight_arc gaps).
+ *  2. Derives hotel check_in_date strictly from arrival_local_date + attaches <06:00 early-arrival warnings.
+ *  3. Reads fresh BookableMoney hotels (top-3 overall + top-2 card-program), verifies only misses
+ *     when REFRESH_PAUSED=false, and flushes via upsertBookableHotelsBatch.
+ */
+export async function runStage2aTo2bHandoff(
+  db: QueryExecutor,
+  input: Stage2HandoffInput,
+): Promise<Stage2HandoffResult> {
+  const paused = (input.isRefreshPaused ?? (() => isRefreshPausedFromEnv()))();
+
+  const flightUpsert =
+    input.verifiedFlights.length > 0
+      ? await upsertBookableFlightsBatch(db, input.verifiedFlights, { bestEffort: true })
+      : null;
+
+  const alignments = input.hotelSlots.map((slot) => ({
+    citySlug: slot.citySlug,
+    ...deriveHotelAlignmentFromFlight(slot.flight),
+  }));
+
+  const hotelKeys: HotelCacheLookupKey[] = input.hotelSlots.map((slot, idx) => ({
+    citySlug: slot.citySlug,
+    checkInDate: alignments[idx]!.checkInDate,
+    checkOutDate: slot.checkOutDate,
+    adults: slot.adults ?? 2,
+    tierBand: slot.tierBand ?? 'mid',
+    currencyCode: slot.currencyCode ?? 'USD',
+  }));
+
+  const cachedHotels =
+    hotelKeys.length > 0 ? await readFreshBookableHotels(db, hotelKeys) : [];
+
+  const hitKeys = new Set(
+    cachedHotels.map(
+      (h) =>
+        `${h.citySlug}:${h.checkInDate}:${h.checkOutDate}:${h.adults}:${h.tierBand}:${h.currencyCode}`,
+    ),
+  );
+
+  const missingHotelKeys = hotelKeys.filter((k) => {
+    const key = `${k.citySlug.trim().toLowerCase()}:${k.checkInDate}:${k.checkOutDate}:${k.adults ?? 2}:${k.tierBand ?? 'mid'}:${(k.currencyCode ?? 'USD').trim().toUpperCase()}`;
+    return !hitKeys.has(key);
+  });
+
+  if (paused || missingHotelKeys.length === 0 || !input.verifyMissingHotels) {
+    return {
+      paused,
+      flightUpsert,
+      hotelUpsert: null,
+      cachedHotels,
+      missingHotelKeys,
+      alignments,
+    };
+  }
+
+  const newlyVerified = await input.verifyMissingHotels(missingHotelKeys);
+  const hotelUpsert =
+    newlyVerified.length > 0
+      ? await upsertBookableHotelsBatch(db, newlyVerified, { bestEffort: true })
+      : null;
+
+  const refreshedHotels =
+    newlyVerified.length > 0 ? await readFreshBookableHotels(db, hotelKeys) : cachedHotels;
+
+  return {
+    paused,
+    flightUpsert,
+    hotelUpsert,
+    cachedHotels: refreshedHotels,
+    missingHotelKeys,
+    alignments,
+  };
 }

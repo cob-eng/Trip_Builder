@@ -14,7 +14,9 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test --test-reporter=dot dist/__tests__/tiered-cache.test.js",
+    "test:verbose": "npm run build && node --test dist/__tests__/tiered-cache.test.js"
   },
   "dependencies": {
     "pg": "^8.13.1"

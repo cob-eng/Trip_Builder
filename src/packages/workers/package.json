@@ -15,8 +15,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test --test-reporter=dot dist/__tests__/workers.test.js dist/__tests__/free-adapters.test.js dist/__tests__/hybrid-dream-pipeline.test.js",
-    "test:verbose": "npm run build && node --test dist/__tests__/workers.test.js dist/__tests__/free-adapters.test.js dist/__tests__/hybrid-dream-pipeline.test.js"
+    "test": "npm run build && node --test --test-reporter=dot dist/__tests__/workers.test.js dist/__tests__/free-adapters.test.js dist/__tests__/hybrid-dream-pipeline.test.js dist/__tests__/tiered-cache-workers.test.js",
+    "test:verbose": "npm run build && node --test dist/__tests__/workers.test.js dist/__tests__/free-adapters.test.js dist/__tests__/hybrid-dream-pipeline.test.js dist/__tests__/tiered-cache-workers.test.js"
   },
   "dependencies": {
     "@tripbuilder/db": "*"

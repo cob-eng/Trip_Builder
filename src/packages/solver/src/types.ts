@@ -3,6 +3,14 @@
  * Zero Node/DOM/framework dependencies.
  */
 
+import type {
+  CityProfileV3,
+  HotelOptionV3,
+  ScheduleTrapFlags,
+  TransitMode,
+  UtilityV3Breakdown,
+} from './utility-v3.js';
+
 export type SolverTruthStatus = 'live' | 'cached' | 'stale' | 'estimate' | 'gap';
 
 export type SatiationForm = 'normalized_exp' | 'asymptotic_exp';
@@ -24,6 +32,8 @@ export interface CityNode {
   readonly defaultHotelUsdPerNight?: number;
   readonly truthStatus?: SolverTruthStatus;
   readonly source?: string;
+  readonly v3Profile?: CityProfileV3;
+  readonly hotelOptionsV3?: readonly HotelOptionV3[];
 }
 
 export interface DatedArc {
@@ -36,6 +46,8 @@ export interface DatedArc {
   readonly durationHours?: number;
   readonly mode?: 'ground' | 'flight';
   readonly truthStatus?: SolverTruthStatus;
+  readonly v3TransitMode?: TransitMode;
+  readonly scheduleTraps?: ScheduleTrapFlags;
 }
 
 export interface HotelRate {
@@ -98,6 +110,7 @@ export interface ItineraryStop {
   readonly checkOutDate: string;
   readonly isAnchor: boolean;
   readonly hotelCostUsd: number;
+  readonly selectedHotelKey?: string;
   /** Optional 0-night day trips attached to this anchor stay (<= 121 km / ~75 mi) */
   readonly dayTrips?: readonly DayTripArc[];
 }
@@ -141,6 +154,7 @@ export interface SolveResult {
   readonly valueUsd: number;
   readonly effectiveCostUsd: number;
   readonly breakdown: UtilityBreakdown;
+  readonly utilityV3Breakdown?: UtilityV3Breakdown;
   readonly labels: readonly ItineraryLabel[];
 }
 

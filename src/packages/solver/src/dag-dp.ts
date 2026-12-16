@@ -20,6 +20,20 @@ import {
   type ScorableArc,
   type ScorableStop,
 } from './utility.js';
+import {
+  computeCityStayNodeUtilityV3,
+  computeTransitionArcCostV3,
+  resolveUtilityV3Params,
+  type CityProfileV3,
+  type HotelOptionV3,
+  type StayNodeUtilityV3Result,
+  type TransitMode,
+  type UtilityV3ArcBreakdown,
+  type UtilityV3Breakdown,
+  type UtilityV3Params,
+  type UtilityV3StopBreakdown,
+  type UtilityVersion,
+} from './utility-v3.js';
 
 export interface SolverGraph {
   readonly cities: readonly CityNode[];
@@ -31,6 +45,12 @@ export interface SolverGraph {
     startDate: string,
     endDate: string
   ): number | undefined;
+  /** Optional Utility v3 dated hotel candidate lookup for [checkInDate, checkOutDate) */
+  getHotelOptionsV3?(
+    cityId: string,
+    checkInDate: string,
+    checkOutDate: string
+  ): readonly HotelOptionV3[] | undefined;
 }
 
 export interface DagDpOptions {
@@ -41,6 +61,14 @@ export interface DagDpOptions {
   readonly maxResults?: number;
   /** Number of top ranked itineraries returned in solveTripDP.topItineraries (default: 4, clamped 3..4 when available) */
   readonly topK?: number;
+  /** Utility model version (default: 'v2' to preserve legacy parity) */
+  readonly utilityVersion?: UtilityVersion;
+  /** Optional Utility v3 structural parameter overrides (active when utilityVersion === 'v3') */
+  readonly utilityV3Params?: Partial<UtilityV3Params>;
+  /** Scalar cash cost multiplier alpha for bi-objective Pareto sweeps (default: 1.0) */
+  readonly costMultiplierAlpha?: number;
+  /** Optional soft budget threshold in integer cents for outer quadratic penalty reporting */
+  readonly softBudgetCents?: number;
 }
 
 export interface InvariantCheckResult {
@@ -352,6 +380,10 @@ export function solveDagDp(
   graph: SolverGraph,
   options: DagDpOptions = {}
 ): SolveResult[] {
+  if ((options.utilityVersion ?? 'v2') === 'v3') {
+    return solveDagDpV3(spec, graph, options);
+  }
+
   const cities = graph.cities;
   if (cities.length === 0 || spec.totalNights <= 0) {
     return [];
@@ -754,6 +786,807 @@ export function solveDagDp(
   });
 
   const labeled = attachLabels(rawResults);
+  return labeled.slice(0, maxResults);
+}
+
+interface StayTrackV3 {
+  readonly cityIdx: number;
+  readonly nights: number;
+  readonly checkInDay: number;
+  readonly hotelCostCents: number;
+  readonly selectedHotelKey: string | null;
+}
+
+interface DpLabelV3 {
+  readonly cityIdx: number;
+  readonly visitedMask: number;
+  readonly stayNights: number;
+  readonly extUsed: number;
+  readonly hotelCostCents: number;
+  readonly hopCostCents: number;
+  readonly frictionUsd: number;
+  readonly doorHours: number;
+  readonly enjoymentUtils: number;
+  readonly alphaEffectiveCostUsd: number;
+  readonly stays: readonly StayTrackV3[];
+  readonly arcs: readonly DatedArc[];
+}
+
+function deriveDefaultCityProfileV3(city: CityNode): CityProfileV3 {
+  if (city.v3Profile !== undefined) {
+    return city.v3Profile;
+  }
+  const baseQuality = Math.min(10, Math.max(0, city.qualityA));
+  return {
+    cityId: city.id,
+    foodScore: baseQuality,
+    sightsScore: baseQuality,
+    beachScore: city.isIsland === true ? baseQuality : 0,
+    baseTau: city.tau,
+    cuisineFamily: city.country.trim().toLowerCase(),
+    archetype: city.isIsland === true ? 'resort' : 'urban_culinary',
+    tzOffsetHours: Math.round(city.lon / 15),
+  };
+}
+
+function resolveTransitModeV3(
+  arc: DatedArc,
+  fromCity: CityNode,
+  toCity: CityNode
+): TransitMode {
+  if (arc.v3TransitMode !== undefined) {
+    return arc.v3TransitMode;
+  }
+  if (arc.mode === 'ground') {
+    return fromCity.isIsland === true || toCity.isIsland === true ? 'ferry' : 'high_speed_rail';
+  }
+  return 'flight_economy';
+}
+
+function dominatesLabelV3(a: DpLabelV3, b: DpLabelV3): boolean {
+  if (a.stayNights !== b.stayNights || a.extUsed > b.extUsed) {
+    return false;
+  }
+  const costBetterOrEq = a.alphaEffectiveCostUsd <= b.alphaEffectiveCostUsd + EPS;
+  const hrsBetterOrEq = a.doorHours <= b.doorHours + EPS;
+  const utilBetterOrEq = a.enjoymentUtils >= b.enjoymentUtils - EPS;
+  if (!costBetterOrEq || !hrsBetterOrEq || !utilBetterOrEq) {
+    return false;
+  }
+  return (
+    a.alphaEffectiveCostUsd < b.alphaEffectiveCostUsd - EPS ||
+    a.doorHours < b.doorHours - EPS ||
+    a.enjoymentUtils > b.enjoymentUtils + EPS ||
+    a.extUsed < b.extUsed
+  );
+}
+
+function insertParetoBucketV3(bucket: DpLabelV3[], candidate: DpLabelV3): void {
+  for (const existing of bucket) {
+    if (dominatesLabelV3(existing, candidate)) {
+      return;
+    }
+    if (
+      existing.stayNights === candidate.stayNights &&
+      existing.extUsed === candidate.extUsed &&
+      Math.abs(existing.alphaEffectiveCostUsd - candidate.alphaEffectiveCostUsd) <= EPS &&
+      Math.abs(existing.doorHours - candidate.doorHours) <= EPS &&
+      Math.abs(existing.enjoymentUtils - candidate.enjoymentUtils) <= EPS
+    ) {
+      return;
+    }
+  }
+  for (let i = bucket.length - 1; i >= 0; i -= 1) {
+    const existing = bucket[i];
+    if (existing !== undefined && dominatesLabelV3(candidate, existing)) {
+      bucket.splice(i, 1);
+    }
+  }
+  bucket.push(candidate);
+}
+
+function pruneLayerBeamV3(
+  buckets: Map<string, DpLabelV3[]>,
+  beamWidth: number,
+  lambda: number
+): Map<string, DpLabelV3[]> {
+  let totalLabels = 0;
+  for (const list of buckets.values()) {
+    totalLabels += list.length;
+  }
+  if (totalLabels <= beamWidth) {
+    return buckets;
+  }
+
+  const all: Array<{ key: string; label: DpLabelV3; score: number }> = [];
+  for (const [key, list] of buckets.entries()) {
+    for (const label of list) {
+      all.push({
+        key,
+        label,
+        score: lambda * label.enjoymentUtils - label.alphaEffectiveCostUsd,
+      });
+    }
+  }
+
+  all.sort((a, b) => b.score - a.score);
+  const kept = new Map<string, DpLabelV3[]>();
+  const limit = Math.min(beamWidth, all.length);
+  for (let i = 0; i < limit; i += 1) {
+    const entry = all[i];
+    if (entry === undefined) {
+      continue;
+    }
+    const arr = kept.get(entry.key);
+    if (arr === undefined) {
+      kept.set(entry.key, [entry.label]);
+    } else {
+      arr.push(entry.label);
+    }
+  }
+  return kept;
+}
+
+/**
+ * Utility v3 time-expanded DAG DP using strictly additive node/arc weights:
+ *   Maximize: lambda * E(x) - alpha * C(x) - FrictionDollars(x)
+ * Preserves BookableMoney cash separation (hotel perks/credits never netted into cash cost).
+ */
+function solveDagDpV3(
+  spec: TripSpec,
+  graph: SolverGraph,
+  options: DagDpOptions
+): SolveResult[] {
+  const cities = graph.cities;
+  if (cities.length === 0 || spec.totalNights <= 0) {
+    return [];
+  }
+  if (cities.length > 30) {
+    throw new RangeError(
+      `solveDagDp supports at most 30 cities per bitmask solve (prefilter corridor first); received ${String(cities.length)}`
+    );
+  }
+
+  const params: UtilityV3Params = resolveUtilityV3Params(options.utilityV3Params);
+  const alpha = options.costMultiplierAlpha ?? 1.0;
+  const softBudgetCents = options.softBudgetCents;
+  const beamWidth = options.beamWidth ?? 200;
+  const maxResults = options.maxResults ?? 25;
+
+  const anchorSet = new Set<string>(spec.anchorIds);
+  const mustIncludeSet = new Set<string>(spec.mustIncludeIds ?? []);
+  const mustExcludeSet = new Set<string>(spec.mustExcludeIds ?? []);
+
+  const isAnchorByIdx: boolean[] = [];
+  const minNightsByIdx: number[] = [];
+  const profileByIdx: CityProfileV3[] = [];
+  let requiredMask = 0;
+
+  for (let i = 0; i < cities.length; i += 1) {
+    const city = cities[i];
+    if (city === undefined) {
+      continue;
+    }
+    const isAnchor = anchorSet.has(city.id) || (spec.anchorIds.length === 0 && city.isAnchor);
+    isAnchorByIdx.push(isAnchor);
+    minNightsByIdx.push(effectiveMinNights(city, isAnchor, spec));
+    profileByIdx.push(deriveDefaultCityProfileV3(city));
+    if (isAnchor || mustIncludeSet.has(city.id)) {
+      if (mustExcludeSet.has(city.id)) {
+        return [];
+      }
+      requiredMask |= 1 << i;
+    }
+  }
+
+  const cityIdSet = new Set(cities.map((c) => c.id));
+  for (const id of anchorSet) {
+    if (!cityIdSet.has(id)) {
+      return [];
+    }
+  }
+  for (const id of mustIncludeSet) {
+    if (!cityIdSet.has(id)) {
+      return [];
+    }
+  }
+
+  const datesByDay: string[] = [];
+  for (let d = 0; d <= spec.totalNights; d += 1) {
+    datesByDay.push(addDaysIso(spec.startDate, d));
+  }
+
+  const stayCache = new Map<string, StayNodeUtilityV3Result | null>();
+
+  function evaluateStay(
+    cityIdx: number,
+    checkInDay: number,
+    nights: number
+  ): StayNodeUtilityV3Result | null {
+    const cacheKey = `${String(cityIdx)}|${String(checkInDay)}|${String(nights)}`;
+    const cached = stayCache.get(cacheKey);
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    const city = cities[cityIdx];
+    const profile = profileByIdx[cityIdx];
+    const isAnchor = isAnchorByIdx[cityIdx] ?? false;
+    const checkInDate = datesByDay[checkInDay];
+    const checkOutDate = datesByDay[checkInDay + nights];
+    if (
+      city === undefined ||
+      profile === undefined ||
+      checkInDate === undefined ||
+      checkOutDate === undefined
+    ) {
+      stayCache.set(cacheKey, null);
+      return null;
+    }
+
+    let hotelOptions: readonly HotelOptionV3[] | undefined =
+      graph.getHotelOptionsV3 !== undefined
+        ? graph.getHotelOptionsV3(city.id, checkInDate, checkOutDate)
+        : undefined;
+
+    if (
+      (hotelOptions === undefined || hotelOptions.length === 0) &&
+      city.hotelOptionsV3 !== undefined &&
+      city.hotelOptionsV3.length > 0
+    ) {
+      hotelOptions = city.hotelOptionsV3.map((opt) => {
+        if (opt.nights !== undefined && opt.nights > 0 && opt.nights !== nights) {
+          const ratio = nights / opt.nights;
+          return {
+            ...opt,
+            totalCents: Math.round(opt.totalCents * ratio),
+            payAtPropertyCents: Math.round(opt.payAtPropertyCents * ratio),
+            nights,
+          };
+        }
+        return opt;
+      });
+    }
+
+    let result: StayNodeUtilityV3Result;
+    if (hotelOptions !== undefined && hotelOptions.length > 0) {
+      result = computeCityStayNodeUtilityV3(profile, nights, params, {
+        hotelOptions,
+        alpha,
+        isAnchor,
+      });
+    } else {
+      let sumUsd = 0;
+      for (let offset = 0; offset < nights; offset += 1) {
+        const dt = datesByDay[checkInDay + offset];
+        if (dt === undefined) {
+          stayCache.set(cacheKey, null);
+          return null;
+        }
+        const nightPrice = graph.getHotelPrice(city.id, dt);
+        if (nightPrice === undefined || !Number.isFinite(nightPrice)) {
+          stayCache.set(cacheKey, null);
+          return null;
+        }
+        sumUsd += nightPrice;
+      }
+      result = computeCityStayNodeUtilityV3(profile, nights, params, {
+        fallbackHotelCostCents: Math.round(sumUsd * 100),
+        alpha,
+        isAnchor,
+      });
+    }
+
+    stayCache.set(cacheKey, result);
+    return result;
+  }
+
+  let currentLayer = new Map<string, DpLabelV3[]>();
+
+  for (let i = 0; i < cities.length; i += 1) {
+    const city = cities[i];
+    const isAnchor = isAnchorByIdx[i];
+    const minN = minNightsByIdx[i];
+    if (city === undefined || isAnchor === undefined || minN === undefined) {
+      continue;
+    }
+    if (mustExcludeSet.has(city.id)) {
+      continue;
+    }
+    const extUsed = isAnchor ? 0 : 1;
+    if (extUsed > spec.maxExtensions) {
+      continue;
+    }
+
+    const stayEval = evaluateStay(i, 0, 1);
+    if (stayEval === null) {
+      continue;
+    }
+
+    const mask = 1 << i;
+    const cappedStay = Math.min(1, minN);
+    const key = `${String(i)}|${String(i)}|${String(mask)}|${String(cappedStay)}`;
+    const label: DpLabelV3 = {
+      cityIdx: i,
+      visitedMask: mask,
+      stayNights: 1,
+      extUsed,
+      hotelCostCents: stayEval.hotelCostCents,
+      hopCostCents: 0,
+      frictionUsd: 0,
+      doorHours: 0,
+      enjoymentUtils: stayEval.totalStayUtils,
+      alphaEffectiveCostUsd: alpha * stayEval.hotelCostDollars,
+      stays: [
+        {
+          cityIdx: i,
+          nights: 1,
+          checkInDay: 0,
+          hotelCostCents: stayEval.hotelCostCents,
+          selectedHotelKey: stayEval.selectedHotel?.propertyKey ?? null,
+        },
+      ],
+      arcs: [],
+    };
+    const bucket = currentLayer.get(key) ?? [];
+    insertParetoBucketV3(bucket, label);
+    currentLayer.set(key, bucket);
+  }
+
+  for (let d = 1; d < spec.totalNights; d += 1) {
+    const nightDate = datesByDay[d];
+    if (nightDate === undefined) {
+      break;
+    }
+    const nextLayer = new Map<string, DpLabelV3[]>();
+
+    for (const bucket of currentLayer.values()) {
+      for (const label of bucket) {
+        const u = label.cityIdx;
+        const cityU = cities[u];
+        const profileU = profileByIdx[u];
+        const minNU = minNightsByIdx[u];
+        if (cityU === undefined || profileU === undefined || minNU === undefined) {
+          continue;
+        }
+
+        // Transition 1: STAY one more night in city u
+        if (label.stayNights < cityU.maxNights) {
+          const lastStay = label.stays[label.stays.length - 1];
+          if (lastStay !== undefined) {
+            const newStayN = label.stayNights + 1;
+            const prevEval = evaluateStay(u, lastStay.checkInDay, label.stayNights);
+            const nextEval = evaluateStay(u, lastStay.checkInDay, newStayN);
+            if (prevEval !== null && nextEval !== null) {
+              const deltaUtils = nextEval.totalStayUtils - prevEval.totalStayUtils;
+              const deltaHotelCents = nextEval.hotelCostCents - prevEval.hotelCostCents;
+              const newHotelCostCents = label.hotelCostCents + deltaHotelCents;
+              const updatedLast: StayTrackV3 = {
+                cityIdx: lastStay.cityIdx,
+                nights: newStayN,
+                checkInDay: lastStay.checkInDay,
+                hotelCostCents: nextEval.hotelCostCents,
+                selectedHotelKey: nextEval.selectedHotel?.propertyKey ?? null,
+              };
+              const entryCityIdx = label.stays[0]?.cityIdx ?? u;
+              const cappedStay = Math.min(newStayN, minNU);
+              const nextKey = `${String(entryCityIdx)}|${String(u)}|${String(label.visitedMask)}|${String(cappedStay)}`;
+              const nextLabel: DpLabelV3 = {
+                cityIdx: u,
+                visitedMask: label.visitedMask,
+                stayNights: newStayN,
+                extUsed: label.extUsed,
+                hotelCostCents: newHotelCostCents,
+                hopCostCents: label.hopCostCents,
+                frictionUsd: label.frictionUsd,
+                doorHours: label.doorHours,
+                enjoymentUtils: label.enjoymentUtils + deltaUtils,
+                alphaEffectiveCostUsd:
+                  alpha * ((newHotelCostCents + label.hopCostCents) / 100) + label.frictionUsd,
+                stays: [...label.stays.slice(0, -1), updatedLast],
+                arcs: label.arcs,
+              };
+              const targetBucket = nextLayer.get(nextKey) ?? [];
+              insertParetoBucketV3(targetBucket, nextLabel);
+              nextLayer.set(nextKey, targetBucket);
+            }
+          }
+        }
+
+        // Transition 2: HOP to unvisited city v on day d
+        if (label.stayNights >= minNU) {
+          const remainingNights = spec.totalNights - d;
+          for (let v = 0; v < cities.length; v += 1) {
+            if ((label.visitedMask & (1 << v)) !== 0) {
+              continue;
+            }
+            const cityV = cities[v];
+            const profileV = profileByIdx[v];
+            const isAnchorV = isAnchorByIdx[v];
+            const minNV = minNightsByIdx[v];
+            if (
+              cityV === undefined ||
+              profileV === undefined ||
+              isAnchorV === undefined ||
+              minNV === undefined
+            ) {
+              continue;
+            }
+            if (mustExcludeSet.has(cityV.id)) {
+              continue;
+            }
+            if (remainingNights < minNV) {
+              continue;
+            }
+            const nextExt = label.extUsed + (isAnchorV ? 0 : 1);
+            if (nextExt > spec.maxExtensions) {
+              continue;
+            }
+
+            const rawArc = graph.getArc(cityU.id, cityV.id, nightDate);
+            if (rawArc === undefined || !Number.isFinite(rawArc.priceUsd)) {
+              continue;
+            }
+            const firstStayV = evaluateStay(v, d, 1);
+            if (firstStayV === null) {
+              continue;
+            }
+
+            const legHours = doorToDoorHours(cityU, cityV, rawArc.durationHours);
+            const transitMode = resolveTransitModeV3(rawArc, cityU, cityV);
+            const resolvedArc: DatedArc = {
+              ...rawArc,
+              durationHours: legHours,
+              v3TransitMode: transitMode,
+            };
+
+            const nextStopIndex = label.stays.length + 1;
+            const arcEval = computeTransitionArcCostV3(
+              profileU,
+              profileV,
+              transitMode,
+              legHours,
+              rawArc.priceUsd,
+              params,
+              {
+                ...(rawArc.scheduleTraps !== undefined
+                  ? { scheduleTraps: rawArc.scheduleTraps }
+                  : {}),
+                alpha,
+                nextStopIndex,
+                totalTripNights: spec.totalNights,
+              }
+            );
+
+            const entryCityIdx = label.stays[0]?.cityIdx ?? u;
+            const nextMask = label.visitedMask | (1 << v);
+            const cappedStay = Math.min(1, minNV);
+            const nextKey = `${String(entryCityIdx)}|${String(v)}|${String(nextMask)}|${String(cappedStay)}`;
+            const newHotelCostCents = label.hotelCostCents + firstStayV.hotelCostCents;
+            const newHopCostCents = label.hopCostCents + arcEval.transitCostCents;
+            const newFrictionUsd = label.frictionUsd + arcEval.arcFrictionDollars;
+
+            const nextLabel: DpLabelV3 = {
+              cityIdx: v,
+              visitedMask: nextMask,
+              stayNights: 1,
+              extUsed: nextExt,
+              hotelCostCents: newHotelCostCents,
+              hopCostCents: newHopCostCents,
+              frictionUsd: newFrictionUsd,
+              doorHours: label.doorHours + legHours,
+              enjoymentUtils:
+                label.enjoymentUtils + firstStayV.totalStayUtils + arcEval.netArcUtils,
+              alphaEffectiveCostUsd:
+                alpha * ((newHotelCostCents + newHopCostCents) / 100) + newFrictionUsd,
+              stays: [
+                ...label.stays,
+                {
+                  cityIdx: v,
+                  nights: 1,
+                  checkInDay: d,
+                  hotelCostCents: firstStayV.hotelCostCents,
+                  selectedHotelKey: firstStayV.selectedHotel?.propertyKey ?? null,
+                },
+              ],
+              arcs: [...label.arcs, resolvedArc],
+            };
+
+            const targetBucket = nextLayer.get(nextKey) ?? [];
+            insertParetoBucketV3(targetBucket, nextLabel);
+            nextLayer.set(nextKey, targetBucket);
+          }
+        }
+      }
+    }
+
+    currentLayer = pruneLayerBeamV3(nextLayer, beamWidth, params.lambda);
+  }
+
+  const endDate = datesByDay[spec.totalNights];
+  if (endDate === undefined) {
+    return [];
+  }
+
+  const rawResults: Array<{ result: SolveResult; alphaObj: number }> = [];
+
+  for (const bucket of currentLayer.values()) {
+    for (const label of bucket) {
+      const lastMinN = minNightsByIdx[label.cityIdx];
+      if (lastMinN === undefined || label.stayNights < lastMinN) {
+        continue;
+      }
+      if ((label.visitedMask & requiredMask) !== requiredMask) {
+        continue;
+      }
+
+      const firstStay = label.stays[0];
+      const lastStay = label.stays[label.stays.length - 1];
+      if (firstStay === undefined || lastStay === undefined) {
+        continue;
+      }
+      const entryCity = cities[firstStay.cityIdx];
+      const exitCity = cities[lastStay.cityIdx];
+      if (entryCity === undefined || exitCity === undefined) {
+        continue;
+      }
+
+      const gatewayCostUsd = graph.getGatewayCost(
+        entryCity.id,
+        exitCity.id,
+        spec.startDate,
+        endDate
+      );
+      if (gatewayCostUsd === undefined || !Number.isFinite(gatewayCostUsd)) {
+        continue;
+      }
+
+      const stops: ItineraryStop[] = [];
+      const stopBreakdowns: UtilityV3StopBreakdown[] = [];
+      let foodUtils = 0;
+      let sightsUtils = 0;
+      let beachUtils = 0;
+      let cityStreamUtils = 0;
+      let qualityAmenityUtils = 0;
+      let perkUtils = 0;
+      let perkDollars = 0;
+      let anchorDepthUtils = 0;
+      let hotelCashCostCents = 0;
+      let validStops = true;
+
+      for (const st of label.stays) {
+        const c = cities[st.cityIdx];
+        const isAnc = isAnchorByIdx[st.cityIdx];
+        const checkInDate = datesByDay[st.checkInDay];
+        const checkOutDate = datesByDay[st.checkInDay + st.nights];
+        const stayEval = evaluateStay(st.cityIdx, st.checkInDay, st.nights);
+        if (
+          c === undefined ||
+          isAnc === undefined ||
+          checkInDate === undefined ||
+          checkOutDate === undefined ||
+          stayEval === null
+        ) {
+          validStops = false;
+          break;
+        }
+        foodUtils += stayEval.foodUtils;
+        sightsUtils += stayEval.sightsUtils;
+        beachUtils += stayEval.beachUtils;
+        cityStreamUtils += stayEval.cityStreamUtils;
+        qualityAmenityUtils += stayEval.qualityAmenityUtils;
+        perkUtils += stayEval.perkUtils;
+        perkDollars += stayEval.perkDollars;
+        anchorDepthUtils += stayEval.anchorDepthUtils;
+        hotelCashCostCents += stayEval.hotelCostCents;
+
+        const selectedKey = stayEval.selectedHotel?.propertyKey;
+        stops.push({
+          cityId: c.id,
+          cityName: c.name,
+          nights: st.nights,
+          checkInDate,
+          checkOutDate,
+          isAnchor: isAnc,
+          hotelCostUsd: round2(stayEval.hotelCostDollars),
+          ...(selectedKey !== undefined ? { selectedHotelKey: selectedKey } : {}),
+        });
+        stopBreakdowns.push({
+          cityId: c.id,
+          nights: st.nights,
+          foodUtils: stayEval.foodUtils,
+          sightsUtils: stayEval.sightsUtils,
+          beachUtils: stayEval.beachUtils,
+          cityStreamUtils: stayEval.cityStreamUtils,
+          qualityAmenityUtils: stayEval.qualityAmenityUtils,
+          perkUtils: stayEval.perkUtils,
+          perkDollars: stayEval.perkDollars,
+          hotelCostCents: stayEval.hotelCostCents,
+          selectedHotelKey: stayEval.selectedHotel?.propertyKey ?? null,
+          bestCardProgramHotelKey: stayEval.bestCardProgramHotel?.propertyKey ?? null,
+        });
+      }
+
+      if (!validStops) {
+        continue;
+      }
+
+      const arcBreakdowns: UtilityV3ArcBreakdown[] = [];
+      let contrastUtils = 0;
+      let varietyUtils = 0;
+      let jetLagPenaltyUtils = 0;
+      let jetLagPenaltyDollars = 0;
+      let totalFrictionDollars = 0;
+      let transitCashCostCents = 0;
+      let totalDoorHours = 0;
+
+      for (let i = 0; i < label.arcs.length; i += 1) {
+        const arc = label.arcs[i];
+        const fromStay = label.stays[i];
+        const toStay = label.stays[i + 1];
+        if (arc === undefined || fromStay === undefined || toStay === undefined) {
+          continue;
+        }
+        const fromCity = cities[fromStay.cityIdx];
+        const toCity = cities[toStay.cityIdx];
+        const fromProfile = profileByIdx[fromStay.cityIdx];
+        const toProfile = profileByIdx[toStay.cityIdx];
+        if (
+          fromCity === undefined ||
+          toCity === undefined ||
+          fromProfile === undefined ||
+          toProfile === undefined
+        ) {
+          continue;
+        }
+        const transitMode = resolveTransitModeV3(arc, fromCity, toCity);
+        const legHours = arc.durationHours ?? doorToDoorHours(fromCity, toCity);
+        const arcEval = computeTransitionArcCostV3(
+          fromProfile,
+          toProfile,
+          transitMode,
+          legHours,
+          arc.priceUsd,
+          params,
+          {
+            ...(arc.scheduleTraps !== undefined ? { scheduleTraps: arc.scheduleTraps } : {}),
+            alpha,
+            nextStopIndex: i + 2,
+            totalTripNights: spec.totalNights,
+          }
+        );
+
+        contrastUtils += arcEval.contrastUtils;
+        varietyUtils += arcEval.varietyUtils;
+        jetLagPenaltyUtils += arcEval.jetLagPenaltyUtils;
+        jetLagPenaltyDollars += arcEval.jetLagPenaltyDollars;
+        totalFrictionDollars += arcEval.arcFrictionDollars;
+        transitCashCostCents += arcEval.transitCostCents;
+        totalDoorHours += arcEval.doorToDoorHours;
+
+        arcBreakdowns.push({
+          fromCityId: fromCity.id,
+          toCityId: toCity.id,
+          transitMode,
+          doorToDoorHours: arcEval.doorToDoorHours,
+          transitCostCents: arcEval.transitCostCents,
+          arcFrictionDollars: arcEval.arcFrictionDollars,
+          jetLagPenaltyUtils: arcEval.jetLagPenaltyUtils,
+          jetLagPenaltyDollars: arcEval.jetLagPenaltyDollars,
+          contrastUtils: arcEval.contrastUtils,
+          varietyUtils: arcEval.varietyUtils,
+        });
+      }
+
+      const gatewayCashCostCents = Math.max(0, Math.round(gatewayCostUsd * 100));
+      const totalCashCostCents =
+        hotelCashCostCents + transitCashCostCents + gatewayCashCostCents;
+      const totalCashCostDollars = totalCashCostCents / 100;
+
+      const enjoymentUtils =
+        cityStreamUtils +
+        qualityAmenityUtils +
+        perkUtils +
+        anchorDepthUtils +
+        contrastUtils +
+        varietyUtils -
+        jetLagPenaltyUtils;
+      const grossEnjoymentDollars = params.lambda * enjoymentUtils;
+      const netUtilityDollars =
+        grossEnjoymentDollars - totalFrictionDollars - totalCashCostDollars;
+      const alphaObjectiveDollars =
+        grossEnjoymentDollars - alpha * totalCashCostDollars - totalFrictionDollars;
+      const overageDollars =
+        softBudgetCents !== undefined
+          ? Math.max(0, totalCashCostDollars - softBudgetCents / 100)
+          : 0;
+      const softBudgetPenaltyDollars = params.kappa * overageDollars * overageDollars;
+      const curvedUtilityDollars = netUtilityDollars - softBudgetPenaltyDollars;
+
+      const utilityV3Breakdown: UtilityV3Breakdown = {
+        utilityVersion: 'v3',
+        costMultiplierAlpha: alpha,
+        foodUtils,
+        sightsUtils,
+        beachUtils,
+        cityStreamUtils,
+        qualityAmenityUtils,
+        perkUtils,
+        perkDollars,
+        contrastUtils,
+        varietyUtils,
+        jetLagPenaltyUtils,
+        anchorDepthUtils,
+        enjoymentUtils,
+        grossEnjoymentDollars,
+        totalFrictionDollars,
+        jetLagPenaltyDollars,
+        totalCashCostCents,
+        totalCashCostDollars,
+        hotelCashCostCents,
+        transitCashCostCents,
+        gatewayCashCostCents,
+        netUtilityDollars,
+        alphaObjectiveDollars,
+        ...(softBudgetCents !== undefined ? { softBudgetCents } : {}),
+        softBudgetPenaltyDollars,
+        curvedUtilityDollars,
+        stops: stopBreakdowns,
+        arcs: arcBreakdowns,
+      };
+
+      const effectiveCostUsd = totalCashCostDollars + totalFrictionDollars;
+
+      const result: SolveResult = {
+        startDate: spec.startDate,
+        totalNights: spec.totalNights,
+        stops,
+        arcs: label.arcs,
+        totalCostUsd: round2(totalCashCostDollars),
+        gatewayCostUsd: round2(gatewayCashCostCents / 100),
+        hotelCostUsd: round2(hotelCashCostCents / 100),
+        hopCostUsd: round2(transitCashCostCents / 100),
+        doorHours: round2(totalDoorHours),
+        utils: round2(enjoymentUtils),
+        valueUsd: round2(alphaObjectiveDollars),
+        effectiveCostUsd: round2(effectiveCostUsd),
+        breakdown: {
+          cityUtils: cityStreamUtils + qualityAmenityUtils + perkUtils,
+          varietyUtils: varietyUtils + contrastUtils - jetLagPenaltyUtils,
+          anchorDepthUtils,
+          routePriorUtils: 0,
+          totalUtils: enjoymentUtils,
+          grossUtilityUsd: grossEnjoymentDollars,
+          transitFrictionUsd: totalFrictionDollars,
+          hopPenaltyUsd: 0,
+          totalCostUsd: totalCashCostDollars,
+          effectiveCostUsd,
+          valueUsd: alphaObjectiveDollars,
+          hops: label.arcs.length,
+          doorHours: totalDoorHours,
+          routePriorMatched: false,
+        },
+        utilityV3Breakdown,
+        labels: [],
+      };
+
+      rawResults.push({ result, alphaObj: alphaObjectiveDollars });
+    }
+  }
+
+  rawResults.sort((a, b) => {
+    const valDiff = b.alphaObj - a.alphaObj;
+    if (Math.abs(valDiff) > EPS) {
+      return valDiff;
+    }
+    const costDiff = a.result.totalCostUsd - b.result.totalCostUsd;
+    if (Math.abs(costDiff) > EPS) {
+      return costDiff;
+    }
+    return a.result.doorHours - b.result.doorHours;
+  });
+
+  const labeled = attachLabels(rawResults.map((x) => x.result));
   return labeled.slice(0, maxResults);
 }
 

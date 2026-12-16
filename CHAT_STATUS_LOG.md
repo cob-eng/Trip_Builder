@@ -363,3 +363,15 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
 ## 2026-12-16 Dark default + Dream LLM tuning
 DONE: dark default (tag known-good-2026-12-16-dark-default); LLM timeout 240s, maxOutputTokens 16384, model gemini-4-hydrogen. build/test/8 gates green.
 RISK: gemini-4-hydrogen times out >240s live; fallback parser active. NEXT: pick fast model via DREAM_LLM_MODEL.
+
+## 2026-12-16 — Option 2 v4 Tiered Price Cache (003) + Utility v3 & Bradley-Terry Calibration
+- **DONE:**
+  - Audited 3 Google Drive plans (`TripBuilderPort*`); recorded repo-alignment modifications in `docs/plans/PLAN_AUDIT_NOTES.md` (skipped superseded v1 cache draft).
+  - **Track A (Tiered Price Cache `003`):** Added `003_tiered_price_cache.sql` (+ `'provider_cooldown'` gap reason), `003_tiered_price_cache.down.sql`, `003_roles_and_grants.template.sql`, hardened `src/packages/db/src/pool.ts` (`max: 2` on `VERCEL`, `withClient`, cold-start 1-retry, `closePool`, zero `pg.types` mutation), `src/packages/db/src/tiered-cache.ts` (13 Bookable/Modeled batch read/upsert/gap/cooldown/Stage 0 functions with per-`stops_bucket` Pareto & top-3+top-2 Edit-card hotel guarantees), DB-backed cooldowns & Stage 0/2a->2b helpers in `@tripbuilder/workers`, hardened `/api/refresh/status` (rate limit + 5s `AbortSignal` + redacted degraded fallback), and `src/scripts/db/prune_expired_cache.mjs`.
+  - **Track B (Utility v3 & Calibration):** Added pure-TS `utility-v3.ts` (multi-stream Food/Sights/Beach, Day 1–3 normalized Weibull, hotel amenity uplift + unnetted verified perks, 7-entry mode/cabin friction + schedule traps, arc-additive Day-1 jet lag, pairwise contrast), wired version-flagged `utilityVersion: 'v2' | 'v3'` (default `'v2'`) into `dag-dp.ts` & `/api/solve`, added `pareto-frontier.ts` (9-alpha + 1-pass chordal refinement + canonical dedup + soft budget) and `elicitation-v3.ts` (5D online Gaussian posterior), plus pure-Python 3.12 `src/scripts/calibrate/calibrate_bradley_terry.py`.
+- **EVIDENCE:**
+  - Live PG16 (`127.0.0.1:5432/tripbuilder`): `003 up -> down -> up` PASS; 13/13 `@tripbuilder/db` integration tests PASS (`web_api_user` role/grants/gap-DELETE, `23514` CHECKs, 50k-row `EXPLAIN` flight `0.150ms` / hotel `0.233ms` Index Scan, PG16 HOT updates `158 -> 250`); `prune_expired_cache.mjs --reindex-brin` PASS (`38.38 MB`).
+  - Post-review full verification: `typecheck` exit 0, `build:vercel` exit 0, `npm run test` exit 0 (all workspaces), `calibrate_bradley_terry.py smoke-test` exit 0 (max WTP error `9.6%` <= 15%, CV log-loss `0.4246` < 0.45), `python scripts/verify/run_all.py --quiet` `ALL VERIFICATION GATES PASSED (8/8)`.
+  - Independent `code-reviewer` PASS (0 P0/P1) & `security-auditor` findings remediated (rate limit + error redaction on `/api/refresh/status`, booking-year/`endDate > startDate` + weight re-normalization on `/api/solve`).
+- **TAG:** `known-good-2026-12-16-cache-and-utility-v3` (local `main`; not pushed yet).
+- **RISK / NEXT:** Production Neon provisioning (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, and `003_roles_and_grants.template.sql`) remains a Jacob-only step; `REFRESH_PAUSED=true` stays enforced.
