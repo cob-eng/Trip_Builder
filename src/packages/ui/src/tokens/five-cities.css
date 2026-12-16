@@ -1638,11 +1638,11 @@ body.five-cities-page input[type="range"] {
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--ink);
-  padding: 12px;
+  padding: 14px;
   text-align: left;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 16px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -1652,10 +1652,10 @@ body.five-cities-page input[type="range"] {
 }
 
 .fc-exc-thumb-wrap {
-  width: 104px;
+  width: 184px;
   flex: none;
   aspect-ratio: 4 / 3;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--line);
   background: var(--chip);
@@ -1949,8 +1949,14 @@ body.five-cities-page input[type="range"] {
     padding: 12px 14px 14px;
   }
 
+  .fc-sheet .fc-exc-row {
+    padding: 12px;
+    gap: 12px;
+  }
+
   .fc-exc-thumb-wrap {
-    width: 82px;
+    width: 96px;
+    border-radius: 10px;
   }
 
   .fc-exc-name {
