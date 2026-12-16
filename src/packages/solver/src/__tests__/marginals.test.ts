@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import {
   buildLisbonAthensJuneGraph,
   computeExtensionMarginals,
+  solveTripDP,
   TUNED_UTILITY_CONFIG,
+  type SolverGraph,
   type TripSpec,
 } from '../index.js';
 
@@ -94,5 +96,69 @@ describe('@tripbuilder/solver — re-optimized extension marginals', () => {
         Math.abs(m.marginalCostUsd - (m.bestWith.totalCostUsd - m.bestWithout.totalCostUsd)) < 0.02
       );
     }
+  });
+
+  it('solves 21-night itineraries cleanly for 2 anchors (expanded maxNights) and 3 country anchors (Spain/Italy/Greece)', () => {
+    const base = buildLisbonAthensJuneGraph();
+    const expandedGraph: SolverGraph = {
+      cities: base.cities.map((c) =>
+        c.id === 'lisbon' || c.id === 'athens'
+          ? { ...c, maxNights: 13 }
+          : c.id === 'madrid'
+            ? { ...c, isAnchor: true, minNights: 3, maxNights: 10 }
+            : c,
+      ),
+      getHotelPrice: (cityId, date) => base.getHotelPrice(cityId, date),
+      getArc: (fromId, toId, date) => base.getArc(fromId, toId, date),
+      getGatewayCost: (entryId, exitId, start, end) =>
+        base.getGatewayCost(entryId, exitId, start, end),
+    };
+
+    const twoAnchorSpec: TripSpec = {
+      totalNights: 21,
+      startDate: '2027-06-03',
+      anchorIds: ['lisbon', 'athens'],
+      maxExtensions: 1,
+      anchorMinNights: { lisbon: 4, athens: 3 },
+      extensionMinNights: 2,
+    };
+    const twoReport = computeExtensionMarginals(twoAnchorSpec, expandedGraph, TUNED_UTILITY_CONFIG, {
+      extensionCityIds: ['porto', 'santorini'],
+    });
+    assert.equal(twoReport.baseline.stops.length, 2);
+    assert.equal(
+      twoReport.baseline.stops.reduce((s, x) => s + x.nights, 0),
+      21,
+    );
+
+    const threeAnchorSpec: TripSpec = {
+      totalNights: 21,
+      startDate: '2027-06-03',
+      anchorIds: ['madrid', 'lisbon', 'athens'],
+      maxExtensions: 1,
+      anchorMinNights: { madrid: 3, lisbon: 3, athens: 3 },
+      extensionMinNights: 2,
+    };
+    const dpRes = solveTripDP(threeAnchorSpec, expandedGraph, {
+      config: TUNED_UTILITY_CONFIG,
+      beamWidth: 120,
+      topK: 4,
+    });
+    assert.ok(dpRes.topItineraries.length > 0);
+    assert.equal(
+      dpRes.topItineraries[0]!.stops.reduce((s, x) => s + x.nights, 0),
+      21,
+    );
+    const threeReport = computeExtensionMarginals(
+      threeAnchorSpec,
+      expandedGraph,
+      TUNED_UTILITY_CONFIG,
+      { extensionCityIds: ['porto'] },
+    );
+    assert.equal(threeReport.baseline.stops.length, 3);
+    assert.equal(
+      threeReport.baseline.stops.reduce((s, x) => s + x.nights, 0),
+      21,
+    );
   });
 });

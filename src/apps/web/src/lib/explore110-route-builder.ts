@@ -209,24 +209,31 @@ export function buildExplore110DynamicRoute(
     }
   }
 
-  // If fewer than 2 explicit cities matched, match country names mentioned in rawPrompt / targetRegions
-  if (matchedCards.length < 2) {
+  // If fewer than 4 explicit cities matched, match distinct country names mentioned in rawPrompt / targetRegions (preserving prompt order)
+  if (matchedCards.length < 4) {
     const promptNorm = ` ${norm(`${parsedIntent.rawPrompt} ${parsedIntent.targetRegions.join(' ')}`)} `;
     const matchedCountries = new Set(matchedCards.map((c) => norm(c.country)));
+    const countryHits: Array<{ pos: number; card: DestinationGridCard }> = [];
     for (const card of sortedByScore) {
-      if (matchedCards.length >= 2) break;
       const cNorm = norm(card.country);
       if (!cNorm || matchedCountries.has(cNorm) || seenIds.has(card.id)) continue;
-      if (promptNorm.includes(` ${cNorm} `)) {
+      const pos = promptNorm.indexOf(` ${cNorm} `);
+      if (pos !== -1) {
         matchedCountries.add(cNorm);
-        seenIds.add(card.id);
-        matchedCards.push(card);
+        countryHits.push({ pos, card });
       }
+    }
+    countryHits.sort((a, b) => a.pos - b.pos);
+    for (const hit of countryHits) {
+      if (matchedCards.length >= 4) break;
+      if (seenIds.has(hit.card.id)) continue;
+      seenIds.add(hit.card.id);
+      matchedCards.push(hit.card);
     }
   }
 
   // Canonical Lisbon-Athens check: if user asked specifically for Lisbon + Athens (or gave no city/region hints),
-  // preserve the exact canonical Lisbon–Athens June graph for parity.
+  // preserve the exact canonical Lisbon–Athens June graph for parity (expanding anchor maxNights only for >20-night trips).
   const isDefaultLisbonAthens =
     (matchedCards.length === 0 && parsedIntent.targetRegions.length === 0) ||
     (matchedCards.length === 2 &&
@@ -236,7 +243,31 @@ export function buildExplore110DynamicRoute(
   if (isDefaultLisbonAthens) {
     const lisbonCard = destinations.find((d) => d.id === 'lisbon');
     const athensCard = destinations.find((d) => d.id === 'athens');
-    const graph = buildLisbonAthensJuneGraph();
+    const baseGraph = buildLisbonAthensJuneGraph();
+    const anchorMaxTotal = baseGraph.cities
+      .filter((c) => c.id === 'lisbon' || c.id === 'athens')
+      .reduce((acc, c) => acc + c.maxNights, 0);
+    const expandedAnchorMax = Math.ceil(effectiveNights / 2) + 2;
+    const graph: SolverGraph =
+      effectiveNights > anchorMaxTotal
+        ? {
+            cities: baseGraph.cities.map((c) =>
+              c.id === 'lisbon' || c.id === 'athens'
+                ? { ...c, maxNights: Math.max(c.maxNights, expandedAnchorMax) }
+                : c,
+            ),
+            getHotelPrice: (cityId, date) => baseGraph.getHotelPrice(cityId, date),
+            getArc: (fromId, toId, date) => baseGraph.getArc(fromId, toId, date),
+            getGatewayCost: (entryId, exitId, start, end) =>
+              baseGraph.getGatewayCost(entryId, exitId, start, end),
+            ...(baseGraph.getHotelOptionsV3
+              ? {
+                  getHotelOptionsV3: (cityId, ci, co) =>
+                    baseGraph.getHotelOptionsV3!(cityId, ci, co),
+                }
+              : {}),
+          }
+        : baseGraph;
     const spec: TripSpec = {
       totalNights: effectiveNights,
       startDate: answers.startDate,
@@ -294,7 +325,8 @@ export function buildExplore110DynamicRoute(
     .filter((d) => d.region === primaryRegion && !seenIds.has(d.id))
     .sort((a, b) => scoreCandidateForSelection(b) - scoreCandidateForSelection(a));
 
-  const anchors: DestinationGridCard[] = [...matchedCards.slice(0, 2)];
+  const maxExplicitAnchors = effectiveNights >= 12 ? 4 : effectiveNights >= 9 ? 3 : 2;
+  const anchors: DestinationGridCard[] = [...matchedCards.slice(0, maxExplicitAnchors)];
   while (anchors.length < 2 && regionalPool.length > 0) {
     const next = regionalPool.shift()!;
     seenIds.add(next.id);
@@ -328,7 +360,7 @@ export function buildExplore110DynamicRoute(
   });
 
   // 3. Pick up to 4 extension candidates near the selected anchors
-  const extraRequested = matchedCards.slice(2, 4);
+  const extraRequested = matchedCards.slice(anchors.length, anchors.length + 3);
   const nearbyExtensions = proximitySortedPool
     .filter((c) => {
       const [cLat, cLon] = realOrPseudoCoord(c, 20);
@@ -344,8 +376,20 @@ export function buildExplore110DynamicRoute(
   const graphCards: DestinationGridCard[] = [...anchors, ...extensions];
   const cardById = new Map(graphCards.map((c) => [c.id, c]));
 
-  const minAnchorA = Math.min(4, Math.max(2, Math.floor(effectiveNights * 0.35)));
-  const minAnchorB = Math.min(3, Math.max(2, Math.floor(effectiveNights * 0.25)));
+  const anchorCount = anchors.length;
+  const multiAnchorMin = Math.max(1, Math.min(3, Math.floor(effectiveNights / Math.max(1, anchorCount))));
+  const minAnchorForIndex = (idx: number): number => {
+    if (anchorCount <= 2) {
+      return idx === 0
+        ? Math.min(4, Math.max(2, Math.floor(effectiveNights * 0.35)))
+        : Math.min(3, Math.max(2, Math.floor(effectiveNights * 0.25)));
+    }
+    return multiAnchorMin;
+  };
+  // Guarantee sum(anchor.maxNights) >= effectiveNights so anchors-only baseline & marginals are always feasible (e.g. 21 nights)
+  const minRequiredAnchorMax = Math.ceil(effectiveNights / Math.max(1, anchorCount)) + 2;
+  const anchorMaxNights = Math.max(Math.min(10, effectiveNights - 2), minRequiredAnchorMax);
+  const extMaxNights = Math.min(6, Math.max(2, Math.floor(effectiveNights / 3)));
 
   const cities: CityNode[] = graphCards.map((card, idx) => {
     const isAnchor = idx < anchors.length;
@@ -366,8 +410,8 @@ export function buildExplore110DynamicRoute(
       qualityA,
       tau: isAnchor ? 3.8 : 2.6,
       isAnchor,
-      minNights: isAnchor ? (idx === 0 ? minAnchorA : minAnchorB) : 2,
-      maxNights: isAnchor ? Math.min(10, effectiveNights - 2) : Math.min(5, Math.max(2, effectiveNights - 5)),
+      minNights: isAnchor ? minAnchorForIndex(idx) : 2,
+      maxNights: isAnchor ? anchorMaxNights : extMaxNights,
       defaultHotelUsdPerNight: Math.round(nightly),
       truthStatus: card.alignedHeadlineUsd !== null ? 'cached' : 'estimate',
       source: card.hotelSource || 'Explore 110 snapshot',
@@ -429,23 +473,22 @@ export function buildExplore110DynamicRoute(
   const anchorIds = anchors.map((a) => a.id);
   const anchorMinNights: Record<string, number> = {};
   anchors.forEach((a, i) => {
-    anchorMinNights[a.id] = i === 0 ? minAnchorA : minAnchorB;
+    anchorMinNights[a.id] = minAnchorForIndex(i);
   });
 
   const establishedRoutes: string[][] = extensions.slice(0, 3).map((ext) => [
-    anchorIds[0]!,
+    ...anchorIds.slice(0, -1),
     ext.id,
-    ...(anchorIds[1] ? [anchorIds[1]] : []),
+    ...(anchorIds.length > 0 ? [anchorIds[anchorIds.length - 1]!] : []),
   ]);
 
-  // When the user names 2+ exact cities without asking for extra cities/side-stops,
+  // When the user names 2+ exact cities without asking for extra cities/side-stops (for <=17 nights),
   // keep the primary itinerary focused on those anchors while leaving alternatives in Extension Scout.
   const wantsExtraStops =
-    matchedCards.length >= 3 ||
     /\b(extra stop|add\b|more cities|three cities|3 cities|open to (?:two or )?three|or more|side[- ]?trip|extension)\b/i.test(
       parsedIntent.rawPrompt,
     );
-  const maxExtensions = matchedCards.length >= 2 && !wantsExtraStops ? 0 : 1;
+  const maxExtensions = matchedCards.length >= 2 && !wantsExtraStops && effectiveNights < 18 ? 0 : 1;
 
   const spec: TripSpec = {
     totalNights: effectiveNights,

@@ -506,3 +506,28 @@ RISK: gemini-4-hydrogen times out >240s live; fallback parser active. NEXT: pick
     - Solve 5 (`LAX -> Rome & Florence`, Jun 2027, 2 pax): **`LAX -> FCO GAP [gap]`** (`www.google.com` click-out, `liveApiMs: 235ms` — honest gap when `0` leads exist in Aviasales 48h cache) + `Rome -> Florence $118 [cached]` (Trenitalia).
     - `/api/hops/price` (`JFK -> LIS`, Jun 2027, 2 pax): Before `GAP` -> After **`$1,522 [cached]`** (`month_window`, `www.aviasales.com`, `liveFlightApiMs: 90ms`, `totalMs: 93ms`).
 - **ROLLBACK TAG:** `known-good-2026-12-16-travelpayouts-fallbacks-and-solve-hops` (prior: `known-good-2026-12-16-starting-airport-and-flight-timing`).
+
+---
+
+## 2026-12-16 — Travelpayouts Static Airport/Airline Catalog, Month-Window Postgres Cache & Daily Pre-Warmer (`known-good-2026-12-16-travelpayouts-static-catalog-and-prewarmer`)
+
+- **DONE:**
+  - **Static Catalog Importer (`src/scripts/import_travelpayouts_static.mjs`, `npm run data:sync-travelpayouts`):** Imported Travelpayouts free static `airlines.json`, `airports.json`, and `cities.json` into sorted TypeScript modules (`1,141` airlines, `29.8 KB`; `3,616` flightable global airports, `182.6 KB`).
+  - **Airline & Global Airport Resolvers (`src/packages/ui/src/airlines.ts`, `airports.ts`):** Added `resolveAirlineName` / `formatAirlineLabel` (including `TP/DL` split-leg labels) and upgraded `airports.ts` with lazy indexing across `3,616` global airports (`international` hubs prioritized ahead of regional airfields, e.g., `Pittsburgh -> PIT`), maintaining `211 kB` First Load JS.
+  - **Readable Carrier Labels (`live-trip-report-builder.ts`, `/api/hops/price`):** Hop leads display decoded airline names (`Aer Lingus (EI)`, `Condor (DE)`) and transparent `"Sampled month lead date: YYYY-MM-DD"` notes when matching within a calendar month window.
+  - **Month-Window Modeled DB Reads (`readFreshModeledFlightsInWindow` in `src/packages/db/src/tiered-cache.ts`):** Strictly restricted to `money_tier = 'modeled'`, `expires_at > NOW()`, roundtrip/one-way polarity match, closest date in same calendar month, and per-pax scaling; wired into both `/api/solve` and `/api/hops/price` ahead of live API calls.
+  - **Top-10 US Hub Pre-Warmer (`src/scripts/db/warm-travelpayouts-cache.mjs`, `npm run db:warm-flights`) & Daily Action (`.github/workflows/warm-flight-cache.yml`):** Respects `REFRESH_PAUSED` fail-closed, checks persisted `provider_cooldown_state`, writes strictly `money_tier = 'modeled'` with `24h` TTL, closes pool cleanly (`pool.close()`), and schedules daily `07:23 UTC` pre-warming when `DATABASE_URL_UNPOOLED` + `TRAVELPAYOUTS_API_TOKEN` GitHub secrets are set.
+- **EVIDENCE:**
+  - `npm run build:vercel`: `exit 0` (First Load JS `211 kB`).
+  - `npm run typecheck`: `exit 0` (all 6 workspaces).
+  - `npm run test`: `exit 0` (`155` passing tests including real PG16 `readFreshModeledFlightsInWindow` integration test + global airport/airline tests).
+  - `node scripts/db/warm-travelpayouts-cache.mjs --dry-run`: `{"ok":true,"dryRun":true,"plannedRequests":81}`; paused default exited cleanly with `{"skipped":true,"reason":"REFRESH_PAUSED"}`.
+  - `python scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8)`.
+  - Independent `code-reviewer`: **PASS** (fixed `pool.close()`, pre-flight cooldown check + `up.failed` tracking, lazy index init, exact polarity/pax window match, quoted workflow args).
+  - **Commit & Tag:** `7ba0fc0` (`known-good-2026-12-16-travelpayouts-static-catalog-and-prewarmer`), deployed on Vercel `dpl_2XesskxFi2Mbyv71w2AQ7ocvviTz` (`READY`, `https://trip-builder-delta.vercel.app`).
+  - **Live Production Verification (`dpl_2XesskxFi2Mbyv71w2AQ7ocvviTz`):**
+    - Probe A1 (`Albuquerque -> London & Paris`): resolved global `Albuquerque (ABQ) -> Paris (CDG)` (`liveApiMs: 162ms`, `www.google.com` honest gap).
+    - Probe A2 (`Pittsburgh -> London & Paris`): resolved primary international `Pittsburgh (PIT) -> Paris (CDG)` (`liveApiMs: 157ms`, `www.google.com` honest gap).
+    - Probe B (`New York -> London & Paris`, `2027-01-18` nearby date): served from Neon `flight_arc_cache` via `readFreshModeledFlightsInWindow` (`$1,242 [cached]`, **`liveApiMs: 0ms`**, **`flightLookupMs: 15ms`**, `totalServerMs: 113ms`, lead `"Condor (DE) · JFK → CDG"`, `"Sampled month lead date: 2027-01-15"`).
+    - `/api/hops/price` (`JFK -> LHR`, `2027-01-18`, 2 pax): scaled `passengers=1` `2027-01-15` `$323` row cleanly to **`$646 [cached]`**, **`10ms` DB / `11ms` total server / `0ms` API**, lead `"Aer Lingus (EI) (month lead 2027-01-15)"`.
+- **ROLLBACK TAG:** `known-good-2026-12-16-travelpayouts-static-catalog-and-prewarmer` (prior: `known-good-2026-12-16-travelpayouts-fallbacks-and-solve-hops`).

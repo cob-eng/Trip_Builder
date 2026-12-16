@@ -595,16 +595,43 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     SUMMER_2027_110_DESTINATIONS
   );
 
-  const dpResult = solveTripDP(spec, graph, {
-    config,
-    beamWidth: 120,
-    topK: 4,
-  });
-  const ranked = dpResult.topItineraries;
+  let ranked: ReturnType<typeof solveTripDP>['topItineraries'];
+  let marginalsReport: ReturnType<typeof computeExtensionMarginals>;
+  try {
+    const dpResult = solveTripDP(spec, graph, {
+      config,
+      beamWidth: 120,
+      topK: 4,
+    });
+    ranked = dpResult.topItineraries;
+    if (ranked.length === 0) {
+      return NextResponse.json(
+        {
+          error:
+            'No feasible itinerary matched those constraints. Try adjusting nights or selected cities.',
+        },
+        { status: 422 },
+      );
+    }
 
-  const marginalsReport = computeExtensionMarginals(spec, graph, config, {
-    beamWidth: 100,
-  });
+    marginalsReport = computeExtensionMarginals(spec, graph, config, {
+      beamWidth: 100,
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Solver constraint mismatch';
+    if (msg.toLowerCase().includes('no feasible')) {
+      console.warn('[api/solve] Infeasible constraints:', msg);
+      return NextResponse.json(
+        {
+          error:
+            'Could not find a feasible itinerary for those dates and night count. Try adjusting nights or cities.',
+        },
+        { status: 422 },
+      );
+    }
+    console.error('[api/solve] Unexpected solver error:', err);
+    throw err;
+  }
 
   const baselineCost = marginalsReport.baseline.totalCostUsd;
   const baselineNightsByCity = new Map(
