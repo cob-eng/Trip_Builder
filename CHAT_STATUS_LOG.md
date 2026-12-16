@@ -386,3 +386,14 @@ RISK: gemini-4-hydrogen times out >240s live; fallback parser active. NEXT: pick
   - Independent `visual-qa-inspector` Cycle 2 (`docs/visual-qa/2026-12-16-dream-builder/`): **PASS** (`0` defects, `overflowPx: 0`, `small: 0`, `clipped: 0`, `brokenImgs: 0`, `consoleErrors: 0` across 20 Dream Builder dark/light desktop/mobile states + 10 cross-route `/`, `/explore`, `/trips/lisbon-athens-summer-2027` captures).
   - Full verification after final edit: `npm.cmd run build:vercel` EXIT 0, `npm.cmd run typecheck` EXIT 0 (6 workspaces), `npm.cmd run test` EXIT 0 (144 tests across `db`/`solver`/`truth`/`ui`/`workers`), `python scripts/verify/run_all.py --quiet` -> `ALL VERIFICATION GATES PASSED (8/8).`
 - **TAG & PUSH:** `known-good-2026-12-16-dream-ui-parity` — pushed `main` + tags to `origin` (`https://github.com/cob-eng/Trip_Builder.git`).
+
+## 2026-12-16 10:39 EST — Production Neon Postgres Connected & Migrated (001–003)
+- **DONE:**
+  - Verified Neon Postgres env vars (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`) linked to Vercel `trip-builder` (`production`, `preview`).
+  - Added idempotent advisory-locked migration runner `src/scripts/db/migrate.mjs` (`npm run db:migrate`) wired into `build:vercel` (skips cleanly if no DB URL set; never logs credentials/URIs), plus added `.vercel/` to `.gitignore`.
+  - Pushed `2ba046d` to `origin/main`, triggering Vercel production deploy `dpl_7X2mVkH9xMyyq8qCSYLpdtfdgz4E` (`READY`).
+- **EVIDENCE:**
+  - Local tests: no-op without DB (`exit 0`), PG16 run #1 (`3 newly applied, 3 total tracked, 13 public base tables`), PG16 run #2 (`0 newly applied`), `build:vercel` (`exit 0`), `typecheck` (`exit 0`), `test` (`exit 0`, 144 tests), `run_all.py --quiet` (`8/8 PASS`).
+  - Vercel production build log (`dpl_7X2mVkH9xMyyq8qCSYLpdtfdgz4E`): `[db:migrate] applied 001_core_schema.sql`, `002_validation_tables.sql`, `003_tiered_price_cache.sql`, `ready (3 newly applied, 3 total tracked, 13 public base tables).`
+  - Live `https://trip-builder-delta.vercel.app/api/refresh/status`: HTTP 200, `"degraded": false, "source": "database", "readOnly": true, "liveSpendTriggered": false`.
+- **TAG:** `known-good-2026-12-16-neon-live`.
