@@ -169,3 +169,20 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
   - Added exhaustive 130-route brute-force exactness parity test in `packages/solver/src/__tests__/dag-dp.test.ts` (`solveDagDp` matches brute-force optimum within `1e-6`).
 - **Independent Security Verifier (`security-auditor`, `flash`, verifier != builder):** **PASS** (`0 CRITICAL / 0 HIGH`).
 - **Full Verification Gates (`EXIT=0`):** `build:vercel` **6/6** · `typecheck` **0 errors** · `npm run test` **67/67 PASS** (`solver` 26, `truth` 10, `ui` 6, `workers` 25) · `scripts/verify/run_all.py` **8/8 PASS** · live `GET /api/health` `200` + CSP/HSTS/XFO · secret scan **188 files, 0 hits**.
+
+
+---
+
+## 2026-12-15 — Token-Economy Automation Pass (`known-good-2026-12-15-token-economy`)
+
+- **DONE:**
+  1. Switched all 4 test packages (`solver`, `truth`, `ui`, `workers`) to `node --test --test-reporter=dot` (kept `test:verbose` fallback). Verified `npm.cmd run test` exits `0` in **867 bytes** (down from ~25 KB TAP output, ~96.5% smaller).
+  2. Added `--quiet` / `CI_QUIET=1` mode to `src/scripts/verify/run_all.py`: prints 1 line on pass (`ALL VERIFICATION GATES PASSED (8/8).`, **38 bytes**), full stdout/stderr on failure.
+  3. Added `.gitattributes` (LF normalization) + `git config --local core.safecrlf false` to silence repetitive Windows CRLF warnings.
+  4. Updated `GEMINI.md` and global plugin `eng-agent-suite/rules/AGENTS.md` to enforce `Model: "flash"` default for routine specialists, direct execution for 1–3 file edits, targeted single-workspace iteration, and post-tag `/compact` reminders.
+  5. Trimmed all 11 agent `description` fields in `eng-agent-suite/agents/*.md` to 1 crisp sentence each (`1,243` total chars across all 11 agents).
+- **VERIFICATION EVIDENCE:**
+  - `npm.cmd run test` -> exit `0` (`867` bytes, all 4 workspaces green)
+  - `python scripts/verify/run_all.py --quiet` -> exit `0` (`ALL VERIFICATION GATES PASSED (8/8).`, `38` bytes)
+  - Agent frontmatter check -> `AGENTS_OK count=11 total_desc_chars=1243`
+- **ROLLBACK TAG:** `known-good-2026-12-15-token-economy` (prior tag: `known-good-2026-12-15-pre-vercel`)

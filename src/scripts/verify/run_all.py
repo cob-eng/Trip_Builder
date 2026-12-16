@@ -4,6 +4,7 @@ Usage: python scripts/verify/run_all.py [--skip-html] [--skip-sql]
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -24,17 +25,40 @@ SCRIPTS = [
 
 def main() -> int:
     args = set(sys.argv[1:])
+    quiet = ("--quiet" in args) or (os.environ.get("CI_QUIET") == "1")
     failures: list[str] = []
+    passed = 0
     for label, script in SCRIPTS:
         if "--skip-html" in args and script == "verify_static_html.py":
             continue
         if "--skip-sql" in args and script == "verify_sql_ddl.py":
             continue
         path = VERIFY_DIR / script
-        print(f"\n--- Running: {label} ({script}) ---")
-        proc = subprocess.run([sys.executable, str(path)], check=False)
-        if proc.returncode != 0:
-            failures.append(f"{label} ({script}) exited {proc.returncode}")
+        if quiet:
+            proc = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, check=False)
+            if proc.returncode != 0:
+                print(f"FAIL: {label} ({script})")
+                if proc.stdout:
+                    print(proc.stdout.strip())
+                if proc.stderr:
+                    print(proc.stderr.strip())
+                failures.append(f"{label} ({script}) exited {proc.returncode}")
+            else:
+                passed += 1
+        else:
+            print(f"\n--- Running: {label} ({script}) ---")
+            proc = subprocess.run([sys.executable, str(path)], check=False)
+            if proc.returncode != 0:
+                failures.append(f"{label} ({script}) exited {proc.returncode}")
+            else:
+                passed += 1
+
+    if quiet:
+        if failures:
+            print(f"VERIFICATION FAILED ({len(failures)} failed, {passed} passed)")
+            return 1
+        print(f"ALL VERIFICATION GATES PASSED ({passed}/{passed}).")
+        return 0
 
     print("\n========================================")
     if failures:

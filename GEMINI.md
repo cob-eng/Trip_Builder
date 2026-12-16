@@ -7,8 +7,8 @@ Phase 1 = faithful portable rebuild (`src/`). Phase 2 = travel-agent layer (desi
 - **Routine / mechanical work (economize Neon credits):**
   - Orchestrator plans on Neon; delegate routine execution, mechanical edits, and focused static audits to lighter/faster models (Hydrogen / `flash`) when routing allows.
   - Use `@path` pointers instead of pasting files. Treat `CONTEXT.md` as an archive — never inject it wholesale; brief specialists with `src/docs/INVARIANTS.md` + `DECISIONS.md` + one ticket + exact fixture paths only.
-  - Keep rules short; load skills/MCPs lazily on demand; prefer deterministic scripts (`python src/scripts/verify/run_all.py`) over LLM narration; cap specialist returns to `~300w` (`DONE / DOING / BLOCKED / NEXT / RISK`, evidence over narrative).
-  - Session hygiene: `/compact` at pauses, `/clear` on unrelated tasks, `/btw` for quick side questions.
+  - Keep rules short; load skills/MCPs lazily; prefer deterministic scripts (`python src/scripts/verify/run_all.py --quiet`, `visual_qa_capture.mjs`) over LLM loops; use `--test-reporter=dot` & single-workspace tests during iteration, running full 6-workspace gates once before commit/tag; cap specialist returns `~300w` (`DONE / DOING / BLOCKED / NEXT / RISK`).
+  - Session hygiene: after EVERY tagged `known-good-*` milestone, explicitly remind the user to run `/compact` (or start a fresh chat); `/clear` on unrelated tasks, `/btw` for quick side questions.
   - Concurrency: max 3–5 parallel specialists on strictly disjoint files, frozen contracts, `verifier != builder`.
 - **Intensive work (explicitly authorized to spend more agents/effort/resources):**
   - **Architecture, truth-layer invariants, security audits, DAG DP solver / utility math parity, and release verification** may use full effort, Neon, and extra parallel specialists. Slight quality degradation is acceptable on routine tasks, **not** on truth, math, security, or core architecture.
