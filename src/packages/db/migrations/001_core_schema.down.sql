@@ -1,0 +1,8 @@
+BEGIN;
+DROP VIEW IF EXISTS v_aligned_summer_destinations CASCADE;
+DROP TABLE IF EXISTS trip_snapshots CASCADE;
+DROP TABLE IF EXISTS price_observations CASCADE;
+DROP TABLE IF EXISTS provider_refresh_runs CASCADE;
+DROP TABLE IF EXISTS excursions CASCADE;
+DROP TABLE IF EXISTS cities CASCADE;
+COMMIT;

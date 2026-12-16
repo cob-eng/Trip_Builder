@@ -103,6 +103,7 @@ export function computeTripTotals(
   let shapeDeltaUsd = 0;
 
   const unpricedReasons: string[] = [];
+  const shortExclusions: string[] = [];
   const quarantinedItems: QuarantinedItem[] = [];
 
   // 1. Hotels per stop
@@ -110,6 +111,7 @@ export function computeTripTotals(
     const hotel = resolveSelectedHotel(trip, stop.id, selection);
     if (!hotel) {
       unpricedReasons.push(`${stop.city}: no hotel selected`);
+      shortExclusions.push(`${stop.city} hotel`);
       continue;
     }
 
@@ -135,6 +137,7 @@ export function computeTripTotals(
       unpricedReasons.push(
         `${stop.city} hotel (${hotel.name}) is ${label} — excluded from total`
       );
+      shortExclusions.push(`${stop.city} hotel`);
       quarantinedItems.push({
         label: `${stop.city} — ${hotel.name}`,
         reason:
@@ -169,6 +172,14 @@ export function computeTripTotals(
           ? `${activeShape.title} adds ${activeShape.unpricedNights} unpriced night(s)`
           : `${activeShape.title} delta is ${label} (excluded)`;
       unpricedReasons.push(detail);
+      const afterNights = activeShape.title.match(/nights?\s+(.+)$/i)?.[1]?.trim();
+      const shapeTag =
+        activeShape.unpricedNights > 0
+          ? afterNights
+            ? `+${activeShape.unpricedNights}n ${afterNights}`
+            : `+${activeShape.unpricedNights}n shape`
+          : activeShape.title.split(':')[0]!.trim();
+      shortExclusions.push(shapeTag);
       quarantinedItems.push({
         label: `Shape: ${activeShape.title}`,
         reason: detail,
@@ -190,6 +201,11 @@ export function computeTripTotals(
       const label = hop.truthLabel === 'estimate' ? 'estimate' : 'gap';
       unpricedReasons.push(
         `Hop ${hop.fromCity} → ${hop.toCity} is ${label} (${hop.gapReason ?? 'unpriced'})`
+      );
+      shortExclusions.push(
+        hop.fromCity.toLowerCase().includes('home')
+          ? 'open-jaw flight'
+          : `${hop.fromCity}→${hop.toCity}`
       );
       quarantinedItems.push({
         label: `Hop: ${hop.fromCity} → ${hop.toCity}`,
@@ -215,6 +231,7 @@ export function computeTripTotals(
       unpricedReasons.push(
         `Excursion "${exc.title}" is ${label} — excluded from total`
       );
+      shortExclusions.push(`${exc.city} excursion`);
       quarantinedItems.push({
         label: `Excursion: ${exc.title}`,
         reason: `Excursion labeled '${label}', quarantined out of total.`,
@@ -231,6 +248,9 @@ export function computeTripTotals(
   for (const ext of trip.extensions) {
     if (!selectedExtSet.has(ext.id)) continue;
     unpricedReasons.push(`Extension "${ext.title}" is unpriced (${ext.gapReason})`);
+    shortExclusions.push(
+      ext.title.split('(')[0]!.trim().slice(0, 26)
+    );
     quarantinedItems.push({
       label: `Extension: ${ext.title}`,
       reason: `${ext.gapReason}. ${ext.estimatedDeltaNote}`,
@@ -255,8 +275,13 @@ export function computeTripTotals(
   const verifiedNetUsd = Math.max(0, roundUsd(verifiedGrossUsd - verifiedCreditsUsd));
 
   const isPartialTotal = unpricedReasons.length > 0;
+  const excludedCount = unpricedReasons.length;
+  const exclusionSummary =
+    shortExclusions.length > 0
+      ? ` (${shortExclusions.slice(0, 2).join(', ')}${shortExclusions.length > 2 ? `, +${shortExclusions.length - 2} more` : ''})`
+      : '';
   const totalLabel = isPartialTotal
-    ? 'Partial total (verified items only; unpriced nights/gaps excluded)'
+    ? `Partial total · ${excludedCount} unpriced ${excludedCount === 1 ? 'item' : 'items'} excluded${exclusionSummary}`
     : 'Verified selected total (net after capped credits)';
 
   return {
@@ -319,10 +344,23 @@ function formatUsdPlain(amount: number): string {
 
 export function formatUsd(amount: number): string {
   const safe = typeof amount === 'number' && Number.isFinite(amount) ? amount : 0;
-  return `$${safe.toLocaleString('en-US', {
-    minimumFractionDigits: Number.isInteger(safe) ? 0 : 2,
+  const abs = Math.abs(safe);
+  const formatted = abs.toLocaleString('en-US', {
+    minimumFractionDigits: Number.isInteger(abs) ? 0 : 2,
     maximumFractionDigits: 2,
-  })}`;
+  });
+  return safe < 0 ? `−$${formatted}` : `$${formatted}`;
+}
+
+export function formatSignedUsd(amount: number): string {
+  const safe = typeof amount === 'number' && Number.isFinite(amount) ? amount : 0;
+  if (safe === 0) return '$0';
+  const abs = Math.abs(safe);
+  const formatted = abs.toLocaleString('en-US', {
+    minimumFractionDigits: Number.isInteger(abs) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  return safe > 0 ? `+$${formatted}` : `−$${formatted}`;
 }
 
 function csvRow(cells: Array<string | number | null | undefined>): string {

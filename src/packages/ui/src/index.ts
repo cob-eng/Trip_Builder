@@ -10,6 +10,7 @@ export {
   computeTripTotals,
   escapeCsvCell,
   formatUsd,
+  formatSignedUsd,
   exportPlanCsv,
 } from './exporters/csv-export.js';
 

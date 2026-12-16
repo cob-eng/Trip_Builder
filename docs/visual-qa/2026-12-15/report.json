@@ -1,0 +1,557 @@
+{
+  "date": "2026-12-15",
+  "cycle": "cycle-1",
+  "baseUrl": "http://127.0.0.1:3000",
+  "captureCount": 10,
+  "defectCount": 0,
+  "verdict": "PASS",
+  "defects": [],
+  "captures": [
+    {
+      "route": "/",
+      "viewport": "desktop-1280x800",
+      "state": "empty",
+      "screenshot": "cycle-1-home-desktop-empty.png",
+      "metrics": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "scrollWidth": 1265,
+        "overflowPx": 0,
+        "header": {
+          "position": "sticky",
+          "height": 61,
+          "y": 0
+        },
+        "stickyBar": null,
+        "smallTargets": [],
+        "brokenImgs": [],
+        "overflowEls": [],
+        "title": "TripBuilderPort — Whole-Trip Optimizer"
+      },
+      "consoleErrors": []
+    },
+    {
+      "route": "/",
+      "viewport": "desktop-1280x800",
+      "state": "error",
+      "screenshot": "cycle-1-home-desktop-error.png",
+      "metrics": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "scrollWidth": 1265,
+        "overflowPx": 0,
+        "header": {
+          "position": "sticky",
+          "height": 61,
+          "y": 0
+        },
+        "stickyBar": null,
+        "smallTargets": [],
+        "brokenImgs": [],
+        "overflowEls": [],
+        "title": "TripBuilderPort — Whole-Trip Optimizer"
+      },
+      "consoleErrors": []
+    },
+    {
+      "route": "/",
+      "viewport": "desktop-1280x800",
+      "state": "results",
+      "screenshot": "cycle-1-home-desktop-results.png",
+      "metrics": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "scrollWidth": 1265,
+        "overflowPx": 0,
+        "header": {
+          "position": "sticky",
+          "height": 61,
+          "y": 0
+        },
+        "stickyBar": null,
+        "smallTargets": [],
+        "brokenImgs": [],
+        "overflowEls": [],
+        "title": "TripBuilderPort — Whole-Trip Optimizer"
+      },
+      "consoleErrors": []
+    },
+    {
+      "route": "/explore",
+      "viewport": "desktop-1280x800",
+      "state": "results",
+      "screenshot": "cycle-1-explore-desktop-results.png",
+      "metrics": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "scrollWidth": 1265,
+        "overflowPx": 0,
+        "header": {
+          "position": "sticky",
+          "height": 61,
+          "y": 0
+        },
+        "stickyBar": {
+          "text": "17/110 shown have same-date aligned headline totals · 93 named gaps excludedSampled baseline: 5n summer 2027",
+          "x": 0,
+          "y": 759,
+          "width": 1265,
+          "height": 41
+        },
+        "smallTargets": [],
+        "brokenImgs": [],
+        "overflowEls": [],
+        "title": "TripBuilderPort — Whole-Trip Optimizer"
+      },
+      "consoleErrors": []
+    },
+    {
+      "route": "/trips/lisbon-athens-summer-2027",
+      "viewport": "desktop-1280x800",
+      "state": "hero-presets",
+      "screenshot": "cycle-1-robbie-desktop-top.png",
+      "metrics": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "scrollWidth": 1265,
+        "overflowPx": 0,
+        "header": {
+          "position": "sticky",
+          "height": 61,
+          "y": 0
+        },
+        "stickyBar": {
+          "text": "Partial total · 1 unpriced item excluded (open-jaw flight)$2,342Ledger ↓",
+          "x": 0,
+          "y": 734,
+          "width": 1265,
+          "height": 66
+        },
+        "smallTargets": [
+          {
+            "tag": "a",
+            "text": "Watch neighborhood feel on YouTube",
+            "x": 287,
+            "y": 1500,
+            "width": 233,
+            "height": 18
+          },
+          {
+            "tag": "a",
+            "text": "Direct stay page",
+            "x": 531,
+            "y": 1500,
+            "width": 99,
+            "height": 18
+          },
+          {
+            "tag": "a",
+            "text": "Watch neighborhood feel on YouTube",
+            "x": 716,
+            "y": 2100,
+            "width": 233,
+            "height": 18
+          },
+          {
+            "tag": "a",
+            "text": "Direct stay page",
+            "x": 230,
+            "y": 2100,
+            "width": 796,
+            "height": 40
+          },
+          {
+            "tag": "a",
+            "text": "GetYourGuide (verified listing)",
+            "x": 261,
+            "y": 3609,
+            "width": 173,
+            "height": 17
+          },
+          {
+            "tag": "a",
+            "text": "Devour Tours Lisbon",
+            "x": 690,
+            "y": 3608,
+            "width": 118,
+            "height": 17
+          },
+          {
+            "tag": "a",
+            "text": "GetYourGuide (verified listing)",
+            "x": 261,
+            "y": 4072,
+            "width": 173,
+            "height": 17
+          },
+          {
+            "tag": "a",
+            "text": "Local operator rough quote (unverified)",
+            "x": 690,
+            "y": 4071,
+            "width": 229,
+            "height": 17
+          }
+        ],
+        "brokenImgs": [],
+        "overflowEls": [],
+        "title": "TripBuilderPort — Whole-Trip Optimizer"
+      },
+      "consoleErrors": []
+    },
+    {
+      "route": "/trips/lisbon-athens-summer-2027",
+      "viewport": "desktop-1280x800",
+      "state": "breakdown-sticky",
+      "screenshot": "cycle-1-robbie-desktop-breakdown.png",
+      "metrics": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "scrollWidth": 1265,
+        "overflowPx": 0,
+        "header": {
+          "position": "sticky",
+          "height": 61,
+          "y": 0
+        },
+        "stickyBar": {
+          "text": "Partial total · 1 unpriced item excluded (open-jaw flight)$2,342Ledger ↓",
+          "x": 0,
+          "y": 734,
+          "width": 1265,
+          "height": 66
+        },
+        "smallTargets": [
+          {
+            "tag": "a",
+            "text": "Watch neighborhood feel on YouTube",
+            "x": 287,
+            "y": -2982,
+            "width": 233,
+            "height": 18
+          },
+          {
+            "tag": "a",
+            "text": "Direct stay page",
+            "x": 531,
+            "y": -2982,
+            "width": 99,
+            "height": 18
+          },
+          {
+            "tag": "a",
+            "text": "Watch neighborhood feel on YouTube",
+            "x": 716,
+            "y": -2382,
+            "width": 233,
+            "height": 18
+          },
+          {
+            "tag": "a",
+            "text": "Direct stay page",
+            "x": 230,
+            "y": -2382,
+            "width": 796,
+            "height": 40
+          },
+          {
+            "tag": "a",
+            "text": "GetYourGuide (verified listing)",
+            "x": 261,
+            "y": -873,
+            "width": 173,
+            "height": 17
+          },
+          {
+            "tag": "a",
+            "text": "Devour Tours Lisbon",
+            "x": 690,
+            "y": -874,
+            "width": 118,
+            "height": 17
+          },
+          {
+            "tag": "a",
+            "text": "GetYourGuide (verified listing)",
+            "x": 261,
+            "y": -410,
+            "width": 173,
+            "height": 17
+          },
+          {
+            "tag": "a",
+            "text": "Local operator rough quote (unverified)",
+            "x": 690,
+            "y": -411,
+            "width": 229,
+            "height": 17
+          }
+        ],
+        "brokenImgs": [],
+        "overflowEls": [],
+        "title": "TripBuilderPort — Whole-Trip Optimizer"
+      },
+      "consoleErrors": []
+    },
+    {
+      "route": "/",
+      "viewport": "mobile-390x844",
+      "state": "empty",
+      "screenshot": "cycle-1-home-mobile-empty.png",
+      "metrics": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "scrollWidth": 390,
+        "overflowPx": 0,
+        "header": {
+          "position": "static",
+          "height": 105,
+          "y": 0
+        },
+        "stickyBar": null,
+        "smallTargets": [],
+        "brokenImgs": [],
+        "overflowEls": [],
+        "title": "TripBuilderPort — Whole-Trip Optimizer"
+      },
+      "consoleErrors": []
+    },
+    {
+      "route": "/explore",
+      "viewport": "mobile-390x844",
+      "state": "results-sticky",
+      "screenshot": "cycle-1-explore-mobile-results.png",
+      "metrics": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "scrollWidth": 390,
+        "overflowPx": 0,
+        "header": {
+          "position": "static",
+          "height": 105,
+          "y": 0
+        },
+        "stickyBar": {
+          "text": "17/110 shown have same-date aligned headline totals · 93 named gaps excludedSampled baseline: 5n summer 2027",
+          "x": 0,
+          "y": 759,
+          "width": 390,
+          "height": 85
+        },
+        "smallTargets": [],
+        "brokenImgs": [],
+        "overflowEls": [],
+        "title": "TripBuilderPort — Whole-Trip Optimizer"
+      },
+      "consoleErrors": []
+    },
+    {
+      "route": "/trips/lisbon-athens-summer-2027",
+      "viewport": "mobile-390x844",
+      "state": "hero-presets",
+      "screenshot": "cycle-1-robbie-mobile-top.png",
+      "metrics": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "scrollWidth": 390,
+        "overflowPx": 0,
+        "header": {
+          "position": "static",
+          "height": 105,
+          "y": 0
+        },
+        "stickyBar": {
+          "text": "Partial total · 1 unpriced item excluded (open-jaw flight)$2,342Ledger ↓",
+          "x": 0,
+          "y": 778,
+          "width": 390,
+          "height": 66
+        },
+        "smallTargets": [
+          {
+            "tag": "a",
+            "text": "Watch neighborhood feel on YouTube",
+            "x": 33,
+            "y": 2284,
+            "width": 263,
+            "height": 40
+          },
+          {
+            "tag": "a",
+            "text": "Direct stay page",
+            "x": 235,
+            "y": 2305,
+            "width": 99,
+            "height": 18
+          },
+          {
+            "tag": "a",
+            "text": "Watch neighborhood feel on YouTube",
+            "x": 33,
+            "y": 3263,
+            "width": 319,
+            "height": 40
+          },
+          {
+            "tag": "a",
+            "text": "Direct stay page",
+            "x": 143,
+            "y": 3284,
+            "width": 99,
+            "height": 18
+          },
+          {
+            "tag": "a",
+            "text": "GetYourGuide (verified listing)",
+            "x": 64,
+            "y": 5352,
+            "width": 173,
+            "height": 17
+          },
+          {
+            "tag": "a",
+            "text": "Devour Tours Lisbon",
+            "x": 64,
+            "y": 5794,
+            "width": 118,
+            "height": 17
+          },
+          {
+            "tag": "a",
+            "text": "GetYourGuide (verified listing)",
+            "x": 64,
+            "y": 6260,
+            "width": 173,
+            "height": 17
+          },
+          {
+            "tag": "a",
+            "text": "Local operator rough quote (unverified)",
+            "x": 64,
+            "y": 6701,
+            "width": 229,
+            "height": 17
+          }
+        ],
+        "brokenImgs": [],
+        "overflowEls": [],
+        "title": "TripBuilderPort — Whole-Trip Optimizer"
+      },
+      "consoleErrors": []
+    },
+    {
+      "route": "/trips/lisbon-athens-summer-2027",
+      "viewport": "mobile-390x844",
+      "state": "toggles-breakdown-sticky",
+      "screenshot": "cycle-1-robbie-mobile-breakdown.png",
+      "metrics": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "scrollWidth": 390,
+        "overflowPx": 0,
+        "header": {
+          "position": "static",
+          "height": 105,
+          "y": -7225
+        },
+        "stickyBar": {
+          "text": "Partial total · 2 unpriced items excluded (+2n Nafplio Coast, open-jaw flight)$3,772Ledger ↓",
+          "x": 0,
+          "y": 772,
+          "width": 390,
+          "height": 72
+        },
+        "smallTargets": [
+          {
+            "tag": "a",
+            "text": "Watch neighborhood feel on YouTube",
+            "x": 33,
+            "y": -4941,
+            "width": 263,
+            "height": 40
+          },
+          {
+            "tag": "a",
+            "text": "Direct stay page",
+            "x": 235,
+            "y": -4920,
+            "width": 99,
+            "height": 18
+          },
+          {
+            "tag": "a",
+            "text": "Watch neighborhood feel on YouTube",
+            "x": 33,
+            "y": -3962,
+            "width": 319,
+            "height": 40
+          },
+          {
+            "tag": "a",
+            "text": "Direct stay page",
+            "x": 143,
+            "y": -3941,
+            "width": 99,
+            "height": 18
+          },
+          {
+            "tag": "a",
+            "text": "GetYourGuide (verified listing)",
+            "x": 64,
+            "y": -1873,
+            "width": 173,
+            "height": 17
+          },
+          {
+            "tag": "a",
+            "text": "Devour Tours Lisbon",
+            "x": 64,
+            "y": -1431,
+            "width": 118,
+            "height": 17
+          },
+          {
+            "tag": "a",
+            "text": "GetYourGuide (verified listing)",
+            "x": 64,
+            "y": -965,
+            "width": 173,
+            "height": 17
+          },
+          {
+            "tag": "a",
+            "text": "Local operator rough quote (unverified)",
+            "x": 64,
+            "y": -524,
+            "width": 229,
+            "height": 17
+          }
+        ],
+        "brokenImgs": [],
+        "overflowEls": [],
+        "title": "TripBuilderPort — Whole-Trip Optimizer"
+      },
+      "consoleErrors": []
+    }
+  ]
+}

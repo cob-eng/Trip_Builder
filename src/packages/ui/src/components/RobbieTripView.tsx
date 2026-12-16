@@ -11,6 +11,7 @@ import {
   computeTripTotals,
   createDefaultSelection,
   exportPlanCsv,
+  formatSignedUsd,
   formatUsd,
   isVerifiedTruthLabel,
   resolveSelectedHotel,
@@ -41,6 +42,9 @@ export function RobbieTripView({
     createDefaultSelection(trip)
   );
   const [exportFeedback, setExportFeedback] = useState<string>('');
+  const [exportFeedbackKind, setExportFeedbackKind] = useState<
+    'status' | 'error'
+  >('status');
   const [planCodeInput, setPlanCodeInput] = useState<string>('');
 
   const totals = useMemo(
@@ -138,6 +142,7 @@ export function RobbieTripView({
   function handleDownloadCsv(): void {
     const csv = exportPlanCsv(trip, selection);
     triggerDownload(`${trip.id}.csv`, csv, 'text/csv;charset=utf-8');
+    setExportFeedbackKind('status');
     setExportFeedback(
       'Downloaded RFC-4180 CSV with gaps & estimates strictly quarantined.'
     );
@@ -145,6 +150,7 @@ export function RobbieTripView({
 
   async function handleCopySummary(): Promise<void> {
     const summary = exportPlainSummary(trip, selection);
+    setExportFeedbackKind('status');
     if (
       typeof navigator !== 'undefined' &&
       navigator.clipboard &&
@@ -168,6 +174,7 @@ export function RobbieTripView({
       html,
       'text/html;charset=utf-8'
     );
+    setExportFeedbackKind('status');
     setExportFeedback(
       'Exported self-contained offline HTML snapshot (zero external dependencies).'
     );
@@ -182,6 +189,7 @@ export function RobbieTripView({
   async function handleCopyPlanCode(): Promise<void> {
     const code = encodePlanCode('robbie', selection);
     setPlanCodeInput(code);
+    setExportFeedbackKind('status');
     if (
       typeof navigator !== 'undefined' &&
       navigator.clipboard &&
@@ -201,10 +209,12 @@ export function RobbieTripView({
   function handleLoadPlanCode(): void {
     const decoded = decodePlanCode<TripSelectionState>(planCodeInput, 'robbie');
     if (!decoded) {
+      setExportFeedbackKind('error');
       setExportFeedback('Invalid Plan Code — please paste a valid TBP1 code.');
       return;
     }
     setSelection(decoded.payload);
+    setExportFeedbackKind('status');
     setExportFeedback('Loaded Plan Code losslessly.');
   }
 
@@ -375,27 +385,30 @@ export function RobbieTripView({
                           </div>
                           <div className="hprice">
                             {verified ? (
-                              <>
-                                <div
-                                  className={
-                                    cappedCredit > 0
-                                      ? 'gross'
-                                      : 'gross no-credit'
-                                  }
-                                >
-                                  {cappedCredit > 0
-                                    ? `Gross ${formatUsd(gross)}`
-                                    : formatUsd(gross)}
-                                </div>
-                                {cappedCredit > 0 ? (
-                                  <div className="credit-line">
-                                    Credit −{formatUsd(cappedCredit)}
+                              cappedCredit > 0 ? (
+                                <>
+                                  <div className="hprice-breakdown">
+                                    <div className="gross">
+                                      Gross {formatUsd(gross)}
+                                    </div>
+                                    <div className="credit-line">
+                                      Credit −{formatUsd(cappedCredit)}
+                                    </div>
                                   </div>
-                                ) : null}
-                                <div className="net">
-                                  Net {formatUsd(net as number)}
-                                </div>
-                              </>
+                                  <div className="net">
+                                    Net {formatUsd(net as number)}
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="gross no-credit">
+                                    {formatUsd(gross)}
+                                  </div>
+                                  <div className="no-credit-sub">
+                                    No credit applied
+                                  </div>
+                                </>
+                              )
                             ) : (
                               <>
                                 <div className="gross">
@@ -525,7 +538,7 @@ export function RobbieTripView({
                       ? `Excluded (${shape.unpricedNights > 0 ? `${shape.unpricedNights} unpriced nights` : shape.truthLabel})`
                       : shape.deltaUsd === 0
                         ? 'Baseline ($0 delta)'
-                        : `${shape.deltaUsd > 0 ? '+' : ''}${formatUsd(shape.deltaUsd)}`}
+                        : formatSignedUsd(shape.deltaUsd)}
                   </span>
                 </button>
               );
@@ -636,17 +649,19 @@ export function RobbieTripView({
                           ) : (
                             <div className="exc-no-photo">
                               <span className="city-kicker">
-                                {exc.city} · {exc.category.replace('_', ' ')}
+                                {exc.city} · {exc.category.replace(/_/g, ' ')}
                               </span>
-                              <span className="card-lead">{exc.title}</span>
+                              <span className="card-lead">
+                                {exc.durationLabel} · {exc.perGroupNote}
+                              </span>
                               <span className="no-photo-note">
-                                Clean text card — no unverified or remote image
+                                Verified details below · photo pending
                               </span>
                             </div>
                           )}
                           <div className="exc-body">
                             <span className="state">
-                              {enabled ? 'On' : 'Off'}
+                              {enabled ? '✓ On' : 'Off'}
                             </span>
                             <div className="grow">
                               <div className="ename">{exc.title}</div>
@@ -736,7 +751,7 @@ export function RobbieTripView({
           </div>
           <div className="card">
             <div className="table-wrap">
-              <table>
+              <table className="ledger-table">
                 <thead>
                   <tr>
                     <th>Item</th>
@@ -769,26 +784,26 @@ export function RobbieTripView({
                       : 0;
                     return (
                       <tr key={stop.id}>
-                        <td>
+                        <td data-label="Item">
                           {stop.city} · {hotel.name}
                           {useSplit ? ' (2+2 split)' : ''}
                         </td>
-                        <td>
+                        <td data-label="Truth">
                           {verified
                             ? hotel.provenance.truthLabel
                             : `EXCLUDED (${hotel.provenance.truthLabel})`}
                         </td>
-                        <td className="r">
+                        <td className="r" data-label="Gross">
                           {verified ? formatUsd(gross) : '—'}
                         </td>
-                        <td className="r">
+                        <td className="r" data-label="Credits">
                           {verified
                             ? capped > 0
                               ? `−${formatUsd(capped)}`
                               : '$0'
                             : '—'}
                         </td>
-                        <td className="r">
+                        <td className="r" data-label="Net USD">
                           {verified ? formatUsd(gross - capped) : 'Not in total'}
                         </td>
                       </tr>
@@ -796,51 +811,79 @@ export function RobbieTripView({
                   })}
                   {totals.hopsUsd > 0 ? (
                     <tr>
-                      <td>Verified transport hops</td>
-                      <td>verified</td>
-                      <td className="r">{formatUsd(totals.hopsUsd)}</td>
-                      <td className="r">$0</td>
-                      <td className="r">{formatUsd(totals.hopsUsd)}</td>
+                      <td data-label="Item">Verified transport hops</td>
+                      <td data-label="Truth">verified</td>
+                      <td className="r" data-label="Gross">
+                        {formatUsd(totals.hopsUsd)}
+                      </td>
+                      <td className="r" data-label="Credits">
+                        $0
+                      </td>
+                      <td className="r" data-label="Net USD">
+                        {formatUsd(totals.hopsUsd)}
+                      </td>
                     </tr>
                   ) : null}
                   <tr>
-                    <td>
+                    <td data-label="Item">
                       Enabled excursions ({selection.enabledExcursionIds.length})
                     </td>
-                    <td>verified only</td>
-                    <td className="r">{formatUsd(totals.excursionsUsd)}</td>
-                    <td className="r">$0</td>
-                    <td className="r">{formatUsd(totals.excursionsUsd)}</td>
+                    <td data-label="Truth">verified only</td>
+                    <td className="r" data-label="Gross">
+                      {formatUsd(totals.excursionsUsd)}
+                    </td>
+                    <td className="r" data-label="Credits">
+                      $0
+                    </td>
+                    <td className="r" data-label="Net USD">
+                      {formatUsd(totals.excursionsUsd)}
+                    </td>
                   </tr>
                   {totals.shapeDeltaUsd !== 0 ? (
                     <tr>
-                      <td>Selected itinerary shape delta</td>
-                      <td>verified</td>
-                      <td className="r">{formatUsd(totals.shapeDeltaUsd)}</td>
-                      <td className="r">$0</td>
-                      <td className="r">{formatUsd(totals.shapeDeltaUsd)}</td>
+                      <td data-label="Item">Selected itinerary shape delta</td>
+                      <td data-label="Truth">verified</td>
+                      <td className="r" data-label="Gross">
+                        {formatSignedUsd(totals.shapeDeltaUsd)}
+                      </td>
+                      <td className="r" data-label="Credits">
+                        $0
+                      </td>
+                      <td className="r" data-label="Net USD">
+                        {formatSignedUsd(totals.shapeDeltaUsd)}
+                      </td>
                     </tr>
                   ) : null}
                   {totals.eraserOffsetUsd > 0 ? (
                     <tr>
-                      <td>{trip.eraserOption?.label ?? 'Points eraser'}</td>
-                      <td>offset</td>
-                      <td className="r">$0</td>
-                      <td className="r">
+                      <td data-label="Item">
+                        {trip.eraserOption?.label ?? 'Points eraser'}
+                      </td>
+                      <td data-label="Truth">offset</td>
+                      <td className="r" data-label="Gross">
+                        $0
+                      </td>
+                      <td className="r" data-label="Credits">
                         −{formatUsd(totals.eraserOffsetUsd)}
                       </td>
-                      <td className="r">
+                      <td className="r" data-label="Net USD">
                         −{formatUsd(totals.eraserOffsetUsd)}
                       </td>
                     </tr>
                   ) : null}
                   <tr className="total">
-                    <td colSpan={2}>{totals.totalLabel}</td>
-                    <td className="r">{formatUsd(totals.verifiedGrossUsd)}</td>
-                    <td className="r">
+                    <td colSpan={2} data-label="Total">
+                      {totals.totalLabel}
+                    </td>
+                    <td className="r" data-label="Gross">
+                      {formatUsd(totals.verifiedGrossUsd)}
+                    </td>
+                    <td className="r" data-label="Credits">
                       −{formatUsd(totals.verifiedCreditsUsd)}
                     </td>
-                    <td className="r">{formatUsd(totals.verifiedNetUsd)}</td>
+                    <td className="r" data-label="Net USD">
+                      {formatUsd(totals.verifiedNetUsd)}
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -895,9 +938,16 @@ export function RobbieTripView({
               </button>
             </div>
             {exportFeedback ? (
-              <p className="small" aria-live="polite">
-                {exportFeedback}
-              </p>
+              exportFeedbackKind === 'error' ? (
+                <p className="feedback-alert" role="alert">
+                  <span aria-hidden="true">⚠ </span>
+                  {exportFeedback}
+                </p>
+              ) : (
+                <p className="feedback-ok" role="status" aria-live="polite">
+                  {exportFeedback}
+                </p>
+              )
             ) : null}
           </div>
         </section>
@@ -955,9 +1005,10 @@ export function RobbieTripView({
           </div>
           {trip.gaps.map((gap) => (
             <div className="gap" key={gap.id}>
-              <strong>
-                [{gap.code}] {gap.title}
-              </strong>
+              <div className="gap-head">
+                <strong>{gap.title}</strong>
+                <span className="tag warn">{gap.code}</span>
+              </div>
               <p className="small">
                 {gap.detail} — <em>Affected:</em> {gap.affectedItem}.{' '}
                 <em>Next step:</em> {gap.actionHint}
@@ -966,9 +1017,10 @@ export function RobbieTripView({
           ))}
           {totals.quarantinedItems.map((item, idx) => (
             <div className="gap" key={`${item.label}-${idx}`}>
-              <strong>
-                [{item.truthLabel.toUpperCase()} QUARANTINED] {item.label}
-              </strong>
+              <div className="gap-head">
+                <strong>{item.label}</strong>
+                <span className="tag warn">{item.truthLabel} quarantined</span>
+              </div>
               <p className="small">{item.reason}</p>
             </div>
           ))}

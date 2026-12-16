@@ -661,14 +661,16 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
             if verified:
                 if cap_credit > 0:
                     price_html = (
-                        f'<div class="gross">Gross ${h["grossUsd"]:,}</div>\n'
-                        f'    <div class="credit-line">Credit −${cap_credit:,}</div>\n'
+                        f'<div class="hprice-breakdown">\n'
+                        f'      <div class="gross">Gross ${h["grossUsd"]:,}</div>\n'
+                        f'      <div class="credit-line">Credit −${cap_credit:,}</div>\n'
+                        f'    </div>\n'
                         f'    <div class="net">Net ${net_val:,}</div>'
                     )
                 else:
                     price_html = (
                         f'<div class="gross no-credit">${h["grossUsd"]:,}</div>\n'
-                        f'    <div class="net">Net ${net_val:,}</div>'
+                        f'    <div class="no-credit-sub">No credit applied</div>'
                     )
             else:
                 price_html = (
@@ -735,8 +737,9 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
         elif sh["deltaUsd"] == 0:
             impact = "Baseline ($0 delta)"
         else:
-            sign = "+" if sh["deltaUsd"] > 0 else ""
-            impact = f"{sign}${sh['deltaUsd']:,} ({sh['truthLabel']})"
+            delta_abs = abs(sh["deltaUsd"])
+            sign = "+" if sh["deltaUsd"] > 0 else "−"
+            impact = f"{sign}${delta_abs:,} ({sh['truthLabel']})"
         shapes_chunks.append(
             f"""<button type="button" class="shape-btn js-shape-btn" data-shape="{esc(sh['id'])}" aria-pressed="{pressed}">
   <span class="shape-title">{esc(sh['title'])} <span class="tag {'warn' if unpriced else 'good'}">{esc(sh['truthLabel'])}</span></span>
@@ -779,11 +782,11 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
   <button type="button" class="exc js-exc-btn" data-exc="{esc(e['id'])}" aria-pressed="{pressed}">
     <div class="exc-no-photo">
       <span class="city-kicker">{esc(e['city'])} · {esc(e['category'].replace('_', ' '))}</span>
-      <span class="card-lead">{esc(e['title'])}</span>
-      <span class="no-photo-note">Clean text card — zero remote or AI images embedded</span>
+      <span class="card-lead">{esc(e['durationLabel'])} · {esc(e['perGroupNote'])}</span>
+      <span class="no-photo-note">Verified details below · photo pending</span>
     </div>
     <div class="exc-body">
-      <span class="state">{'On' if e['defaultEnabled'] else 'Off'}</span>
+      <span class="state">{'✓ On' if e['defaultEnabled'] else 'Off'}</span>
       <div class="grow">
         <div class="ename">{esc(e['title'])}</div>
         <div class="small">{esc(e['summary'])} · {esc(e['durationLabel'])} ({esc(e['perGroupNote'])})</div>
@@ -834,7 +837,7 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
 
     gap_chunks = [
         f"""<div class="gap">
-  <strong>[{esc(g['code'])}] {esc(g['title'])}</strong>
+  <div class="gap-head"><strong>{esc(g['title'])}</strong> <span class="tag warn">{esc(g['code'])}</span></div>
   <p class="small">{esc(g['detail'])} — <em>Affected:</em> {esc(g['affectedItem'])}. <em>Next step:</em> {esc(g['actionHint'])}</p>
 </div>"""
         for g in trip["gaps"]
@@ -956,7 +959,7 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
     </div>
     <div class="card">
       <div class="table-wrap">
-        <table>
+        <table class="ledger-table">
           <thead>
             <tr><th>Item</th><th>Truth</th><th class="r">Gross USD</th><th class="r">Credits</th><th class="r">Net USD</th></tr>
           </thead>
@@ -973,7 +976,7 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
         <input type="text" id="js-plan-code-input" aria-label="Lossless Plan Code" placeholder="Paste TBP1 Plan Code to restore exact selections...">
         <button type="button" class="secondary" id="js-load-code-btn">Load Plan Code</button>
       </div>
-      <p class="small" id="js-export-feedback" aria-live="polite"></p>
+      <p id="js-export-feedback" hidden></p>
     </div>
   </section>
 
@@ -1033,7 +1036,19 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
 
   function roundUsd(n){{ return Math.round(n * 100) / 100; }}
   function fmtUsd(n){{
-    return "$" + Number(n).toLocaleString("en-US", {{ minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }});
+    var num = Number(n);
+    var abs = Math.abs(num);
+    var s = abs.toLocaleString("en-US", {{ minimumFractionDigits: Number.isInteger(abs) ? 0 : 2, maximumFractionDigits: 2 }});
+    return num < 0 ? "−$" + s : "$" + s;
+  }}
+  function setFeedback(msg, isError){{
+    var el = document.getElementById("js-export-feedback");
+    if(!el) return;
+    el.hidden = !msg;
+    el.className = isError ? "feedback-alert" : "feedback-ok";
+    el.setAttribute("role", isError ? "alert" : "status");
+    el.setAttribute("aria-live", isError ? "assertive" : "polite");
+    el.textContent = isError ? "⚠ " + msg : msg;
   }}
   function esc(s){{
     return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
@@ -1057,7 +1072,7 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
   function computeTotals(customMap){{
     var map = customMap || state.selectedHotelByStop;
     var hGross = 0, hCred = 0, hopsUsd = 0, excUsd = 0, shapeDelta = 0;
-    var unpriced = [], quarantined = [], rows = [];
+    var unpriced = [], shortExcl = [], quarantined = [], rows = [];
 
     TRIP.stops.forEach(function(stop){{
       var h = resolveHotel(stop, map);
@@ -1066,6 +1081,7 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
       var rawCredit = useSplit && typeof h.splitCreditUsd === "number" ? h.splitCreditUsd : h.creditUsd;
       if(!VERIFIED.has(h.provenance.truthLabel) || gross === null){{
         unpriced.push(stop.city + " hotel excluded (" + h.provenance.truthLabel + ")");
+        shortExcl.push(stop.city + " hotel");
         quarantined.push({{label: stop.city + " — " + h.name, truth: h.provenance.truthLabel, reason: "Not in verified total"}});
         rows.push({{item: stop.city + " · " + h.name, status: "EXCLUDED", gross: null, credit: null, net: null}});
         return;
@@ -1081,6 +1097,8 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
       if(sh.unpricedNights > 0 || !VERIFIED.has(sh.truthLabel) || sh.deltaUsd === null){{
         var msg = sh.unpricedNights > 0 ? sh.title + " adds " + sh.unpricedNights + " unpriced night(s)" : sh.title + " excluded";
         unpriced.push(msg);
+        var m = sh.title.match(/nights?\\s+(.+)$/i);
+        shortExcl.push(sh.unpricedNights > 0 ? "+" + sh.unpricedNights + "n " + (m ? m[1].trim() : "shape") : sh.title.split(":")[0].trim());
         quarantined.push({{label: "Shape: " + sh.title, truth: sh.truthLabel, reason: msg}});
         rows.push({{item: "Shape · " + sh.title, status: "GAP (not in total)", gross: null, credit: null, net: null}});
       }} else {{
@@ -1092,6 +1110,7 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
     TRIP.hops.forEach(function(hop){{
       if(!VERIFIED.has(hop.truthLabel) || hop.fareUsd === null){{
         unpriced.push("Hop " + hop.fromCity + " -> " + hop.toCity + " (" + (hop.gapReason || "gap") + ")");
+        shortExcl.push(hop.fromCity.toLowerCase().indexOf("home") !== -1 ? "open-jaw flight" : hop.fromCity + "→" + hop.toCity);
         quarantined.push({{label: "Hop: " + hop.fromCity + " -> " + hop.toCity, truth: hop.truthLabel, reason: hop.gapReason || "Unpriced"}});
         rows.push({{item: "Hop · " + hop.fromCity + " -> " + hop.toCity, status: "GAP (not in total)", gross: null, credit: null, net: null}});
       }} else {{
@@ -1104,6 +1123,7 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
       if(!state.enabledExcursionIds.has(e.id)) return;
       if(!VERIFIED.has(e.truthLabel) || e.priceUsd === null){{
         unpriced.push("Excursion " + e.title + " (" + e.truthLabel + ")");
+        shortExcl.push(e.city + " excursion");
         quarantined.push({{label: "Excursion: " + e.title, truth: e.truthLabel, reason: "Quarantined (" + e.truthLabel + ") — not in total"}});
         rows.push({{item: "Excursion · " + e.title, status: "EXCLUDED (" + e.truthLabel + ")", gross: null, credit: null, net: null}});
       }} else {{
@@ -1115,6 +1135,7 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
     TRIP.extensions.forEach(function(ext){{
       if(!state.selectedExtensionIds.has(ext.id)) return;
       unpriced.push("Extension " + ext.title + " (" + ext.gapReason + ")");
+      shortExcl.push(ext.title.split("(")[0].trim().slice(0, 26));
       quarantined.push({{label: "Extension: " + ext.title, truth: ext.truthLabel, reason: ext.gapReason}});
       rows.push({{item: "Extension · " + ext.title, status: "GAP (not in total)", gross: null, credit: null, net: null}});
     }});
@@ -1128,12 +1149,13 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
     var vCred = roundUsd(hCred + eraser);
     var vNet = Math.max(0, roundUsd(vGross - vCred));
     var isPartial = unpriced.length > 0;
+    var exclSummary = shortExcl.length ? " (" + shortExcl.slice(0,2).join(", ") + (shortExcl.length > 2 ? ", +" + (shortExcl.length - 2) + " more" : "") + ")" : "";
     return {{
       verifiedGross: vGross,
       verifiedCredits: vCred,
       verifiedNet: vNet,
       isPartial: isPartial,
-      label: isPartial ? "Partial total (verified items only; unpriced nights/gaps excluded)" : "Verified selected total (net after capped credits)",
+      label: isPartial ? ("Partial total · " + unpriced.length + " unpriced " + (unpriced.length === 1 ? "item" : "items") + " excluded" + exclSummary) : "Verified selected total (net after capped credits)",
       quarantined: quarantined,
       rows: rows
     }};
@@ -1147,17 +1169,17 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
 
     var tbody = document.getElementById("js-ledger-body");
     var html = t.rows.map(function(r){{
-      return "<tr><td>" + esc(r.item) + "</td><td>" + esc(r.status) + "</td><td class='r'>" +
-        (r.gross === null ? "—" : esc(fmtUsd(r.gross))) + "</td><td class='r'>" +
-        (r.credit === null ? "—" : (r.credit > 0 ? "−" + esc(fmtUsd(r.credit)) : "$0")) + "</td><td class='r'>" +
+      return "<tr><td data-label='Item'>" + esc(r.item) + "</td><td data-label='Truth'>" + esc(r.status) + "</td><td class='r' data-label='Gross'>" +
+        (r.gross === null ? "—" : esc(fmtUsd(r.gross))) + "</td><td class='r' data-label='Credits'>" +
+        (r.credit === null ? "—" : (r.credit > 0 ? "−" + esc(fmtUsd(r.credit)) : "$0")) + "</td><td class='r' data-label='Net USD'>" +
         (r.net === null ? "Excluded" : esc(fmtUsd(r.net))) + "</td></tr>";
     }}).join("");
-    html += "<tr class='total'><td colspan='2'>" + esc(t.label) + "</td><td class='r'>" + esc(fmtUsd(t.verifiedGross)) +
-      "</td><td class='r'>−" + esc(fmtUsd(t.verifiedCredits)) + "</td><td class='r'>" + esc(fmtUsd(t.verifiedNet)) + "</td></tr>";
+    html += "<tr class='total'><td colspan='2' data-label='Total'>" + esc(t.label) + "</td><td class='r' data-label='Gross'>" + esc(fmtUsd(t.verifiedGross)) +
+      "</td><td class='r' data-label='Credits'>−" + esc(fmtUsd(t.verifiedCredits)) + "</td><td class='r' data-label='Net USD'>" + esc(fmtUsd(t.verifiedNet)) + "</td></tr>";
     tbody.innerHTML = html;
 
     document.getElementById("js-dynamic-quarantine").innerHTML = t.quarantined.map(function(q){{
-      return "<div class='gap'><strong>[" + esc(q.truth.toUpperCase()) + " QUARANTINED] " + esc(q.label) + "</strong><div class='small'>" + esc(q.reason) + "</div></div>";
+      return "<div class='gap'><div class='gap-head'><strong>" + esc(q.label) + "</strong> <span class='tag warn'>" + esc(q.truth) + " quarantined</span></div><div class='small'>" + esc(q.reason) + "</div></div>";
     }}).join("");
 
     ["value","mid","luxury"].forEach(function(tier){{
@@ -1275,7 +1297,7 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
       }} else {{
         state.enabledExcursionIds.add(id);
         btn.setAttribute("aria-pressed", "true");
-        btn.querySelector(".state").textContent = "On";
+        btn.querySelector(".state").textContent = "✓ On";
       }}
       render();
     }});
@@ -1301,7 +1323,7 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    document.getElementById("js-export-feedback").textContent = "Downloaded RFC-4180 CSV with gaps & estimates quarantined.";
+    setFeedback("Downloaded RFC-4180 CSV with gaps & estimates quarantined.", false);
   }});
 
   document.getElementById("js-copy-btn").addEventListener("click", function(){{
@@ -1309,10 +1331,10 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
     var text = TRIP.title + "\\n" + t.label + ": " + fmtUsd(t.verifiedNet) + " (Gross " + fmtUsd(t.verifiedGross) + ", Credits -" + fmtUsd(t.verifiedCredits) + ")\\nChecked: " + TRIP.checkedAt;
     if(navigator.clipboard && navigator.clipboard.writeText){{
       navigator.clipboard.writeText(text).then(function(){{
-        document.getElementById("js-export-feedback").textContent = "Copied plain summary to clipboard.";
+        setFeedback("Copied plain summary to clipboard.", false);
       }});
     }} else {{
-      document.getElementById("js-export-feedback").textContent = text;
+      setFeedback(text, false);
     }}
   }});
 
@@ -1336,16 +1358,16 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
     document.getElementById("js-plan-code-input").value = code;
     if(navigator.clipboard && navigator.clipboard.writeText){{
       navigator.clipboard.writeText(code).then(function(){{
-        document.getElementById("js-export-feedback").textContent = "Copied lossless Plan Code to clipboard.";
+        setFeedback("Copied lossless Plan Code to clipboard.", false);
       }});
     }} else {{
-      document.getElementById("js-export-feedback").textContent = "Generated lossless Plan Code.";
+      setFeedback("Generated lossless Plan Code.", false);
     }}
   }});
 
   document.getElementById("js-load-code-btn").addEventListener("click", function(){{
     var raw = (document.getElementById("js-plan-code-input").value || "").trim();
-    if(!raw.startsWith("TBP1.")){{ document.getElementById("js-export-feedback").textContent = "Invalid Plan Code."; return; }}
+    if(!raw.startsWith("TBP1.")){{ setFeedback("Invalid Plan Code — please paste a valid TBP1 code.", true); return; }}
     try {{
       var b64 = raw.slice(5).replace(/-/g,"+").replace(/_/g,"/");
       while(b64.length % 4) b64 += "=";
@@ -1360,9 +1382,9 @@ def render_robbie_demo(trip: dict[str, Any], css_text: str) -> str:
       state.enabledExcursionIds = new Set(p.enabledExcursionIds || []);
       state.selectedExtensionIds = new Set(p.selectedExtensionIds || []);
       render();
-      document.getElementById("js-export-feedback").textContent = "Restored Plan Code losslessly.";
+      setFeedback("Restored Plan Code losslessly.", false);
     }} catch(err){{
-      document.getElementById("js-export-feedback").textContent = "Invalid Plan Code.";
+      setFeedback("Invalid Plan Code — please paste a valid TBP1 code.", true);
     }}
   }});
 

@@ -12,6 +12,7 @@ import {
   type UtilityConfig,
 } from '@tripbuilder/solver';
 import type { DreamElicitationAnswers } from '@tripbuilder/ui';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -221,6 +222,24 @@ function mapToSolverElicitation(
  * explicit give-ups, "Worth deciding" items, and quarantined modeled disclaimer.
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
+  const rl = checkRateLimit(req, {
+    keyPrefix: 'api:solve',
+    maxRequests: 30,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      {
+        error: 'Rate limit exceeded. Please retry shortly.',
+        retryAfterSec: rl.retryAfterSec,
+      },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(rl.retryAfterSec) },
+      }
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await req.json();

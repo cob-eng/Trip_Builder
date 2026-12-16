@@ -183,6 +183,31 @@ html {
   outline-offset: 2px;
 }
 
+@media (max-width: 640px) {
+  .tbp-header {
+    position: static;
+    padding: 6px 12px;
+  }
+
+  .tbp-nav {
+    gap: 4px 10px;
+  }
+
+  .tbp-nav-links {
+    gap: 4px;
+  }
+
+  .tbp-nav-link {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+}
+
+.fc-shell [id],
+body.five-cities-page [id] {
+  scroll-margin-top: 84px;
+}
+
 body.five-cities-page,
 .fc-shell {
   margin: 0;

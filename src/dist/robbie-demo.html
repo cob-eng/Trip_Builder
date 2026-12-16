@@ -166,10 +166,21 @@ main.robbie-main {
   color: var(--sea);
 }
 
+.robbie-shell [id],
+body.robbie-page [id] {
+  scroll-margin-top: 84px;
+}
+
 .robbie-shell :focus-visible,
 .robbie-page :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+
+.robbie-shell .exc:focus-visible,
+.robbie-page .exc:focus-visible {
+  outline: 3px solid var(--sea);
+  outline-offset: 3px;
 }
 
 .center {
@@ -186,13 +197,13 @@ main.robbie-main {
 
 /* 1. Hero + Route Pills + Freshness Banner + Section Nav */
 .hero {
-  padding: 36px 0 12px;
+  padding: 24px 0 10px;
   text-align: center;
 }
 
 .hero h1 {
-  font-size: clamp(2.1rem, 7vw, 3.5rem);
-  margin: 10px 0 8px;
+  font-size: clamp(2.05rem, 6.2vw, 3.25rem);
+  margin: 8px 0 6px;
   word-break: normal;
   overflow-wrap: break-word;
 }
@@ -207,7 +218,7 @@ main.robbie-main {
   height: 1px;
   background: var(--line);
   border: 0;
-  margin: 24px auto;
+  margin: 18px auto;
   max-width: 240px;
 }
 
@@ -216,7 +227,7 @@ main.robbie-main {
   flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
-  margin: 20px 0 6px;
+  margin: 14px 0 4px;
   padding: 0;
   list-style: none;
 }
@@ -225,7 +236,7 @@ main.robbie-main {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 8px 14px;
+  padding: 6px 14px;
   font-size: 0.88rem;
   font-weight: 600;
   min-height: 44px;
@@ -242,15 +253,15 @@ main.robbie-main {
 }
 
 .banner {
-  margin: 18px auto 0;
+  margin: 14px auto 0;
   max-width: 700px;
   background: var(--warn-soft);
   border: 1px solid color-mix(in srgb, var(--warn) 38%, var(--line));
   border-radius: 14px;
-  padding: 13px 16px;
-  font-size: 0.9rem;
+  padding: 11px 14px;
+  font-size: 0.88rem;
   text-align: left;
-  line-height: 1.5;
+  line-height: 1.48;
 }
 
 .banner strong {
@@ -260,9 +271,9 @@ main.robbie-main {
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   justify-content: center;
-  margin: 18px 0 0;
+  margin: 14px 0 0;
 }
 
 .nav a {
@@ -270,13 +281,13 @@ main.robbie-main {
   color: var(--sea);
   border: 1px solid transparent;
   border-radius: 999px;
-  padding: 10px 16px;
+  padding: 8px 14px;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
   font-weight: 700;
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -289,7 +300,7 @@ main.robbie-main {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  margin: 28px 0 6px;
+  margin: 18px 0 6px;
 }
 
 .preset {
@@ -391,9 +402,11 @@ main.robbie-main {
 }
 
 .nights-split-grid button:disabled {
-  opacity: 0.72;
+  opacity: 1;
   cursor: default;
-  border-color: var(--line);
+  color: var(--ink);
+  background: var(--bg);
+  border: 1.5px dashed var(--control-border);
 }
 
 .nights-split-grid button[aria-pressed="true"] {
@@ -440,7 +453,11 @@ main.robbie-main {
 
 section.section-block,
 section.stop {
-  margin-top: 40px;
+  margin-top: 32px;
+}
+
+.hero + section.section-block {
+  margin-top: 22px;
 }
 
 .section-head,
@@ -557,7 +574,7 @@ label.hotel input {
 .hotel .hprice {
   text-align: right;
   flex: none;
-  min-width: 120px;
+  min-width: 124px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -565,28 +582,43 @@ label.hotel input {
   font-variant-numeric: tabular-nums;
 }
 
+.hotel .hprice-breakdown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
 .hotel .gross {
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .hotel .gross.no-credit {
-  font-size: 1rem;
+  font-size: 1.04rem;
   font-weight: 700;
   color: var(--ink);
+}
+
+.hotel .no-credit-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 .hotel .credit-line {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--sea);
+  white-space: nowrap;
 }
 
 .hotel .net {
-  font-size: 1rem;
+  font-size: 1.02rem;
   color: var(--good);
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .hotel .net.excluded {
@@ -778,7 +810,7 @@ label.hotel input {
 }
 
 .exc[aria-pressed="true"] {
-  border-color: var(--accent);
+  border: 2px solid var(--accent);
   background: var(--accent-soft);
 }
 
@@ -810,10 +842,10 @@ label.hotel input {
 
 .exc-no-photo .card-lead {
   font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   font-weight: 600;
   color: var(--ink);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .exc-no-photo .no-photo-note {
@@ -833,9 +865,15 @@ label.hotel input {
   font-weight: 700;
   font-size: 0.78rem;
   border: 1.5px solid var(--control-border);
+  background: var(--card);
+  color: var(--ink);
   border-radius: 999px;
   padding: 4px 10px;
   min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 .exc[aria-pressed="true"] .state {
@@ -892,6 +930,40 @@ label.hotel input {
   text-align: left;
 }
 
+.gap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-bottom: 4px;
+}
+
+.gap-head .tag {
+  margin-left: 0;
+}
+
+.feedback-ok,
+.feedback-alert {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.feedback-ok {
+  background: var(--good-soft);
+  border: 1px solid var(--good);
+  color: var(--good);
+}
+
+.feedback-alert {
+  background: var(--warn-soft);
+  border: 1.5px solid var(--warn);
+  color: var(--warn);
+}
+
 .small {
   font-size: 0.87rem;
   color: var(--muted);
@@ -934,22 +1006,21 @@ tr.total td {
 }
 
 .actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
   gap: 10px;
-  flex-wrap: wrap;
   margin-top: 16px;
 }
 
 .actions button {
-  flex: 1;
-  min-width: 150px;
+  width: 100%;
   min-height: 44px;
   border-radius: 12px;
   border: 1.5px solid var(--sea);
   background: var(--sea);
   color: var(--sea-ink);
   font-weight: 700;
-  padding: 12px 14px;
+  padding: 11px 12px;
   transition: opacity 0.15s ease, background-color 0.15s ease;
 }
 
@@ -1041,6 +1112,101 @@ footer.robbie-footer {
   }
 }
 
+@media (max-width: 600px) {
+  .table-wrap {
+    overflow-x: visible;
+  }
+
+  .ledger-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .ledger-table,
+  .ledger-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .ledger-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ledger-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    padding: 2px 0;
+    border-bottom: 0;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .ledger-table tbody td::before {
+    content: attr(data-label);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: left;
+    flex: none;
+  }
+
+  .ledger-table tbody td[data-label="Item"] {
+    display: block;
+    text-align: left;
+    font-weight: 700;
+    padding-bottom: 2px;
+  }
+
+  .ledger-table tbody td[data-label="Item"]::before {
+    display: none;
+  }
+
+  .ledger-table tbody td[data-label="Net USD"] {
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .ledger-table tbody tr.total {
+    background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-top: 8px;
+  }
+
+  .ledger-table tbody tr.total td[data-label="Total"] {
+    display: block;
+    text-align: left;
+    font-size: 0.92rem;
+    line-height: 1.35;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 4px;
+  }
+
+  .ledger-table tbody tr.total td[data-label="Total"]::before {
+    display: none;
+  }
+
+  .ledger-table tbody tr.total td[data-label="Net USD"] {
+    color: var(--accent);
+    font-size: 1.05rem;
+  }
+}
+
 @media (max-width: 560px) {
   .robbie-main,
   main.robbie-main {
@@ -1048,11 +1214,11 @@ footer.robbie-footer {
   }
 
   .hero {
-    padding-top: 20px;
+    padding-top: 16px;
   }
 
   .hero h1 {
-    font-size: 2.1rem;
+    font-size: 2rem;
   }
 
   .route {
@@ -1106,6 +1272,7 @@ footer.robbie-footer {
   .nights-split-grid button {
     font-size: 0.78rem;
     padding: 6px 4px;
+    line-height: 1.15;
   }
 
   label.hotel {
@@ -1115,15 +1282,29 @@ footer.robbie-footer {
   .hotel .hprice {
     width: 100%;
     min-width: 0;
-    align-items: flex-start;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    align-items: baseline;
     text-align: left;
-    padding-left: 32px;
-    padding-top: 6px;
-    margin-top: 2px;
+    padding: 8px 0 0 32px;
+    margin-top: 4px;
     border-top: 1px solid var(--line);
+    gap: 8px;
+  }
+
+  .hotel .hprice-breakdown {
+    display: flex;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 4px 12px;
+    align-items: baseline;
+    gap: 2px 10px;
+    min-width: 0;
+  }
+
+  .hotel .gross.no-credit {
+    order: 2;
   }
 
   .exc-body {
@@ -1147,6 +1328,17 @@ footer.robbie-footer {
 
   .totalbar .amount {
     font-size: 1.2rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .nights-split-grid {
+    gap: 5px;
+  }
+
+  .nights-split-grid button {
+    font-size: 0.76rem;
+    padding: 6px 3px;
   }
 }
 
@@ -1258,8 +1450,10 @@ label.hotel,
     <div class="hmeta">Source: Hotel Direct Quote Cache · Checked 2026-12-15</div>
   </div>
   <div class="hprice">
-    <div class="gross">Gross $960</div>
-    <div class="credit-line">Credit −$200</div>
+    <div class="hprice-breakdown">
+      <div class="gross">Gross $960</div>
+      <div class="credit-line">Credit −$200</div>
+    </div>
     <div class="net">Net $760</div>
   </div>
 </label><label class="hotel" data-stop="lisbon" data-hotel="lis-mid">
@@ -1271,7 +1465,7 @@ label.hotel,
   </div>
   <div class="hprice">
     <div class="gross no-credit">$1,460</div>
-    <div class="net">Net $1,460</div>
+    <div class="no-credit-sub">No credit applied</div>
   </div>
 </label><label class="hotel" data-stop="lisbon" data-hotel="lis-lux">
   <input type="radio" name="hotel-lisbon" value="lis-lux">
@@ -1281,8 +1475,10 @@ label.hotel,
     <div class="hmeta">Source: Preferred Partner Cache · Checked 2026-12-15</div>
   </div>
   <div class="hprice">
-    <div class="gross">Gross $2,680</div>
-    <div class="credit-line">Credit −$250</div>
+    <div class="hprice-breakdown">
+      <div class="gross">Gross $2,680</div>
+      <div class="credit-line">Credit −$250</div>
+    </div>
     <div class="net">Net $2,430</div>
   </div>
 </label></div>
@@ -1311,7 +1507,7 @@ label.hotel,
   </div>
   <div class="hprice">
     <div class="gross no-credit">$890</div>
-    <div class="net">Net $890</div>
+    <div class="no-credit-sub">No credit applied</div>
   </div>
 </label><label class="hotel" data-stop="athens" data-hotel="ath-mid">
   <input type="radio" name="hotel-athens" value="ath-mid">
@@ -1322,7 +1518,7 @@ label.hotel,
   </div>
   <div class="hprice">
     <div class="gross no-credit">$1,620</div>
-    <div class="net">Net $1,620</div>
+    <div class="no-credit-sub">No credit applied</div>
   </div>
 </label><label class="hotel" data-stop="athens" data-hotel="ath-lux">
   <input type="radio" name="hotel-athens" value="ath-lux">
@@ -1332,8 +1528,10 @@ label.hotel,
     <div class="hmeta">Source: Preferred Partner Cache · Checked 2026-12-15</div>
   </div>
   <div class="hprice">
-    <div class="gross">Gross $2,440</div>
-    <div class="credit-line">Credit −$250</div>
+    <div class="hprice-breakdown">
+      <div class="gross">Gross $2,440</div>
+      <div class="credit-line">Credit −$250</div>
+    </div>
     <div class="net">Net $2,190</div>
   </div>
 </label></div>
@@ -1359,7 +1557,7 @@ label.hotel,
   <span class="shape-title">Stretch: Early-June Midweek Shift <span class="tag good">cached</span></span>
   <span class="small">Shift departure 1 day earlier to trim Friday hotel surge.</span>
   <span class="shape-giveup"><strong>Give-up:</strong> Requires midweek departure from home gateway.</span>
-  <span class="small"><strong>Price impact:</strong> $-115 (cached)</span>
+  <span class="small"><strong>Price impact:</strong> −$115 (cached)</span>
 </button><button type="button" class="shape-btn js-shape-btn" data-shape="shape-slow-deep" aria-pressed="false">
   <span class="shape-title">Slow &amp; Deep: +2 Nights Nafplio Coast <span class="tag warn">gap</span></span>
   <span class="small">Add 2 nights in Nafplio (Peloponnese) after Athens.</span>
@@ -1412,11 +1610,11 @@ label.hotel,
   <button type="button" class="exc js-exc-btn" data-exc="exc-sintra" aria-pressed="true">
     <div class="exc-no-photo">
       <span class="city-kicker">Lisbon · anchor</span>
-      <span class="card-lead">Sintra, Pena Palace &amp; Cabo da Roca Small-Group Day</span>
-      <span class="no-photo-note">Clean text card — zero remote or AI images embedded</span>
+      <span class="card-lead">8h · for 2 travelers</span>
+      <span class="no-photo-note">Verified details below · photo pending</span>
     </div>
     <div class="exc-body">
-      <span class="state">On</span>
+      <span class="state">✓ On</span>
       <div class="grow">
         <div class="ename">Sintra, Pena Palace &amp; Cabo da Roca Small-Group Day</div>
         <div class="small">Early-entry small van departing central Lisbon ahead of tour buses. · 8h (for 2 travelers)</div>
@@ -1429,8 +1627,8 @@ label.hotel,
   <button type="button" class="exc js-exc-btn" data-exc="exc-alfama-food" aria-pressed="false">
     <div class="exc-no-photo">
       <span class="city-kicker">Lisbon · addon</span>
-      <span class="card-lead">Baixa &amp; Mouraria Evening Petiscos &amp; Wine Walk</span>
-      <span class="no-photo-note">Clean text card — zero remote or AI images embedded</span>
+      <span class="card-lead">3.5h · for 2 travelers</span>
+      <span class="no-photo-note">Verified details below · photo pending</span>
     </div>
     <div class="exc-body">
       <span class="state">Off</span>
@@ -1449,11 +1647,11 @@ label.hotel,
   <button type="button" class="exc js-exc-btn" data-exc="exc-acropolis" aria-pressed="true">
     <div class="exc-no-photo">
       <span class="city-kicker">Athens · anchor</span>
-      <span class="card-lead">Early-Morning Acropolis &amp; Acropolis Museum Guided Walk</span>
-      <span class="no-photo-note">Clean text card — zero remote or AI images embedded</span>
+      <span class="card-lead">4h · for 2 travelers (tickets + guide)</span>
+      <span class="no-photo-note">Verified details below · photo pending</span>
     </div>
     <div class="exc-body">
-      <span class="state">On</span>
+      <span class="state">✓ On</span>
       <div class="grow">
         <div class="ename">Early-Morning Acropolis &amp; Acropolis Museum Guided Walk</div>
         <div class="small">8:00 AM south-slope entry ahead of midday heat and large groups. · 4h (for 2 travelers (tickets + guide))</div>
@@ -1466,8 +1664,8 @@ label.hotel,
   <button type="button" class="exc js-exc-btn" data-exc="exc-sounion" aria-pressed="false">
     <div class="exc-no-photo">
       <span class="city-kicker">Athens · luxury addon</span>
-      <span class="card-lead">Cape Sounion Temple of Poseidon Sunset Private Car</span>
-      <span class="no-photo-note">Clean text card — zero remote or AI images embedded</span>
+      <span class="card-lead">5h · rough estimate (quarantined — not in total)</span>
+      <span class="no-photo-note">Verified details below · photo pending</span>
     </div>
     <div class="exc-body">
       <span class="state">Off</span>
@@ -1512,7 +1710,7 @@ label.hotel,
     </div>
     <div class="card">
       <div class="table-wrap">
-        <table>
+        <table class="ledger-table">
           <thead>
             <tr><th>Item</th><th>Truth</th><th class="r">Gross USD</th><th class="r">Credits</th><th class="r">Net USD</th></tr>
           </thead>
@@ -1529,7 +1727,7 @@ label.hotel,
         <input type="text" id="js-plan-code-input" aria-label="Lossless Plan Code" placeholder="Paste TBP1 Plan Code to restore exact selections...">
         <button type="button" class="secondary" id="js-load-code-btn">Load Plan Code</button>
       </div>
-      <p class="small" id="js-export-feedback" aria-live="polite"></p>
+      <p id="js-export-feedback" hidden></p>
     </div>
   </section>
 
@@ -1578,10 +1776,10 @@ label.hotel,
       <p class="sub">Every missing quote or rough estimate is named below and excluded from numeric totals and CSV sums.</p>
     </div>
     <div class="gap">
-  <strong>[UNPRICED_HOP] Transatlantic open-jaw long-haul flights</strong>
+  <div class="gap-head"><strong>Transatlantic open-jaw long-haul flights</strong> <span class="tag warn">UNPRICED_HOP</span></div>
   <p class="small">Origin-dependent long-haul fares are named here and excluded from the regional ledger. — <em>Affected:</em> Home -&gt; LIS / ATH -&gt; Home. <em>Next step:</em> Search your exact origin airport across all weekdays before ticketing</p>
 </div><div class="gap">
-  <strong>[UNVERIFIED_OFFER_TERMS] Issuer hotel-collection offer tile terms</strong>
+  <div class="gap-head"><strong>Issuer hotel-collection offer tile terms</strong> <span class="tag warn">UNVERIFIED_OFFER_TERMS</span></div>
   <p class="small">General program benefits never settle offer-specific credit stacking or portal parity. — <em>Affected:</em> Hotel collection credits &amp; optional eraser offset. <em>Next step:</em> Verify exact portal checkout terms before paying or transferring points</p>
 </div>
     <div id="js-dynamic-quarantine"></div>
@@ -1622,7 +1820,19 @@ label.hotel,
 
   function roundUsd(n){ return Math.round(n * 100) / 100; }
   function fmtUsd(n){
-    return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+    var num = Number(n);
+    var abs = Math.abs(num);
+    var s = abs.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(abs) ? 0 : 2, maximumFractionDigits: 2 });
+    return num < 0 ? "−$" + s : "$" + s;
+  }
+  function setFeedback(msg, isError){
+    var el = document.getElementById("js-export-feedback");
+    if(!el) return;
+    el.hidden = !msg;
+    el.className = isError ? "feedback-alert" : "feedback-ok";
+    el.setAttribute("role", isError ? "alert" : "status");
+    el.setAttribute("aria-live", isError ? "assertive" : "polite");
+    el.textContent = isError ? "⚠ " + msg : msg;
   }
   function esc(s){
     return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
@@ -1646,7 +1856,7 @@ label.hotel,
   function computeTotals(customMap){
     var map = customMap || state.selectedHotelByStop;
     var hGross = 0, hCred = 0, hopsUsd = 0, excUsd = 0, shapeDelta = 0;
-    var unpriced = [], quarantined = [], rows = [];
+    var unpriced = [], shortExcl = [], quarantined = [], rows = [];
 
     TRIP.stops.forEach(function(stop){
       var h = resolveHotel(stop, map);
@@ -1655,6 +1865,7 @@ label.hotel,
       var rawCredit = useSplit && typeof h.splitCreditUsd === "number" ? h.splitCreditUsd : h.creditUsd;
       if(!VERIFIED.has(h.provenance.truthLabel) || gross === null){
         unpriced.push(stop.city + " hotel excluded (" + h.provenance.truthLabel + ")");
+        shortExcl.push(stop.city + " hotel");
         quarantined.push({label: stop.city + " — " + h.name, truth: h.provenance.truthLabel, reason: "Not in verified total"});
         rows.push({item: stop.city + " · " + h.name, status: "EXCLUDED", gross: null, credit: null, net: null});
         return;
@@ -1670,6 +1881,8 @@ label.hotel,
       if(sh.unpricedNights > 0 || !VERIFIED.has(sh.truthLabel) || sh.deltaUsd === null){
         var msg = sh.unpricedNights > 0 ? sh.title + " adds " + sh.unpricedNights + " unpriced night(s)" : sh.title + " excluded";
         unpriced.push(msg);
+        var m = sh.title.match(/nights?\s+(.+)$/i);
+        shortExcl.push(sh.unpricedNights > 0 ? "+" + sh.unpricedNights + "n " + (m ? m[1].trim() : "shape") : sh.title.split(":")[0].trim());
         quarantined.push({label: "Shape: " + sh.title, truth: sh.truthLabel, reason: msg});
         rows.push({item: "Shape · " + sh.title, status: "GAP (not in total)", gross: null, credit: null, net: null});
       } else {
@@ -1681,6 +1894,7 @@ label.hotel,
     TRIP.hops.forEach(function(hop){
       if(!VERIFIED.has(hop.truthLabel) || hop.fareUsd === null){
         unpriced.push("Hop " + hop.fromCity + " -> " + hop.toCity + " (" + (hop.gapReason || "gap") + ")");
+        shortExcl.push(hop.fromCity.toLowerCase().indexOf("home") !== -1 ? "open-jaw flight" : hop.fromCity + "→" + hop.toCity);
         quarantined.push({label: "Hop: " + hop.fromCity + " -> " + hop.toCity, truth: hop.truthLabel, reason: hop.gapReason || "Unpriced"});
         rows.push({item: "Hop · " + hop.fromCity + " -> " + hop.toCity, status: "GAP (not in total)", gross: null, credit: null, net: null});
       } else {
@@ -1693,6 +1907,7 @@ label.hotel,
       if(!state.enabledExcursionIds.has(e.id)) return;
       if(!VERIFIED.has(e.truthLabel) || e.priceUsd === null){
         unpriced.push("Excursion " + e.title + " (" + e.truthLabel + ")");
+        shortExcl.push(e.city + " excursion");
         quarantined.push({label: "Excursion: " + e.title, truth: e.truthLabel, reason: "Quarantined (" + e.truthLabel + ") — not in total"});
         rows.push({item: "Excursion · " + e.title, status: "EXCLUDED (" + e.truthLabel + ")", gross: null, credit: null, net: null});
       } else {
@@ -1704,6 +1919,7 @@ label.hotel,
     TRIP.extensions.forEach(function(ext){
       if(!state.selectedExtensionIds.has(ext.id)) return;
       unpriced.push("Extension " + ext.title + " (" + ext.gapReason + ")");
+      shortExcl.push(ext.title.split("(")[0].trim().slice(0, 26));
       quarantined.push({label: "Extension: " + ext.title, truth: ext.truthLabel, reason: ext.gapReason});
       rows.push({item: "Extension · " + ext.title, status: "GAP (not in total)", gross: null, credit: null, net: null});
     });
@@ -1717,12 +1933,13 @@ label.hotel,
     var vCred = roundUsd(hCred + eraser);
     var vNet = Math.max(0, roundUsd(vGross - vCred));
     var isPartial = unpriced.length > 0;
+    var exclSummary = shortExcl.length ? " (" + shortExcl.slice(0,2).join(", ") + (shortExcl.length > 2 ? ", +" + (shortExcl.length - 2) + " more" : "") + ")" : "";
     return {
       verifiedGross: vGross,
       verifiedCredits: vCred,
       verifiedNet: vNet,
       isPartial: isPartial,
-      label: isPartial ? "Partial total (verified items only; unpriced nights/gaps excluded)" : "Verified selected total (net after capped credits)",
+      label: isPartial ? ("Partial total · " + unpriced.length + " unpriced " + (unpriced.length === 1 ? "item" : "items") + " excluded" + exclSummary) : "Verified selected total (net after capped credits)",
       quarantined: quarantined,
       rows: rows
     };
@@ -1736,17 +1953,17 @@ label.hotel,
 
     var tbody = document.getElementById("js-ledger-body");
     var html = t.rows.map(function(r){
-      return "<tr><td>" + esc(r.item) + "</td><td>" + esc(r.status) + "</td><td class='r'>" +
-        (r.gross === null ? "—" : esc(fmtUsd(r.gross))) + "</td><td class='r'>" +
-        (r.credit === null ? "—" : (r.credit > 0 ? "−" + esc(fmtUsd(r.credit)) : "$0")) + "</td><td class='r'>" +
+      return "<tr><td data-label='Item'>" + esc(r.item) + "</td><td data-label='Truth'>" + esc(r.status) + "</td><td class='r' data-label='Gross'>" +
+        (r.gross === null ? "—" : esc(fmtUsd(r.gross))) + "</td><td class='r' data-label='Credits'>" +
+        (r.credit === null ? "—" : (r.credit > 0 ? "−" + esc(fmtUsd(r.credit)) : "$0")) + "</td><td class='r' data-label='Net USD'>" +
         (r.net === null ? "Excluded" : esc(fmtUsd(r.net))) + "</td></tr>";
     }).join("");
-    html += "<tr class='total'><td colspan='2'>" + esc(t.label) + "</td><td class='r'>" + esc(fmtUsd(t.verifiedGross)) +
-      "</td><td class='r'>−" + esc(fmtUsd(t.verifiedCredits)) + "</td><td class='r'>" + esc(fmtUsd(t.verifiedNet)) + "</td></tr>";
+    html += "<tr class='total'><td colspan='2' data-label='Total'>" + esc(t.label) + "</td><td class='r' data-label='Gross'>" + esc(fmtUsd(t.verifiedGross)) +
+      "</td><td class='r' data-label='Credits'>−" + esc(fmtUsd(t.verifiedCredits)) + "</td><td class='r' data-label='Net USD'>" + esc(fmtUsd(t.verifiedNet)) + "</td></tr>";
     tbody.innerHTML = html;
 
     document.getElementById("js-dynamic-quarantine").innerHTML = t.quarantined.map(function(q){
-      return "<div class='gap'><strong>[" + esc(q.truth.toUpperCase()) + " QUARANTINED] " + esc(q.label) + "</strong><div class='small'>" + esc(q.reason) + "</div></div>";
+      return "<div class='gap'><div class='gap-head'><strong>" + esc(q.label) + "</strong> <span class='tag warn'>" + esc(q.truth) + " quarantined</span></div><div class='small'>" + esc(q.reason) + "</div></div>";
     }).join("");
 
     ["value","mid","luxury"].forEach(function(tier){
@@ -1864,7 +2081,7 @@ label.hotel,
       } else {
         state.enabledExcursionIds.add(id);
         btn.setAttribute("aria-pressed", "true");
-        btn.querySelector(".state").textContent = "On";
+        btn.querySelector(".state").textContent = "✓ On";
       }
       render();
     });
@@ -1890,7 +2107,7 @@ label.hotel,
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    document.getElementById("js-export-feedback").textContent = "Downloaded RFC-4180 CSV with gaps & estimates quarantined.";
+    setFeedback("Downloaded RFC-4180 CSV with gaps & estimates quarantined.", false);
   });
 
   document.getElementById("js-copy-btn").addEventListener("click", function(){
@@ -1898,10 +2115,10 @@ label.hotel,
     var text = TRIP.title + "\n" + t.label + ": " + fmtUsd(t.verifiedNet) + " (Gross " + fmtUsd(t.verifiedGross) + ", Credits -" + fmtUsd(t.verifiedCredits) + ")\nChecked: " + TRIP.checkedAt;
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(text).then(function(){
-        document.getElementById("js-export-feedback").textContent = "Copied plain summary to clipboard.";
+        setFeedback("Copied plain summary to clipboard.", false);
       });
     } else {
-      document.getElementById("js-export-feedback").textContent = text;
+      setFeedback(text, false);
     }
   });
 
@@ -1925,16 +2142,16 @@ label.hotel,
     document.getElementById("js-plan-code-input").value = code;
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(code).then(function(){
-        document.getElementById("js-export-feedback").textContent = "Copied lossless Plan Code to clipboard.";
+        setFeedback("Copied lossless Plan Code to clipboard.", false);
       });
     } else {
-      document.getElementById("js-export-feedback").textContent = "Generated lossless Plan Code.";
+      setFeedback("Generated lossless Plan Code.", false);
     }
   });
 
   document.getElementById("js-load-code-btn").addEventListener("click", function(){
     var raw = (document.getElementById("js-plan-code-input").value || "").trim();
-    if(!raw.startsWith("TBP1.")){ document.getElementById("js-export-feedback").textContent = "Invalid Plan Code."; return; }
+    if(!raw.startsWith("TBP1.")){ setFeedback("Invalid Plan Code — please paste a valid TBP1 code.", true); return; }
     try {
       var b64 = raw.slice(5).replace(/-/g,"+").replace(/_/g,"/");
       while(b64.length % 4) b64 += "=";
@@ -1949,9 +2166,9 @@ label.hotel,
       state.enabledExcursionIds = new Set(p.enabledExcursionIds || []);
       state.selectedExtensionIds = new Set(p.selectedExtensionIds || []);
       render();
-      document.getElementById("js-export-feedback").textContent = "Restored Plan Code losslessly.";
+      setFeedback("Restored Plan Code losslessly.", false);
     } catch(err){
-      document.getElementById("js-export-feedback").textContent = "Invalid Plan Code.";
+      setFeedback("Invalid Plan Code — please paste a valid TBP1 code.", true);
     }
   });
 

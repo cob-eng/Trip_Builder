@@ -5,7 +5,7 @@ import type {
   DreamElicitationAnswers,
   DreamRewardInput,
 } from '../types.js';
-import { formatUsd } from '../exporters/csv-export.js';
+import { formatSignedUsd, formatUsd } from '../exporters/csv-export.js';
 import { decodePlanCode, encodePlanCode } from '../exporters/plan-code.js';
 
 export interface ParetoCandidateView {
@@ -1147,8 +1147,8 @@ export function DreamFlowWizard({
                       void runSolve(dr.startDate, dr.endDate);
                     }}
                   >
-                    {dr.label} ({dr.modeledDeltaUsd >= 0 ? '+' : ''}
-                    {formatUsd(dr.modeledDeltaUsd)} modeled · {dr.weekdayNote})
+                    {dr.label} ({formatSignedUsd(dr.modeledDeltaUsd)} modeled ·{' '}
+                    {dr.weekdayNote})
                   </button>
                 ))}
               </div>
@@ -1172,10 +1172,8 @@ export function DreamFlowWizard({
                       }}
                     >
                       <strong>{wd.question}</strong> · Marginal cost{' '}
-                      {wd.marginalCostUsd >= 0 ? '+' : ''}
-                      {formatUsd(wd.marginalCostUsd)} · Net value{' '}
-                      {wd.marginalValueUsd >= 0 ? '+' : ''}
-                      {formatUsd(wd.marginalValueUsd)}
+                      {formatSignedUsd(wd.marginalCostUsd)} · Net value{' '}
+                      {formatSignedUsd(wd.marginalValueUsd)}
                       <div style={{ fontSize: 13, color: 'var(--mut)', marginTop: 2 }}>
                         Give-up: {wd.giveUp}
                       </div>
@@ -1219,8 +1217,7 @@ export function DreamFlowWizard({
                         Quarantined · {cand.truthLabel}
                       </span>
                       <span className="fc-badge">
-                        Marginal: {cand.marginalUsd >= 0 ? '+' : ''}
-                        {formatUsd(cand.marginalUsd)}
+                        Marginal: {formatSignedUsd(cand.marginalUsd)}
                       </span>
                     </div>
                   </div>

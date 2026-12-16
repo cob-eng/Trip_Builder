@@ -8,6 +8,20 @@ export const metadata: Metadata = {
   title: 'TripBuilderPort — Whole-Trip Optimizer',
   description:
     'Auditable multi-city trip optimizer with truth-labeled observations, Pareto frontiers, and offline HTML snapshots.',
+  openGraph: {
+    title: 'TripBuilderPort — Whole-Trip Optimizer',
+    description:
+      'Auditable multi-city trip optimizer with truth-labeled observations, Pareto frontiers, and offline HTML snapshots.',
+    type: 'website',
+    siteName: 'TripBuilderPort',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'TripBuilderPort — Whole-Trip Optimizer',
+    description:
+      'Auditable multi-city trip optimizer with truth-labeled observations, Pareto frontiers, and offline HTML snapshots.',
+  },
 };
 
 export default function RootLayout({

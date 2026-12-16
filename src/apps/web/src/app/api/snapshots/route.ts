@@ -9,6 +9,7 @@ import {
   listSnapshotIds,
   saveImmutableSnapshot,
 } from '@/lib/sample-data';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
  * GET /api/snapshots?id=<snapshotId>&format=json|html
@@ -61,6 +62,24 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
  * or dev-verify markup; never triggers booking or live provider spend).
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
+  const rl = checkRateLimit(req, {
+    keyPrefix: 'api:snapshots',
+    maxRequests: 20,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      {
+        error: 'Rate limit exceeded. Please retry shortly.',
+        retryAfterSec: rl.retryAfterSec,
+      },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(rl.retryAfterSec) },
+      }
+    );
+  }
+
   let body: unknown;
   try {
     body = await req.json();

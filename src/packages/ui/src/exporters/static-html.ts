@@ -2,6 +2,7 @@ import type { DestinationGridCard, RobbieTripModel } from '../types.js';
 import {
   computeTripTotals,
   createDefaultSelection,
+  formatSignedUsd,
   formatUsd,
   isVerifiedTruthLabel,
 } from './csv-export.js';
@@ -59,25 +60,29 @@ const FALLBACK_ROBBIE_CSS = `.robbie-shell,body.robbie-page{--bg:#f7f5f0;--card:
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Public Sans",system-ui,sans-serif;font-size:16px;line-height:1.55;padding-bottom:112px}
 main{max-width:880px;margin:0 auto;padding:0 16px 48px}main:focus{outline:none}h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;margin:0}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.robbie-shell [id],body.robbie-page [id]{scroll-margin-top:84px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.exc:focus-visible{outline:3px solid var(--sea);outline-offset:3px}
 .skip-link{position:fixed;top:8px;left:8px;z-index:100;min-height:44px;padding:10px 16px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;transform:translateY(-200%)}
 .skip-link:focus,.skip-link:focus-visible{transform:translateY(0);outline:3px solid var(--ink);outline-offset:2px}
-button,.nav a,label.hotel,.exc,.totalbar a{min-height:44px}button{font:inherit;cursor:pointer}.hero,.section-head,.stop-head{text-align:center}
-.route,.nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;list-style:none;padding:0}.route li,.card,.hop{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
-.banner,.gap{background:var(--warn-soft);border:1px dashed var(--warn);border-radius:var(--radius);padding:14px;margin-top:14px;text-align:left}
-.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}.preset,.shape-btn{background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:14px;color:var(--ink)}
-.preset[aria-pressed="true"],.shape-btn[aria-pressed="true"],.exc[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+button,.nav a,label.hotel,.exc,.totalbar a{min-height:44px}button{font:inherit;cursor:pointer}.hero,.section-head,.stop-head{text-align:center}.hero{padding:24px 0 10px}
+.route,.nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;list-style:none;padding:0}.route li,.card,.hop{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.banner,.gap{background:var(--warn-soft);border:1px dashed var(--warn);border-radius:var(--radius);padding:14px;margin-top:14px;text-align:left}.gap-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:4px}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 6px}.preset,.shape-btn{background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:14px;color:var(--ink)}
+.preset[aria-pressed="true"],.shape-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .preset .showing-badge{display:none;font-size:.7rem;font-weight:700;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}.preset[aria-pressed="true"] .showing-badge{display:inline-flex}
-.hotels{display:grid;gap:10px}label.hotel{display:flex;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:12px;cursor:pointer}.hprice{text-align:right;font-variant-numeric:tabular-nums}.net{color:var(--good);font-weight:700}.credit-line{font-size:.82rem;color:var(--sea);font-weight:600}
-.exc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.exc{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:0;color:var(--ink)}
+.nights-split-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.nights-split-grid button:disabled{opacity:1;color:var(--ink);background:var(--bg);border:1.5px dashed var(--control-border)}
+.hotels{display:grid;gap:10px}label.hotel{display:flex;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:12px;cursor:pointer}.hprice{text-align:right;font-variant-numeric:tabular-nums}.hprice-breakdown{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.gross.no-credit{font-size:1.02rem;font-weight:700;color:var(--ink)}.no-credit-sub{font-size:.8rem;color:var(--muted)}.net{color:var(--good);font-weight:700}.credit-line{font-size:.82rem;color:var(--sea);font-weight:600}
+.exc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.exc{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;padding:0;color:var(--ink)}.exc[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft)}
 .exc-no-photo{width:100%;aspect-ratio:16/10;background:var(--sea-soft);padding:14px;display:flex;flex-direction:column;justify-content:space-between}.exc-body{display:flex;gap:10px;padding:12px}
-.exc[aria-pressed="true"] .state{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.exc .state{border:1.5px solid var(--control-border);border-radius:999px;padding:4px 10px;font-weight:700;font-size:.78rem;white-space:nowrap}.exc[aria-pressed="true"] .state{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 .totalbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;z-index:20}
 .totalbar .inner{max-width:880px;margin:0 auto;display:flex;align-items:center;gap:12px}.totalbar .total-live{display:flex;align-items:center;gap:12px;flex:1;min-width:0}.totalbar .amount{margin-left:auto;font-weight:700;color:var(--accent);font-size:1.3rem;font-variant-numeric:tabular-nums}
-.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.actions button{flex:1;min-width:140px;border-radius:12px;border:1.5px solid var(--sea);background:var(--sea);color:var(--sea-ink);font-weight:700;padding:10px}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-top:14px}.actions button{width:100%;border-radius:12px;border:1.5px solid var(--sea);background:var(--sea);color:var(--sea-ink);font-weight:700;padding:10px}
 .actions button.secondary{background:var(--card);color:var(--sea)}
-@media (max-width:560px){.presets,.exc-grid{grid-template-columns:1fr}.route{flex-direction:column}}
+.feedback-ok,.feedback-alert{margin:12px 0 0;padding:10px 12px;border-radius:10px;font-size:.88rem;font-weight:600}.feedback-ok{background:var(--good-soft);border:1px solid var(--good);color:var(--good)}.feedback-alert{background:var(--warn-soft);border:1.5px solid var(--warn);color:var(--warn)}
+@media (max-width:600px){.ledger-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.ledger-table,.ledger-table tbody{display:block;width:100%}.ledger-table tbody tr{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}.ledger-table tbody td{display:flex;justify-content:space-between;padding:2px 0;border:0;text-align:right}.ledger-table tbody td::before{content:attr(data-label);font-size:.78rem;color:var(--muted);font-weight:600}.ledger-table tbody td[data-label="Item"],.ledger-table tbody tr.total td[data-label="Total"]{display:block;text-align:left;font-weight:700}.ledger-table tbody td[data-label="Item"]::before,.ledger-table tbody tr.total td[data-label="Total"]::before{display:none}}
+@media (max-width:560px){.presets,.exc-grid{grid-template-columns:1fr}.route{flex-direction:column}.hotel .hprice{width:100%;display:flex;flex-direction:row;justify-content:space-between;align-items:baseline;padding:8px 0 0 32px;border-top:1px solid var(--line)}.hotel .gross.no-credit{order:2}}
 @media print{.skip-link,.totalbar,.nav,.actions,.presets,.split-toggle{display:none!important}}`;
 
 const FALLBACK_FIVE_CITIES_CSS = `:root,.fc-shell,body.five-cities-page{--bg:#FAF7F2;--card:#ffffff;--ink:#1A1A1A;--mut:#4f5d66;--line:#dde3e7;--control-border:#7b8992;--acc:#0E7C66;--acc-ink:#ffffff;--acc-soft:#e6f4f0;--warn:#8a3b12;--warn-soft:#fdf2ec;--chip:#eceee9;--radius:16px;}
@@ -127,18 +132,13 @@ export function renderOfflineRobbieHtml(
         .map((hotel) => {
           const checked = hotel.id === selectedId ? ' checked' : '';
           const verified = isVerifiedTruthLabel(hotel.provenance.truthLabel) && hotel.grossUsd !== null;
-          const grossLabel = verified
-            ? formatUsd(hotel.grossUsd as number)
-            : `${hotel.provenance.truthLabel.toUpperCase()} (not in total)`;
-          const netVal = verified
-            ? Math.max(0, (hotel.grossUsd as number) - Math.min(hotel.creditUsd, hotel.grossUsd as number))
-            : null;
-          const netLabel =
-            netVal !== null
-              ? hotel.creditUsd > 0
-                ? `Net ${formatUsd(netVal)} (−${formatUsd(Math.min(hotel.creditUsd, hotel.grossUsd as number))})`
-                : `Net ${formatUsd(netVal)}`
-              : 'Excluded from total';
+          const capCredit = verified ? Math.max(0, Math.min(hotel.creditUsd, hotel.grossUsd as number)) : 0;
+          const netVal = verified ? Math.max(0, (hotel.grossUsd as number) - capCredit) : null;
+          const priceHtml = verified
+            ? capCredit > 0
+              ? `<div class="hprice-breakdown"><div class="gross">Gross ${escHtml(formatUsd(hotel.grossUsd as number))}</div><div class="credit-line">Credit −${escHtml(formatUsd(capCredit))}</div></div><div class="net">Net ${escHtml(formatUsd(netVal as number))}</div>`
+              : `<div class="gross no-credit">${escHtml(formatUsd(hotel.grossUsd as number))}</div><div class="no-credit-sub">No credit applied</div>`
+            : `<div class="gross">${escHtml(hotel.provenance.truthLabel.toUpperCase())} (not in total)</div><div class="net excluded">Excluded from total</div>`;
 
           return `<label class="hotel" data-stop="${escHtml(stop.id)}" data-hotel="${escHtml(hotel.id)}">
             <input type="radio" name="hotel-${escHtml(stop.id)}" value="${escHtml(hotel.id)}"${checked}>
@@ -148,8 +148,7 @@ export function renderOfflineRobbieHtml(
               <div class="hmeta">Source: ${escHtml(hotel.provenance.source)} · Checked ${escHtml(hotel.provenance.checkedAt)}</div>
             </div>
             <div class="hprice">
-              <div class="gross">${escHtml(grossLabel)}</div>
-              <div class="net">${escHtml(netLabel)}</div>
+              ${priceHtml}
             </div>
           </label>`;
         })
@@ -188,7 +187,7 @@ export function renderOfflineRobbieHtml(
           ? `Unpriced (${shape.unpricedNights > 0 ? `${shape.unpricedNights} unpriced nights` : shape.truthLabel} — excluded from total)`
           : shape.deltaUsd === 0
             ? 'Baseline ($0 delta)'
-            : `${shape.deltaUsd > 0 ? '+' : ''}${formatUsd(shape.deltaUsd)} (${shape.truthLabel})`;
+            : `${formatSignedUsd(shape.deltaUsd)} (${shape.truthLabel})`;
 
       return `<button type="button" class="shape-btn js-shape-btn" data-shape="${escHtml(shape.id)}" aria-pressed="${pressed}">
         <span class="shape-title">${escHtml(shape.title)} <span class="tag ${shape.unpricedNights > 0 || !isVerifiedTruthLabel(shape.truthLabel) ? 'warn' : 'good'}">${escHtml(shape.truthLabel)}</span></span>
@@ -233,16 +232,16 @@ export function renderOfflineRobbieHtml(
           const mediaHtml = isLocalOfflinePhoto(exc.localPhotoPath)
             ? `<img class="ephoto" src="${escHtml(exc.localPhotoPath)}" alt="${escHtml(exc.localPhotoAlt ?? exc.title)}" loading="lazy">`
             : `<div class="exc-no-photo">
-                <span class="city-kicker">${escHtml(exc.city)} · ${escHtml(exc.category.replace('_', ' '))}</span>
-                <span class="card-lead">${escHtml(exc.title)}</span>
-                <span class="no-photo-note">Clean text card — no unverified or remote image embedded</span>
+                <span class="city-kicker">${escHtml(exc.city)} · ${escHtml(exc.category.replace(/_/g, ' '))}</span>
+                <span class="card-lead">${escHtml(exc.durationLabel)} · ${escHtml(exc.perGroupNote)}</span>
+                <span class="no-photo-note">Verified details below · photo pending</span>
               </div>`;
 
           return `<div>
             <button type="button" class="exc js-exc-btn" data-exc="${escHtml(exc.id)}" aria-pressed="${pressed}">
               ${mediaHtml}
               <div class="exc-body">
-                <span class="state">${exc.defaultEnabled ? 'On' : 'Off'}</span>
+                <span class="state">${exc.defaultEnabled ? '✓ On' : 'Off'}</span>
                 <div class="grow">
                   <div class="ename">${escHtml(exc.title)}</div>
                   <div class="small">${escHtml(exc.summary)} · ${escHtml(exc.durationLabel)}</div>
@@ -292,7 +291,7 @@ export function renderOfflineRobbieHtml(
   const gapsHtml = trip.gaps
     .map(
       (gap) => `<div class="gap">
-        <strong>[${escHtml(gap.code)}] ${escHtml(gap.title)}</strong>
+        <div class="gap-head"><strong>${escHtml(gap.title)}</strong> <span class="tag warn">${escHtml(gap.code)}</span></div>
         <p class="small">${escHtml(gap.detail)} — <em>Affected:</em> ${escHtml(gap.affectedItem)}. <em>Next step:</em> ${escHtml(gap.actionHint)}</p>
       </div>`
     )
@@ -414,7 +413,7 @@ ${css}
     </div>
     <div class="card">
       <div class="table-wrap">
-        <table>
+        <table class="ledger-table">
           <thead>
             <tr><th>Item</th><th>Status</th><th class="r">Gross USD</th><th class="r">Credits</th><th class="r">Net USD</th></tr>
           </thead>
@@ -431,7 +430,7 @@ ${css}
         <input type="text" id="js-plan-code-input" aria-label="Lossless Plan Code" placeholder="Paste TBP1 Plan Code to restore exact selections...">
         <button type="button" class="secondary" id="js-load-code-btn">Load Plan Code</button>
       </div>
-      <p class="small" id="js-export-feedback" aria-live="polite"></p>
+      <p id="js-export-feedback" hidden></p>
     </div>
   </section>
 
@@ -492,10 +491,22 @@ ${css}
 
   function roundUsd(n){ return Math.round(n * 100) / 100; }
   function fmtUsd(n){
-    return "$" + Number(n).toLocaleString("en-US", {
-      minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+    var num = Number(n);
+    var abs = Math.abs(num);
+    var s = abs.toLocaleString("en-US", {
+      minimumFractionDigits: Number.isInteger(abs) ? 0 : 2,
       maximumFractionDigits: 2
     });
+    return num < 0 ? "−$" + s : "$" + s;
+  }
+  function setFeedback(msg, isError){
+    var el = document.getElementById("js-export-feedback");
+    if(!el) return;
+    el.hidden = !msg;
+    el.className = isError ? "feedback-alert" : "feedback-ok";
+    el.setAttribute("role", isError ? "alert" : "status");
+    el.setAttribute("aria-live", isError ? "assertive" : "polite");
+    el.textContent = isError ? "⚠ " + msg : msg;
   }
   function esc(s){
     return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
@@ -522,16 +533,17 @@ ${css}
   function computeTotals(customHotels){
     var hotelsMap = customHotels || state.selectedHotelByStop;
     var hotelsGross = 0, hotelsCredits = 0, hopsUsd = 0, excUsd = 0, shapeDelta = 0;
-    var unpriced = [], quarantined = [], ledgerRows = [];
+    var unpriced = [], shortExcl = [], quarantined = [], ledgerRows = [];
 
     TRIP.stops.forEach(function(stop){
       var h = resolveHotel(stop, hotelsMap);
-      if(!h){ unpriced.push(stop.city + ": no hotel"); return; }
+      if(!h){ unpriced.push(stop.city + ": no hotel"); shortExcl.push(stop.city + " hotel"); return; }
       var useSplit = Boolean(state.splitByStop[stop.id] && h.splitEligible);
       var gross = useSplit && typeof h.splitGrossUsd === "number" ? h.splitGrossUsd : h.grossUsd;
       var rawCredit = useSplit && typeof h.splitCreditUsd === "number" ? h.splitCreditUsd : h.creditUsd;
       if(!VERIFIED.has(h.provenance.truthLabel) || gross === null || !Number.isFinite(gross)){
         unpriced.push(stop.city + " hotel (" + h.name + ") excluded (" + h.provenance.truthLabel + ")");
+        shortExcl.push(stop.city + " hotel");
         quarantined.push({label: stop.city + " — " + h.name, truth: h.provenance.truthLabel, reason: "Not in verified total"});
         ledgerRows.push({item: stop.city + " · " + h.name, status: "EXCLUDED (" + h.provenance.truthLabel + ")", gross: null, credit: null, net: null});
         return;
@@ -547,6 +559,8 @@ ${css}
       if(activeShape.unpricedNights > 0 || !VERIFIED.has(activeShape.truthLabel) || activeShape.deltaUsd === null){
         var msg = activeShape.unpricedNights > 0 ? activeShape.title + " adds " + activeShape.unpricedNights + " unpriced night(s)" : activeShape.title + " excluded (" + activeShape.truthLabel + ")";
         unpriced.push(msg);
+        var m = activeShape.title.match(/nights?\s+(.+)$/i);
+        shortExcl.push(activeShape.unpricedNights > 0 ? "+" + activeShape.unpricedNights + "n " + (m ? m[1].trim() : "shape") : activeShape.title.split(":")[0].trim());
         quarantined.push({label: "Shape: " + activeShape.title, truth: activeShape.truthLabel, reason: msg});
         ledgerRows.push({item: "Shape · " + activeShape.title, status: "GAP (not in total)", gross: null, credit: null, net: null});
       } else {
@@ -558,6 +572,7 @@ ${css}
     TRIP.hops.forEach(function(hop){
       if(!VERIFIED.has(hop.truthLabel) || hop.fareUsd === null){
         unpriced.push("Hop " + hop.fromCity + " -> " + hop.toCity + " (" + (hop.gapReason || hop.truthLabel) + ")");
+        shortExcl.push(hop.fromCity.toLowerCase().indexOf("home") !== -1 ? "open-jaw flight" : hop.fromCity + "→" + hop.toCity);
         quarantined.push({label: "Hop: " + hop.fromCity + " -> " + hop.toCity, truth: hop.truthLabel, reason: hop.gapReason || "Unpriced"});
         ledgerRows.push({item: "Hop · " + hop.fromCity + " -> " + hop.toCity, status: "GAP (not in total)", gross: null, credit: null, net: null});
       } else {
@@ -570,6 +585,7 @@ ${css}
       if(!state.enabledExcursionIds.has(exc.id)) return;
       if(!VERIFIED.has(exc.truthLabel) || exc.priceUsd === null){
         unpriced.push("Excursion " + exc.title + " (" + exc.truthLabel + ")");
+        shortExcl.push(exc.city + " excursion");
         quarantined.push({label: "Excursion: " + exc.title, truth: exc.truthLabel, reason: "Excluded (" + exc.truthLabel + ")"});
         ledgerRows.push({item: "Excursion · " + exc.title, status: "EXCLUDED (" + exc.truthLabel + ")", gross: null, credit: null, net: null});
       } else {
@@ -581,6 +597,7 @@ ${css}
     TRIP.extensions.forEach(function(ext){
       if(!state.selectedExtensionIds.has(ext.id)) return;
       unpriced.push("Extension " + ext.title + " (" + ext.gapReason + ")");
+      shortExcl.push(ext.title.split("(")[0].trim().slice(0, 26));
       quarantined.push({label: "Extension: " + ext.title, truth: ext.truthLabel, reason: ext.gapReason});
       ledgerRows.push({item: "Extension · " + ext.title, status: "GAP (not in total)", gross: null, credit: null, net: null});
     });
@@ -594,13 +611,14 @@ ${css}
     var verifiedCredits = roundUsd(hotelsCredits + eraser);
     var verifiedNet = Math.max(0, roundUsd(verifiedGross - verifiedCredits));
     var isPartial = unpriced.length > 0;
+    var exclSummary = shortExcl.length ? " (" + shortExcl.slice(0,2).join(", ") + (shortExcl.length > 2 ? ", +" + (shortExcl.length - 2) + " more" : "") + ")" : "";
     return {
       verifiedGross: verifiedGross,
       verifiedCredits: verifiedCredits,
       verifiedNet: verifiedNet,
       eraserApplied: eraser,
       isPartial: isPartial,
-      label: isPartial ? "Partial total (verified items only; unpriced nights/gaps excluded)" : "Verified selected total (net after capped credits)",
+      label: isPartial ? ("Partial total · " + unpriced.length + " unpriced " + (unpriced.length === 1 ? "item" : "items") + " excluded" + exclSummary) : "Verified selected total (net after capped credits)",
       unpriced: unpriced,
       quarantined: quarantined,
       ledgerRows: ledgerRows
@@ -625,19 +643,19 @@ ${css}
 
     var tbody = document.getElementById("js-ledger-body");
     var html = totals.ledgerRows.map(function(r){
-      return "<tr><td>" + esc(r.item) + "</td><td>" + esc(r.status) + "</td><td class='r'>" +
-        (r.gross === null ? "—" : esc(fmtUsd(r.gross))) + "</td><td class='r'>" +
-        (r.credit === null ? "—" : (r.credit > 0 ? "−" + esc(fmtUsd(r.credit)) : "$0")) + "</td><td class='r'>" +
+      return "<tr><td data-label='Item'>" + esc(r.item) + "</td><td data-label='Truth'>" + esc(r.status) + "</td><td class='r' data-label='Gross'>" +
+        (r.gross === null ? "—" : esc(fmtUsd(r.gross))) + "</td><td class='r' data-label='Credits'>" +
+        (r.credit === null ? "—" : (r.credit > 0 ? "−" + esc(fmtUsd(r.credit)) : "$0")) + "</td><td class='r' data-label='Net USD'>" +
         (r.net === null ? "Excluded" : esc(fmtUsd(r.net))) + "</td></tr>";
     }).join("");
-    html += "<tr class='total'><td colspan='2'>" + esc(totals.label) + "</td><td class='r'>" + esc(fmtUsd(totals.verifiedGross)) +
-      "</td><td class='r'>−" + esc(fmtUsd(totals.verifiedCredits)) + "</td><td class='r'>" + esc(fmtUsd(totals.verifiedNet)) + "</td></tr>";
+    html += "<tr class='total'><td colspan='2' data-label='Total'>" + esc(totals.label) + "</td><td class='r' data-label='Gross'>" + esc(fmtUsd(totals.verifiedGross)) +
+      "</td><td class='r' data-label='Credits'>−" + esc(fmtUsd(totals.verifiedCredits)) + "</td><td class='r' data-label='Net USD'>" + esc(fmtUsd(totals.verifiedNet)) + "</td></tr>";
     tbody.innerHTML = html;
 
     var qEl = document.getElementById("js-dynamic-quarantine");
     if(totals.quarantined.length){
       qEl.innerHTML = totals.quarantined.map(function(q){
-        return "<div class='gap'><strong>[" + esc(q.truth.toUpperCase()) + " QUARANTINED] " + esc(q.label) + "</strong><div class='small'>" + esc(q.reason) + "</div></div>";
+        return "<div class='gap'><div class='gap-head'><strong>" + esc(q.label) + "</strong> <span class='tag warn'>" + esc(q.truth) + " quarantined</span></div><div class='small'>" + esc(q.reason) + "</div></div>";
       }).join("");
     } else {
       qEl.innerHTML = "";
@@ -773,7 +791,7 @@ ${css}
       } else {
         state.enabledExcursionIds.add(id);
         btn.setAttribute("aria-pressed", "true");
-        btn.querySelector(".state").textContent = "On";
+        btn.querySelector(".state").textContent = "✓ On";
       }
       render();
     });
@@ -799,7 +817,7 @@ ${css}
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    document.getElementById("js-export-feedback").textContent = "Downloaded RFC-4180 CSV with gaps quarantined.";
+    setFeedback("Downloaded RFC-4180 CSV with gaps quarantined.", false);
   });
 
   document.getElementById("js-copy-btn").addEventListener("click", function(){
@@ -807,10 +825,10 @@ ${css}
     var text = TRIP.title + "\\n" + t.label + ": " + fmtUsd(t.verifiedNet) + " (Gross " + fmtUsd(t.verifiedGross) + ", Credits -" + fmtUsd(t.verifiedCredits) + ")\\nChecked: " + TRIP.checkedAt;
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(text).then(function(){
-        document.getElementById("js-export-feedback").textContent = "Copied plain summary to clipboard.";
+        setFeedback("Copied plain summary to clipboard.", false);
       });
     } else {
-      document.getElementById("js-export-feedback").textContent = text;
+      setFeedback(text, false);
     }
   });
 
@@ -834,15 +852,15 @@ ${css}
     if(inp) inp.value = code;
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(code).then(function(){
-        document.getElementById("js-export-feedback").textContent = "Copied lossless Plan Code to clipboard.";
+        setFeedback("Copied lossless Plan Code to clipboard.", false);
       });
     } else {
-      document.getElementById("js-export-feedback").textContent = "Generated lossless Plan Code.";
+      setFeedback("Generated lossless Plan Code.", false);
     }
   });
   document.getElementById("js-load-code-btn").addEventListener("click", function(){
     var raw = (document.getElementById("js-plan-code-input").value || "").trim();
-    if(!raw.startsWith("TBP1.")){ document.getElementById("js-export-feedback").textContent = "Invalid Plan Code."; return; }
+    if(!raw.startsWith("TBP1.")){ setFeedback("Invalid Plan Code — please paste a valid TBP1 code.", true); return; }
     try {
       var b64 = raw.slice(5).replace(/-/g,"+").replace(/_/g,"/");
       while(b64.length % 4) b64 += "=";
@@ -883,15 +901,15 @@ ${css}
         var active = state.enabledExcursionIds.has(id);
         btn.setAttribute("aria-pressed", String(active));
         var st = btn.querySelector(".state");
-        if(st) st.textContent = active ? "On" : "Off";
+        if(st) st.textContent = active ? "✓ On" : "Off";
       });
       document.querySelectorAll(".js-ext-toggle").forEach(function(inp){
         inp.checked = state.selectedExtensionIds.has(inp.getAttribute("data-ext"));
       });
       render();
-      document.getElementById("js-export-feedback").textContent = "Loaded Plan Code losslessly.";
+      setFeedback("Loaded Plan Code losslessly.", false);
     } catch(e){
-      document.getElementById("js-export-feedback").textContent = "Invalid Plan Code.";
+      setFeedback("Invalid Plan Code — please paste a valid TBP1 code.", true);
     }
   });
   render();

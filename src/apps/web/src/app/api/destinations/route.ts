@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SUMMER_2027_110_DESTINATIONS } from '@/lib/sample-data';
+import { checkRateLimit } from '@/lib/rate-limit';
 import type { NightsOption } from '@tripbuilder/ui';
 
 const ALLOWED_NIGHTS = new Set<number>([5, 7, 10, 14]);
@@ -12,6 +13,24 @@ const ALLOWED_NIGHTS = new Set<number>([5, 7, 10, 14]);
  * labeling >5 nights explicitly as "hotel-nightly extrapolation".
  */
 export async function GET(req: NextRequest): Promise<NextResponse> {
+  const rl = checkRateLimit(req, {
+    keyPrefix: 'api:destinations',
+    maxRequests: 60,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      {
+        error: 'Rate limit exceeded. Please retry shortly.',
+        retryAfterSec: rl.retryAfterSec,
+      },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(rl.retryAfterSec) },
+      }
+    );
+  }
+
   const { searchParams } = new URL(req.url);
   const region = searchParams.get('region') ?? 'ALL';
   const alignedOnly = searchParams.get('alignedOnly') === 'true';

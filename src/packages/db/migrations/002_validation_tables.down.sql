@@ -1,0 +1,4 @@
+BEGIN;
+DROP TABLE IF EXISTS bookability_audits CASCADE;
+DROP TABLE IF EXISTS expert_routes CASCADE;
+COMMIT;
