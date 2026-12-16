@@ -6,6 +6,7 @@ import type {
 import {
   getCachedCityPhoto,
   getCachedExcursionPhoto,
+  getCachedHotelPhoto,
 } from './photo-manifest';
 import explore110Data from './explore110-data.json';
 
@@ -56,6 +57,26 @@ function excursionPhotoFields(excId: string): {
   };
 }
 
+function hotelPhotoFields(hotelId: string): {
+  localPhotoPath?: string | undefined;
+  localPhotoAlt?: string | undefined;
+  localPhotoCaption?: string | undefined;
+  localPhotoWidth?: number | undefined;
+  localPhotoHeight?: number | undefined;
+} {
+  const entry = getCachedHotelPhoto(hotelId);
+  if (!entry || entry.status !== 'cached' || !entry.localPath) {
+    return {};
+  }
+  return {
+    localPhotoPath: entry.localPath,
+    localPhotoAlt: entry.alt,
+    localPhotoCaption: entry.caption,
+    localPhotoWidth: entry.width ?? undefined,
+    localPhotoHeight: entry.height ?? undefined,
+  };
+}
+
 /**
  * Privacy-clean Lisbon + Athens sample trip model (zero personal balances,
  * zero account identifiers, zero remote image URLs).
@@ -96,6 +117,7 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
         {
           id: 'lis-value',
           name: 'AlmaLusa Baixa/Chiado',
+          ...hotelPhotoFields('lis-value'),
           neighborhood: 'Baixa · walkable flat streets',
           tier: 'value',
           nights: 4,
@@ -117,6 +139,7 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
         {
           id: 'lis-mid',
           name: 'The Ivens Autograph Collection',
+          ...hotelPhotoFields('lis-mid'),
           neighborhood: 'Chiado · dining & tram hub',
           tier: 'mid',
           nights: 4,
@@ -139,6 +162,7 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
         {
           id: 'lis-lux',
           name: 'Four Seasons Hotel Ritz Lisbon',
+          ...hotelPhotoFields('lis-lux'),
           neighborhood: 'Parque Eduardo VII',
           tier: 'luxury',
           nights: 4,
@@ -177,6 +201,7 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
         {
           id: 'ath-value',
           name: 'Ergon House Athens',
+          ...hotelPhotoFields('ath-value'),
           neighborhood: 'Plaka / Syntagma',
           tier: 'value',
           nights: 4,
@@ -193,6 +218,7 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
         {
           id: 'ath-mid',
           name: 'The Dolli at Acropolis',
+          ...hotelPhotoFields('ath-mid'),
           neighborhood: 'Mitropoleos · Acropolis roof pool',
           tier: 'mid',
           nights: 4,
@@ -211,6 +237,7 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
         {
           id: 'ath-lux',
           name: 'Hotel Grande Bretagne',
+          ...hotelPhotoFields('ath-lux'),
           neighborhood: 'Syntagma Square',
           tier: 'luxury',
           nights: 4,

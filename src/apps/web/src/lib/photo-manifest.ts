@@ -1,7 +1,7 @@
 import rawManifest from '../../public/images/cache/manifest.json';
 
 export interface CachedPhotoManifestEntry {
-  entityType: 'city' | 'excursion';
+  entityType: 'city' | 'excursion' | 'hotel';
   entityId: string;
   entityName: string;
   status: 'cached' | 'gap';
@@ -41,12 +41,15 @@ const manifest = rawManifest as unknown as CachedPhotoManifest;
 
 const CITY_MAP = new Map<string, CachedPhotoManifestEntry>();
 const EXCURSION_MAP = new Map<string, CachedPhotoManifestEntry>();
+const HOTEL_MAP = new Map<string, CachedPhotoManifestEntry>();
 
 for (const entry of manifest.entries) {
   if (entry.entityType === 'city') {
     CITY_MAP.set(entry.entityId, entry);
   } else if (entry.entityType === 'excursion') {
     EXCURSION_MAP.set(entry.entityId, entry);
+  } else if (entry.entityType === 'hotel') {
+    HOTEL_MAP.set(entry.entityId, entry);
   }
 }
 
@@ -56,6 +59,10 @@ export function getCachedCityPhoto(cityId: string): CachedPhotoManifestEntry | u
 
 export function getCachedExcursionPhoto(excursionId: string): CachedPhotoManifestEntry | undefined {
   return EXCURSION_MAP.get(excursionId);
+}
+
+export function getCachedHotelPhoto(hotelId: string): CachedPhotoManifestEntry | undefined {
+  return HOTEL_MAP.get(hotelId);
 }
 
 export function getPhotoManifestSummary(): CachedPhotoManifest['summary'] {

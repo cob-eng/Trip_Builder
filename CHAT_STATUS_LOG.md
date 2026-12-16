@@ -265,3 +265,14 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
 - **GENERATED INDEX & DEDUPE:** `docs/archive/README.md` (read on demand only); exact SHA-256 dedupe confirmed all `9` `docs/sourcing/*.md` files are exact duplicates of `trip-optimizer-prototype/*.md`.
 - **PRIVACY & DECISIONS:** Privacy scan flagged `9` files in raw archive with personal/account/balance patterns; added `docs/archive/` and `docs/sourcing/` to `.gitignore` and logged `ADR-008` in `src/docs/DECISIONS.md`.
 - **GATES:** `python scripts/verify/run_all.py --quiet` -> `ALL VERIFICATION GATES PASSED (8/8).`
+
+---
+
+## 2026-12-15 21:02 EST — Sample Trip Hotel Photos (`known-good-2026-12-15-hotel-photos`)
+
+- **DONE:**
+  - Cached 6 open-licensed Wikimedia Commons photos for the Sample Trip Report hotels (`src/apps/web/public/images/cache/hotels/`, registered in `manifest.json`: `120/120` total cached entities, `120` unique SHA-256 hashes, `0` duplicates, `0` gaps, `10.65 MB` total).
+  - Rendered crisp `4:3` hotel thumbnails (`96x72px` desktop, `72x54px` mobile, `loading="lazy"`, explicit `width`/`height`) in `RobbieTripView` (`src/packages/ui/src/components/RobbieTripView.tsx` + `robbie.css`), with honest neighborhood captions for boutique properties without Commons exterior photos and direct exterior caption for Hotel Grande Bretagne.
+- **VERIFICATION EVIDENCE:**
+  - `node src/scripts/audit_photo_cache.mjs`: **PASS** (`/trips/lisbon-athens-summer-2027` `12/12` imgs = 2 stops + 6 hotels + 4 excursions; `/explore` `110/110`; `0` broken, `0` duplicates, `0` remote, `0px` overflow on `1280x800` & `390x844`).
+  - `npm.cmd run test` + `npm.cmd run typecheck` + `next build` (2.6s) + `python scripts/verify/run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8).`): exit `0`.

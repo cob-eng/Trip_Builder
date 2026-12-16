@@ -401,6 +401,17 @@ export function RobbieTripView({
                             checked={isSelected}
                             onChange={() => handleHotelPick(stop.id, hotel.id)}
                           />
+                          {isLocalOfflinePhoto(hotel.localPhotoPath) ? (
+                            <img
+                              className="hotel-thumb"
+                              src={hotel.localPhotoPath}
+                              alt={hotel.localPhotoAlt ?? hotel.name}
+                              width={hotel.localPhotoWidth ?? 120}
+                              height={hotel.localPhotoHeight ?? 90}
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          ) : null}
                           <div className="grow">
                             <div className="hname">
                               {hotel.name}

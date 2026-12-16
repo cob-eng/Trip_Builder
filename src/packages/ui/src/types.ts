@@ -37,6 +37,11 @@ export interface HotelOption {
   nonEditCreditNote?: string | undefined;
   perks: string[];
   cancellation: string;
+  localPhotoPath?: string | undefined;
+  localPhotoAlt?: string | undefined;
+  localPhotoCaption?: string | undefined;
+  localPhotoWidth?: number | undefined;
+  localPhotoHeight?: number | undefined;
   provenance: PriceProvenance;
 }
 
