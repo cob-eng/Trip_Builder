@@ -14,6 +14,8 @@
     "db:migrate": "node scripts/db/migrate.mjs",
     "db:seed-cache": "node scripts/db/seed-explore110-cache.mjs",
     "db:prune": "node scripts/db/prune_expired_cache.mjs",
+    "db:warm-flights": "node scripts/db/warm-travelpayouts-cache.mjs",
+    "data:sync-travelpayouts": "node scripts/import_travelpayouts_static.mjs",
     "build:vercel": "npm run build --workspace=@tripbuilder/truth && npm run build --workspace=@tripbuilder/solver && npm run build --workspace=@tripbuilder/db && npm run db:migrate && npm run db:seed-cache && npm run build --workspace=@tripbuilder/workers && npm run build --workspace=@tripbuilder/ui && npm run build --workspace=@tripbuilder/web",
     "verify": "python scripts/verify/run_all.py"
   },

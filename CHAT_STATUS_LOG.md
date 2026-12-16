@@ -480,3 +480,29 @@ RISK: gemini-4-hydrogen times out >240s live; fallback parser active. NEXT: pick
     - Prompt 4 (`New York -> Lisbon & Athens`): resolved `JFK`, wall `191ms`, server `109ms` (`flightLookup 3ms`), gateway `New York JFK (JFK) -> Lisbon (LIS) GAP [gap]`; `/api/hops/price` (`JFK->LIS`) `3ms` server (`3ms` DB).
     - Prompt 5 (`from Washington DC -> Madrid & Barcelona`, field blank): prompt extracted `IAD`, wall `8155ms`, server `8095ms` (`intentParse 8004ms` Gemini timeout -> deterministic fallback, `flightLookup 29ms`), gateway `Washington Dulles (IAD) -> Madrid $2,068 [cached]`, hop `Madrid -> Barcelona $150 [cached]`; `/api/hops/price` (`MAD->BCN`) `1ms` server.
 - **ROLLBACK TAG:** `known-good-2026-12-16-starting-airport-and-flight-timing` (prior: `known-good-2026-12-16-dogfood-fixes-and-hops`).
+
+---
+
+## 2026-12-16 — Travelpayouts Month/One-Way Fallbacks, `/api/solve` Parallel Hop Pricing & Live Verification (`known-good-2026-12-16-travelpayouts-fallbacks-and-solve-hops`)
+
+- **DONE:**
+  - **Travelpayouts Data API v3 Fallbacks (`src/packages/workers/src/adapters/flights-travelpayouts.ts`):** Added HTTP 200 empty-lead fallback ladder (`exact_date` -> `YYYY-MM` `month_window` sorted by closest departure day -> parallel `split_one_way` outbound+return with chronological `ret.departureAt >= out.departureAt` pairing and single-count parallel 429 propagation). Preserves strict `truthStatus: 'cached'`, `bookability: 'indicative_lead'`, `quarantinedFromBookableTotals: true` and fails closed on `401`/`403`/`429`.
+  - **Parallel Gateway + Inter-City Flight Pricing & Neon Write-Through (`src/apps/web/src/lib/live-trip-report-builder.ts`, `src/apps/web/src/app/api/solve/route.ts`, `src/apps/web/src/lib/shared-flight-providers.ts`):** `/api/solve` now prices gateway + uncached inter-city flight hops in parallel (capped at 4 legs), persists fresh hits via Next.js `after()` to Neon `flight_arc_cache`, shares module-level `ProviderCooldownTracker` across `/api/solve` and `/api/hops/price`, filters `api.travelpayouts.com` URLs out of user click-out links, and falls back to pre-filled Google Flights search URLs.
+  - **`/api/hops/price` Hardening (`src/apps/web/src/app/api/hops/price/route.ts`):** Clamps `returnDate < departDate` to `null` before Postgres batch upsert and reports accurate `0`-lead / `rate_limited` messages when `TRAVELPAYOUTS_API_TOKEN` is active (`liveEnabled: true`).
+  - **RouteStack.ai (`https://routestack.ai/lp/developers/`) Evaluation:** Researched pricing/terms — viable optional Step-1/live aggregator later (CTS-backed REST + MCP API across 950+ airlines, 3M+ hotels, 40+ cars, 400K+ activities; unlimited free sandbox + 400 free prod searches where follow-ups/bookings/failures cost 0; paid ~$49/mo Nomad / $199/mo Voyager; 1,000 req/15min global limit; 2.5%–5% Stripe MoR commissions). Verify ToS caching/comparison-display terms before scaling beyond 400 free tokens.
+- **EVIDENCE:**
+  - `npm run build:vercel`: `exit 0` (all 6 workspaces + Next.js 15.5.29 build).
+  - `npm run typecheck`: `exit 0` (all 6 workspaces).
+  - `npm run test`: `exit 0` (`153` passing tests: 15 db, 57 solver, 15 truth, 11 ui, 55 workers including 4 new Travelpayouts fallback/chrono/429 tests).
+  - `python scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8)`.
+  - Independent `code-reviewer`: **PASS** (all 4 `[WARNING]` findings fixed and re-verified before commit).
+  - **Commit & Tag:** `c7cb376` (`known-good-2026-12-16-travelpayouts-fallbacks-and-solve-hops`), deployed to Vercel Production `dpl_3aCiSk5tKTPwD8dg1ipKAdmHMrBV` (`READY`, `https://trip-builder-delta.vercel.app`, `REFRESH_PAUSED=false`, `TRAVELPAYOUTS_API_TOKEN` active).
+  - **Live Vercel Production Before/After Benchmark (`dpl_3aCiSk5tKTPwD8dg1ipKAdmHMrBV`):**
+    - Solve 1 (`NYC -> London & Paris`, Jan 2027, 2 pax): Before `GAP` -> After **`JFK -> CDG $1,242 [cached]`** (`month_window`, `www.aviasales.com`, `liveApiMs: 192ms`) + `Paris -> London $110 [cached]` (Eurostar).
+    - Warm Repeat Solve 1 (`NYC -> London & Paris`): **`$1,242 [cached]`**, `liveApiMs: 0ms`, `flightLookupMs: 32ms`, `totalServerMs: 300ms` (Neon `flight_arc_cache` write-through confirmed).
+    - Solve 2 (`Chicago -> London & Paris`, Jan 2027, 2 pax): Before `GAP` -> After **`ORD -> CDG $1,424 [cached]`** (`month_window`, `www.aviasales.com`, `liveApiMs: 130ms`).
+    - Solve 3 (`LAX -> Tokyo & Kyoto`, Jan 2027, 2 pax): Before `GAP` -> After **`LAX -> HND $1,814 [cached]`** (`month_window`, `www.aviasales.com`, `liveApiMs: 73ms`) + `Tokyo -> Kyoto $176 [cached]` (JR Tokai).
+    - Solve 4 (`NYC -> Lisbon & Athens`, Feb 2027, 2 pax): Before `GAP` + `GAP` -> After **`JFK -> LIS $1,110 [cached]`** (`month_window`) + **`Lisbon -> Madrid $68 [cached]`** (`exact_date`, `liveApiMs: 260ms`).
+    - Solve 5 (`LAX -> Rome & Florence`, Jun 2027, 2 pax): **`LAX -> FCO GAP [gap]`** (`www.google.com` click-out, `liveApiMs: 235ms` — honest gap when `0` leads exist in Aviasales 48h cache) + `Rome -> Florence $118 [cached]` (Trenitalia).
+    - `/api/hops/price` (`JFK -> LIS`, Jun 2027, 2 pax): Before `GAP` -> After **`$1,522 [cached]`** (`month_window`, `www.aviasales.com`, `liveFlightApiMs: 90ms`, `totalMs: 93ms`).
+- **ROLLBACK TAG:** `known-good-2026-12-16-travelpayouts-fallbacks-and-solve-hops` (prior: `known-good-2026-12-16-starting-airport-and-flight-timing`).

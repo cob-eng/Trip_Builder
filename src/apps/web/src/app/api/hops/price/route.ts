@@ -3,11 +3,13 @@ import {
   getSharedPool,
   readFreshBookableFlights,
   readFreshModeledFlights,
+  readFreshModeledFlightsInWindow,
   upsertBookableFlightsBatch,
   upsertModeledFlightsBatch,
   type FlightCacheLookupKey,
   type UpsertFlightArcInput,
 } from '@tripbuilder/db';
+import { formatAirlineLabel } from '@tripbuilder/ui';
 import { isRefreshPausedFromEnv } from '@tripbuilder/workers';
 import { getCityIata } from '@/lib/city-iata';
 import officialCorridorHopsRaw from '@/lib/official-corridor-hops.json';
@@ -238,6 +240,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           )
           .sort((a, b) => a.totalCents - b.totalCents)[0];
         if (bookHit) {
+          const bookCarrier = formatAirlineLabel(bookHit.carrierCode);
           resolvedMap.set(item.id, {
             id: item.id,
             status: 'live',
@@ -245,7 +248,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             source: bookHit.source,
             sourceUrl: safeHttpUrl(bookHit.deepLinkUrl) ?? googleFlightsOutboundUrl(item),
             checkedAt: bookHit.observedAt.toISOString().slice(0, 10),
-            leads: [bookHit.carrierCode ? `Carrier ${bookHit.carrierCode}` : bookHit.source],
+            leads: [bookCarrier ?? bookHit.source],
           });
           continue;
         }
@@ -260,6 +263,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           )
           .sort((a, b) => a.totalCents - b.totalCents)[0];
         if (modHit) {
+          const modCarrier = formatAirlineLabel(modHit.carrierCode);
           resolvedMap.set(item.id, {
             id: item.id,
             status: 'cached',
@@ -267,11 +271,53 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             source: modHit.source,
             sourceUrl: safeHttpUrl(modHit.deepLinkUrl) ?? googleFlightsOutboundUrl(item),
             checkedAt: modHit.observedAt.toISOString().slice(0, 10),
-            leads: [modHit.source],
+            leads: [modCarrier ? `${modCarrier} (${modHit.source})` : modHit.source],
           });
           continue;
         }
         unresolvedForLive.push(item);
+      }
+
+      // 1b. Fallback to month-window modeled cache before hitting live APIs
+      if (unresolvedForLive.length > 0) {
+        const missingPairs = pendingCacheLookup.filter((p) =>
+          unresolvedForLive.some((u) => u.id === p.item.id),
+        );
+        const windowRows = await readFreshModeledFlightsInWindow(
+          pool,
+          missingPairs.map((p) => p.key),
+        );
+        const remainingAfterWindow: HopPriceRequestItem[] = [];
+        for (const { item, key } of missingPairs) {
+          const expectedReturn = key.returnLocalDate ?? null;
+          const expectedPax = Math.max(1, key.passengers ?? 2);
+          const wHit = windowRows.find(
+            (r) =>
+              r.originIata === key.originIata &&
+              r.destinationIata === key.destinationIata &&
+              r.requestedDepartLocalDate === key.departLocalDate &&
+              (r.requestedReturnLocalDate ?? null) === expectedReturn &&
+              r.requestedPassengers === expectedPax,
+          );
+          if (wHit) {
+            const wCarrier = formatAirlineLabel(wHit.carrierCode);
+            resolvedMap.set(item.id, {
+              id: item.id,
+              status: 'cached',
+              fareUsd: Math.round(wHit.scaledTotalCents / 100),
+              source: wHit.source,
+              sourceUrl: safeHttpUrl(wHit.deepLinkUrl) ?? googleFlightsOutboundUrl(item),
+              checkedAt: wHit.observedAt.toISOString().slice(0, 10),
+              leads: [
+                wCarrier ? `${wCarrier} (month lead ${wHit.departLocalDate})` : wHit.source,
+              ],
+            });
+          } else {
+            remainingAfterWindow.push(item);
+          }
+        }
+        unresolvedForLive.length = 0;
+        unresolvedForLive.push(...remainingAfterWindow);
       }
     } catch {
       for (const { item } of pendingCacheLookup) {
@@ -366,6 +412,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
               const totalCents = lead.valueCents * pax;
               const nowIso = new Date().toISOString();
               const safeLeadUrl = safeHttpUrl(lead.deepLink) ?? googleFlightsOutboundUrl(item);
+              const tpCarrier = formatAirlineLabel(lead.airline) ?? lead.airline;
               resolvedMap.set(item.id, {
                 id: item.id,
                 status: 'cached',
@@ -373,7 +420,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
                 source: lead.source,
                 sourceUrl: safeLeadUrl,
                 checkedAt: lead.fetchedAt.slice(0, 10),
-                leads: [`${lead.airline} indicative lead (${lead.transfers} stop)`],
+                leads: [`${tpCarrier} (${lead.transfers} stop${lead.transfers === 1 ? '' : 's'})`],
               });
               modeledToCache.push({
                 originIata: item.originIata,

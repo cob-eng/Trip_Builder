@@ -1,0 +1,84 @@
+name: Warm Travelpayouts Flight Cache
+
+on:
+  schedule:
+    # Daily at 07:23 UTC (runs ~5 hours before daytime US traffic, offset from minute 00)
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+    inputs:
+      hubs:
+        description: 'Comma-separated 3-letter hub IATA codes (optional override)'
+        required: false
+        type: string
+        default: ''
+      months:
+        description: 'Number of upcoming calendar months to warm (1-12)'
+        required: false
+        type: string
+        default: '6'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-flight-cache
+  cancel-in-progress: false
+
+jobs:
+  warm:
+    name: Pre-warm Top US Hub Flight Leads in Neon
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check required repository secrets
+        id: check_secrets
+        env:
+          HAS_DB: ${{ secrets.DATABASE_URL_UNPOOLED != '' }}
+          HAS_TP: ${{ secrets.TRAVELPAYOUTS_API_TOKEN != '' }}
+        run: |
+          if [ "$HAS_DB" != "true" ] || [ "$HAS_TP" != "true" ]; then
+            echo "::notice::DATABASE_URL_UNPOOLED or TRAVELPAYOUTS_API_TOKEN secret is not configured — skipping flight cache pre-warmer."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'src/package-lock.json'
+
+      - name: Install dependencies & build @tripbuilder/db
+        if: steps.check_secrets.outputs.configured == 'true'
+        working-directory: src
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build --workspace=@tripbuilder/db
+
+      - name: Run Travelpayouts flight cache pre-warmer
+        if: steps.check_secrets.outputs.configured == 'true'
+        working-directory: src
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+          TRAVELPAYOUTS_API_TOKEN: ${{ secrets.TRAVELPAYOUTS_API_TOKEN }}
+          REFRESH_PAUSED: 'false'
+          INPUT_HUBS: ${{ inputs.hubs }}
+          INPUT_MONTHS: ${{ inputs.months }}
+        run: |
+          ARGS=()
+          if [ -n "$INPUT_HUBS" ]; then
+            CLEAN_HUBS="${INPUT_HUBS// /}"
+            ARGS+=("--hubs=$CLEAN_HUBS")
+          fi
+          if [ -n "$INPUT_MONTHS" ]; then
+            CLEAN_MONTHS="${INPUT_MONTHS// /}"
+            ARGS+=("--months=$CLEAN_MONTHS")
+          fi
+          node scripts/db/warm-travelpayouts-cache.mjs "${ARGS[@]}"

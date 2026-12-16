@@ -10,6 +10,7 @@ import {
   readFreshBookableFlights,
   readFreshBookableHotels,
   readFreshModeledFlights,
+  readFreshModeledFlightsInWindow,
   readFreshModeledHotels,
   readProviderCooldowns,
   readStage0CacheSnapshot,
@@ -741,6 +742,79 @@ describe(
       });
       assert.equal(snapshot.cooldowns.length, 1);
       assert.equal(snapshot.cooldowns[0]?.consecutiveHits, 2);
+    });
+
+    it('reads fresh modeled flights in same calendar month with polarity match and pax scaling', async () => {
+      await cleanupTestRows();
+      const now = new Date();
+      await upsertModeledFlightsBatch(adminPool, [
+        {
+          originIata: 'LAX',
+          destinationIata: 'CDG',
+          departLocalDate: '2027-07-08',
+          arrivalLocalDate: '2027-07-09',
+          returnLocalDate: '2027-07-16',
+          passengers: 1,
+          stopsBucket: 'one_stop',
+          stops: 1,
+          totalCents: 60_000,
+          currencyCode: 'USD',
+          carrierCode: 'AF',
+          taxInclusive: false,
+          deepLinkUrl: 'https://www.aviasales.com/search/LAX0807CDG16071',
+          source: 'travelpayouts-warm',
+          observedAt: now,
+          staleAfterHours: 24,
+        },
+        {
+          // Expired row must be excluded
+          originIata: 'LAX',
+          destinationIata: 'CDG',
+          departLocalDate: '2027-07-04',
+          arrivalLocalDate: '2027-07-05',
+          returnLocalDate: '2027-07-14',
+          passengers: 1,
+          stopsBucket: 'nonstop',
+          stops: 0,
+          totalCents: 35_000,
+          currencyCode: 'USD',
+          carrierCode: 'AF',
+          taxInclusive: false,
+          source: 'travelpayouts-expired',
+          observedAt: new Date(Date.now() - 48 * 3_600_000),
+          staleAfterHours: 1,
+        },
+      ]);
+
+      const rtHit = await readFreshModeledFlightsInWindow(adminPool, [
+        {
+          originIata: 'LAX',
+          destinationIata: 'CDG',
+          departLocalDate: '2027-07-03',
+          returnLocalDate: '2027-07-13',
+          passengers: 2,
+          currencyCode: 'USD',
+        },
+      ]);
+      assert.equal(rtHit.length, 1);
+      assert.equal(rtHit[0]!.moneyTier, 'modeled');
+      assert.equal(rtHit[0]!.departLocalDate, '2027-07-08');
+      assert.equal(rtHit[0]!.requestedDepartLocalDate, '2027-07-03');
+      assert.equal(rtHit[0]!.scaledTotalCents, 120_000);
+      assert.equal(rtHit[0]!.carrierCode, 'AF');
+
+      // One-way query must NOT match a roundtrip row
+      const owMiss = await readFreshModeledFlightsInWindow(adminPool, [
+        {
+          originIata: 'LAX',
+          destinationIata: 'CDG',
+          departLocalDate: '2027-07-03',
+          returnLocalDate: null,
+          passengers: 2,
+          currencyCode: 'USD',
+        },
+      ]);
+      assert.equal(owMiss.length, 0);
     });
 
     it('deduplicates duplicate keys in-batch and handles concurrent opposite-order batches without 40P01/21000', async () => {

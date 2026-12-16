@@ -2,12 +2,18 @@ export * from './types.js';
 
 export {
   STARTING_AIRPORT_CATALOG,
+  GLOBAL_AIRPORT_COUNT,
   searchStartingAirports,
   resolveStartingAirport,
   formatStartingAirportLabel,
   type StartingAirportOption,
   type ResolvedStartingAirport,
 } from './airports.js';
+
+export {
+  resolveAirlineName,
+  formatAirlineLabel,
+} from './airlines.js';
 
 export {
   VERIFIED_TRUTH_LABELS,

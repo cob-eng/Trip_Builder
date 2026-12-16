@@ -2,6 +2,7 @@ import {
   getSharedPool,
   readFreshBookableFlights,
   readFreshModeledFlights,
+  readFreshModeledFlightsInWindow,
   type FlightCacheLookupKey,
   type UpsertFlightArcInput,
 } from '@tripbuilder/db';
@@ -10,6 +11,7 @@ import {
   type HeldCardEvaluationSummary,
 } from '@tripbuilder/solver';
 import {
+  formatAirlineLabel,
   resolveStartingAirport,
   type DestinationCityDetail,
   type DestinationGridCard,
@@ -1013,7 +1015,18 @@ export async function buildLiveTripReport(
 
   // 1b. Pre-fetch fresh bookable/modeled inter-city & gateway flight arcs from flight_arc_cache
   const tFlightStart = performance.now();
-  const arcByRoute = new Map<string, { status: 'live' | 'cached'; fareUsd: number; source: string; url?: string | undefined; checkedAt: string }>();
+  const arcByRoute = new Map<
+    string,
+    {
+      status: 'live' | 'cached';
+      fareUsd: number;
+      source: string;
+      url?: string | undefined;
+      checkedAt: string;
+      carrierCode?: string | undefined;
+      sampledDepartDate?: string | undefined;
+    }
+  >();
   const primaryStop = stops[0];
   const primaryDestIata = primaryStop ? getCityIata(primaryStop.cityId) : null;
   if (process.env['DATABASE_URL']?.trim()) {
@@ -1066,6 +1079,7 @@ export async function buildLiveTripReport(
               source: arc.source,
               url: safeUserBookingUrl(arc.deepLinkUrl),
               checkedAt: arc.observedAt.toISOString().slice(0, 10),
+              carrierCode: arc.carrierCode ?? undefined,
             });
           }
         }
@@ -1079,7 +1093,34 @@ export async function buildLiveTripReport(
               source: arc.source,
               url: safeUserBookingUrl(arc.deepLinkUrl),
               checkedAt: arc.observedAt.toISOString().slice(0, 10),
+              carrierCode: arc.carrierCode ?? undefined,
             });
+          }
+        }
+
+        // Month-window DB lookup strictly for modeled/pre-warmed leads when exact dates miss
+        const missingWindowKeys = arcKeys.filter(
+          (k) => !arcByRoute.has(`${k.originIata}->${k.destinationIata}:${k.departLocalDate}`),
+        );
+        if (missingWindowKeys.length > 0) {
+          const windowArcs = await withTimeout(
+            readFreshModeledFlightsInWindow(pool, missingWindowKeys),
+            DB_READ_TIMEOUT_MS,
+            'DB flight_arc_cache window timeout',
+          );
+          for (const arc of windowArcs) {
+            const rKey = `${arc.originIata}->${arc.destinationIata}:${arc.requestedDepartLocalDate}`;
+            if (!arcByRoute.has(rKey)) {
+              arcByRoute.set(rKey, {
+                status: 'cached',
+                fareUsd: Math.round(arc.scaledTotalCents / 100),
+                source: arc.source,
+                url: safeUserBookingUrl(arc.deepLinkUrl),
+                checkedAt: arc.observedAt.toISOString().slice(0, 10),
+                carrierCode: arc.carrierCode ?? undefined,
+                sampledDepartDate: arc.departLocalDate,
+              });
+            }
           }
         }
       }
@@ -1268,6 +1309,8 @@ export async function buildLiveTripReport(
                 source: lead.source,
                 url: safeUrl,
                 checkedAt: lead.fetchedAt.slice(0, 10),
+                carrierCode: lead.airline,
+                sampledDepartDate: lead.departureAt.slice(0, 10),
               });
               modeledToCache.push({
                 originIata: task.originIata,
@@ -1511,6 +1554,18 @@ export async function buildLiveTripReport(
       if (cachedGatewayArc) {
         if (cachedGatewayArc.status === 'live') liveCount += 1;
         else cachedCount += 1;
+        const carrierLabel = formatAirlineLabel(cachedGatewayArc.carrierCode);
+        const gatewayLeads = [
+          carrierLabel
+            ? `${carrierLabel} · ${originIata} → ${stopDestIata}`
+            : `${originIata} → ${stopDestIata} (${cachedGatewayArc.source})`,
+        ];
+        if (
+          cachedGatewayArc.sampledDepartDate &&
+          cachedGatewayArc.sampledDepartDate !== answers.startDate
+        ) {
+          gatewayLeads.push(`Sampled month lead date: ${cachedGatewayArc.sampledDepartDate}`);
+        }
         builtHops.push({
           id: `hop-gateway-${stop.cityId}`,
           fromCity: originLabel,
@@ -1523,7 +1578,7 @@ export async function buildLiveTripReport(
           source: cachedGatewayArc.source,
           sourceUrl: cachedGatewayArc.url ?? outboundFlightUrl,
           checkedAt: cachedGatewayArc.checkedAt,
-          leads: [`${originIata} -> ${stopDestIata} (${cachedGatewayArc.source})`],
+          leads: gatewayLeads,
         });
       } else if (originIata && stopDestIata && originIata === stopDestIata) {
         cachedCount += 1;
@@ -1670,6 +1725,15 @@ export async function buildLiveTripReport(
       } else if (cachedFlightArc) {
         if (cachedFlightArc.status === 'live') liveCount += 1;
         else cachedCount += 1;
+        const hopCarrier = formatAirlineLabel(cachedFlightArc.carrierCode);
+        const hopLeads = [
+          hopCarrier
+            ? `${hopCarrier} · ${fromIata} → ${toIata}`
+            : `${fromIata} → ${toIata} (${cachedFlightArc.source})`,
+        ];
+        if (cachedFlightArc.sampledDepartDate && cachedFlightArc.sampledDepartDate !== checkOut) {
+          hopLeads.push(`Sampled month lead date: ${cachedFlightArc.sampledDepartDate}`);
+        }
         builtHops.push({
           id: `hop-${stop.cityId}-${nextStop.cityId}`,
           fromCity: stop.cityName,
@@ -1682,7 +1746,7 @@ export async function buildLiveTripReport(
           source: cachedFlightArc.source,
           sourceUrl: cachedFlightArc.url ?? interCityOutboundUrl,
           checkedAt: cachedFlightArc.checkedAt,
-          leads: [`${fromIata} -> ${toIata} (${cachedFlightArc.source})`],
+          leads: hopLeads,
         });
       } else if (sampleHop && sampleHop.fareUsd !== null) {
         cachedCount += 1;

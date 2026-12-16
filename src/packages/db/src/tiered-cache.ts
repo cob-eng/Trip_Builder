@@ -767,6 +767,64 @@ CROSS JOIN LATERAL (
   LIMIT 1
 ) AS f`;
 
+export interface CachedWindowFlightArcRow extends CachedFlightArcRow {
+  readonly requestedDepartLocalDate: string;
+  readonly requestedReturnLocalDate: string | null;
+  readonly requestedPassengers: number;
+  readonly scaledTotalCents: number;
+}
+
+const READ_MODELED_FLIGHTS_WINDOW_SQL = `
+SELECT
+  to_char(k.depart_local_date, 'YYYY-MM-DD') AS requested_depart_local_date,
+  to_char(k.return_local_date, 'YYYY-MM-DD') AS requested_return_local_date,
+  GREATEST(COALESCE(k.passengers, 1), 1)::int AS requested_passengers,
+  f.origin_iata,
+  f.destination_iata,
+  to_char(f.depart_local_date, 'YYYY-MM-DD') AS depart_local_date,
+  to_char(f.arrival_local_date, 'YYYY-MM-DD') AS arrival_local_date,
+  to_char(f.arrival_local_time, 'HH24:MI:SS') AS arrival_local_time,
+  to_char(f.return_local_date, 'YYYY-MM-DD') AS return_local_date,
+  f.passengers,
+  f.stops_bucket,
+  f.stops,
+  f.duration_minutes,
+  f.total_cents,
+  f.currency_code,
+  f.carrier_code,
+  f.tax_inclusive,
+  f.deep_link_url,
+  f.source,
+  f.observed_at,
+  f.stale_after_hours,
+  f.expires_at
+FROM jsonb_to_recordset($1::jsonb) AS k(
+  origin_iata TEXT,
+  destination_iata TEXT,
+  depart_local_date DATE,
+  return_local_date DATE,
+  passengers SMALLINT,
+  currency_code TEXT
+)
+CROSS JOIN LATERAL (
+  SELECT fc.*
+  FROM flight_arc_cache fc
+  WHERE fc.money_tier = 'modeled'
+    AND fc.origin_iata = k.origin_iata
+    AND fc.destination_iata = k.destination_iata
+    AND fc.depart_local_date >= date_trunc('month', k.depart_local_date)::date
+    AND fc.depart_local_date < (date_trunc('month', k.depart_local_date) + INTERVAL '1 month')::date
+    AND (
+      (k.return_local_date IS NULL AND fc.return_local_date IS NULL)
+      OR (k.return_local_date IS NOT NULL AND fc.return_local_date IS NOT NULL)
+    )
+    AND fc.currency_code = k.currency_code
+    AND fc.expires_at > NOW()
+  ORDER BY ABS(fc.depart_local_date - k.depart_local_date) ASC,
+           (fc.total_cents::numeric / GREATEST(fc.passengers, 1)) ASC
+  LIMIT 1
+) AS f`;
+
 export async function readFreshBookableFlights(
   db: QueryExecutor,
   keys: readonly FlightCacheLookupKey[],
@@ -796,6 +854,45 @@ export async function readFreshModeledFlights(
     ]);
     for (const row of res.rows) {
       out.push(mapFlightRow(row, 'modeled'));
+    }
+  }
+  return out;
+}
+
+/**
+ * Month-window lookup restricted strictly to `money_tier = 'modeled'` (never promotes or touches `'bookable'`).
+ * Matches cached/pre-warmed leads within the same calendar month with matching roundtrip/one-way polarity,
+ * choosing the closest departure date and scaling per-pax cents to the requested passenger count.
+ */
+export async function readFreshModeledFlightsInWindow(
+  db: QueryExecutor,
+  keys: readonly FlightCacheLookupKey[],
+): Promise<CachedWindowFlightArcRow[]> {
+  if (keys.length === 0) return [];
+  const out: CachedWindowFlightArcRow[] = [];
+  for (const chunk of chunkArray(keys)) {
+    const res = await db.query<
+      RawFlightRow & {
+        requested_depart_local_date: string;
+        requested_return_local_date: string | null;
+        requested_passengers: number;
+      }
+    >(READ_MODELED_FLIGHTS_WINDOW_SQL, [serializeFlightKeys(chunk)]);
+    for (const row of res.rows) {
+      const base = mapFlightRow(row, 'modeled');
+      const reqPax = Math.max(1, Number(row.requested_passengers ?? base.passengers ?? 1));
+      const basePax = Math.max(1, base.passengers);
+      const scaledTotalCents =
+        basePax === reqPax
+          ? base.totalCents
+          : Math.round((base.totalCents / basePax) * reqPax);
+      out.push({
+        ...base,
+        requestedDepartLocalDate: row.requested_depart_local_date,
+        requestedReturnLocalDate: row.requested_return_local_date ?? null,
+        requestedPassengers: reqPax,
+        scaledTotalCents,
+      });
     }
   }
   return out;

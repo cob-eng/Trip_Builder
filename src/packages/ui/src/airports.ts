@@ -1,7 +1,9 @@
 /**
  * Shared starting city/airport catalog and deterministic resolver for Dream Builder
  * and API routes. Supports 3-letter IATA codes, city names, aliases, and formatted labels.
+ * Merges 67 curated major hubs with 3,600+ global flightable airports from Travelpayouts static data.
  */
+import { TRAVELPAYOUTS_GLOBAL_AIRPORTS } from './data/travelpayouts-airports.js';
 
 export interface StartingAirportOption {
   readonly iata: string;
@@ -507,11 +509,12 @@ export const STARTING_AIRPORT_CATALOG: readonly StartingAirportOption[] = [
   },
 ];
 
-const BY_IATA = new Map<string, StartingAirportOption>(
-  STARTING_AIRPORT_CATALOG.map((opt) => [opt.iata, opt])
-);
-
-const DEFAULT_POPULAR_IATAS = ['IAD', 'JFK', 'ORD', 'LAX', 'SFO', 'ATL'] as const;
+interface IndexedAirport {
+  readonly opt: StartingAirportOption;
+  readonly curated: boolean;
+  readonly international: boolean;
+  readonly terms: readonly string[];
+}
 
 function normAirportText(s: string): string {
   return s
@@ -532,8 +535,63 @@ function searchTermsFor(opt: StartingAirportOption): string[] {
   return out;
 }
 
+const CURATED_BY_IATA = new Map<string, IndexedAirport>();
+for (const opt of STARTING_AIRPORT_CATALOG) {
+  CURATED_BY_IATA.set(opt.iata, {
+    opt,
+    curated: true,
+    international: /\binternational\b/i.test(opt.airportName),
+    terms: searchTermsFor(opt),
+  });
+}
+
+let cachedIndex: {
+  readonly byIata: Map<string, IndexedAirport>;
+  readonly allAirports: readonly IndexedAirport[];
+  readonly curatedAirports: readonly IndexedAirport[];
+  readonly globalOnlyAirports: readonly IndexedAirport[];
+} | null = null;
+
+function getAirportIndex() {
+  if (cachedIndex) return cachedIndex;
+  const byIata = new Map<string, IndexedAirport>(CURATED_BY_IATA);
+  for (const [iata, city, airportName, countryCode] of TRAVELPAYOUTS_GLOBAL_AIRPORTS) {
+    if (byIata.has(iata)) continue;
+    const opt: StartingAirportOption = {
+      iata,
+      city,
+      airportName,
+      region: countryCode || 'Global',
+    };
+    byIata.set(iata, {
+      opt,
+      curated: false,
+      international: /\binternational\b/i.test(airportName),
+      terms: searchTermsFor(opt),
+    });
+  }
+  const allAirports = [...byIata.values()];
+  const curatedAirports = allAirports.filter((a) => a.curated);
+  // Prefer international primary hubs before regional airfields when resolving global cities
+  const globalOnlyAirports = allAirports
+    .filter((a) => !a.curated)
+    .sort((a, b) => Number(b.international) - Number(a.international));
+  cachedIndex = { byIata, allAirports, curatedAirports, globalOnlyAirports };
+  return cachedIndex;
+}
+
+export const GLOBAL_AIRPORT_COUNT: number =
+  STARTING_AIRPORT_CATALOG.length +
+  TRAVELPAYOUTS_GLOBAL_AIRPORTS.reduce(
+    (acc, row) => acc + (CURATED_BY_IATA.has(row[0]) ? 0 : 1),
+    0,
+  );
+
+const DEFAULT_POPULAR_IATAS = ['IAD', 'JFK', 'ORD', 'LAX', 'SFO', 'ATL'] as const;
+
 /**
- * Searches starting airports by exact IATA, IATA prefix, city/alias prefix, or substring.
+ * Searches starting airports across curated hubs and 3,600+ global flightable airports
+ * by exact IATA, IATA prefix, city/alias prefix, or substring.
  * Returns popular US/global hubs when query is empty.
  */
 export function searchStartingAirports(
@@ -543,17 +601,18 @@ export function searchStartingAirports(
   const cap = Math.max(1, Math.min(20, limit));
   const trimmed = query.trim();
   if (!trimmed) {
-    return DEFAULT_POPULAR_IATAS.map((code) => BY_IATA.get(code))
+    return DEFAULT_POPULAR_IATAS.map((code) => CURATED_BY_IATA.get(code)?.opt)
       .filter((x): x is StartingAirportOption => x !== undefined)
       .slice(0, cap);
   }
 
+  const { allAirports } = getAirportIndex();
   const upper = trimmed.toUpperCase();
   const qNorm = normAirportText(trimmed);
 
   const scored: Array<{ opt: StartingAirportOption; rank: number }> = [];
-  for (const opt of STARTING_AIRPORT_CATALOG) {
-    const terms = searchTermsFor(opt);
+  for (const entry of allAirports) {
+    const { opt, curated, international, terms } = entry;
     let rank = 0;
 
     if (opt.iata === upper) {
@@ -573,7 +632,7 @@ export function searchStartingAirports(
     }
 
     if (rank > 0) {
-      scored.push({ opt, rank });
+      scored.push({ opt, rank: rank + (curated ? 50 : 0) + (international ? 15 : 0) });
     }
   }
 
@@ -592,11 +651,13 @@ export function resolveStartingAirport(
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
-  // 1. Check for parenthesized 3-letter IATA like "Chicago O'Hare (ORD)" or "Washington Dulles (IAD)"
+  const { byIata, allAirports, curatedAirports, globalOnlyAirports } = getAirportIndex();
+
+  // 1. Check for parenthesized 3-letter IATA like "Chicago O'Hare (ORD)" or "Albuquerque (ABQ)"
   const parenMatch = /\(([A-Za-z]{3})\)\s*$/.exec(trimmed);
   if (parenMatch?.[1]) {
     const code = parenMatch[1].toUpperCase();
-    const matched = BY_IATA.get(code);
+    const matched = byIata.get(code)?.opt;
     return matched
       ? { iata: code, label: `${matched.city} (${matched.iata})`, matched }
       : { iata: code, label: trimmed };
@@ -605,30 +666,50 @@ export function resolveStartingAirport(
   // 2. Exact 3-letter IATA code
   if (/^[A-Za-z]{3}$/.test(trimmed)) {
     const code = trimmed.toUpperCase();
-    const matched = BY_IATA.get(code);
+    const matched = byIata.get(code)?.opt;
     return matched
       ? { iata: code, label: `${matched.city} (${matched.iata})`, matched }
       : { iata: code, label: code };
   }
 
-  // 3. Normalized city / alias / airportName exact match
+  // 3. Normalized city / alias / airportName exact match (curated hubs take precedence)
   const qNorm = normAirportText(trimmed);
   if (!qNorm) return null;
 
-  for (const opt of STARTING_AIRPORT_CATALOG) {
-    const terms = searchTermsFor(opt);
-    if (terms.some((t) => t === qNorm)) {
-      return { iata: opt.iata, label: `${opt.city} (${opt.iata})`, matched: opt };
+  for (const entry of curatedAirports) {
+    if (entry.terms.some((t) => t === qNorm)) {
+      return {
+        iata: entry.opt.iata,
+        label: `${entry.opt.city} (${entry.opt.iata})`,
+        matched: entry.opt,
+      };
     }
   }
 
-  // 4. Unique starts-with match for queries >= 4 chars (e.g. "chicag" -> ORD, "seattl" -> SEA)
+  for (const entry of globalOnlyAirports) {
+    if (entry.terms.some((t) => t === qNorm)) {
+      return {
+        iata: entry.opt.iata,
+        label: `${entry.opt.city} (${entry.opt.iata})`,
+        matched: entry.opt,
+      };
+    }
+  }
+
+  // 4. Unique starts-with match for queries >= 4 chars (curated unique first, then global unique)
   if (qNorm.length >= 4) {
-    const startsMatches = STARTING_AIRPORT_CATALOG.filter((opt) =>
-      searchTermsFor(opt).some((t) => t.startsWith(qNorm))
+    const curatedStarts = curatedAirports.filter((entry) =>
+      entry.terms.some((t) => t.startsWith(qNorm))
     );
-    if (startsMatches.length === 1) {
-      const opt = startsMatches[0]!;
+    if (curatedStarts.length === 1) {
+      const opt = curatedStarts[0]!.opt;
+      return { iata: opt.iata, label: `${opt.city} (${opt.iata})`, matched: opt };
+    }
+    const globalStarts = allAirports.filter((entry) =>
+      entry.terms.some((t) => t.startsWith(qNorm))
+    );
+    if (globalStarts.length === 1) {
+      const opt = globalStarts[0]!.opt;
       return { iata: opt.iata, label: `${opt.city} (${opt.iata})`, matched: opt };
     }
   }
