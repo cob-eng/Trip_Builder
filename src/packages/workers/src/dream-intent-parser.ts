@@ -299,7 +299,7 @@ export async function parseDreamIntent(
           responseMimeType: 'application/json',
         },
       }),
-      signal: withDefaultTimeout(undefined, 8_000),
+      signal: withDefaultTimeout(undefined, 240_000),
     });
 
     if (!res.ok) {

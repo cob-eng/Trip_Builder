@@ -5,9 +5,14 @@
   "buildCommand": "cd ../.. && npm run build:vercel",
   "outputDirectory": ".next",
   "functions": {
+    "src/app/api/solve/route.ts": {
+      "maxDuration": 300,
+      "memory": 1024
+    },
     "src/app/api/**/*.ts": {
       "maxDuration": 15,
       "memory": 1024
     }
   }
 }
+
