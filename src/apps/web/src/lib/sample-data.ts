@@ -7,6 +7,7 @@ import {
   getCachedCityPhoto,
   getCachedExcursionPhoto,
 } from './photo-manifest';
+import explore110Data from './explore110-data.json';
 
 function cityPhotoFields(cityId: string): {
   localPhotoPath?: string | undefined;
@@ -436,178 +437,12 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
   ],
 };
 
-// 17 aligned destinations matching the exact Summer 2027 17/110 truth rule
-// (Cheapest: Medellín $1,107 Aug 10 5n; median best-date: $1,604).
-const ALIGNED_17: DestinationGridCard[] = [
-  { id: 'medellin', city: 'Medellín', country: 'Colombia', region: 'Americas', sensoryLine: 'Eternal-spring mountain valley, metrocable views, coffee fincas.', bestSeason: 'Jun–Aug', alignedHeadlineUsd: 1107, alignedDate: 'Aug 10, 2027', flightUsd: 547, flightDate: 'Aug 10, 2027', flightSource: 'Flight Cache', hotel5nUsd: 560, hotelDate: 'Aug 10, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Guatapé', 'Cartagena'] },
-  { id: 'mexico-city', city: 'Mexico City', country: 'Mexico', region: 'Americas', sensoryLine: 'Leafy Roma/Condesa boulevards, world-class street tacos, Frida Kahlo museum.', bestSeason: 'Mar–May / Oct', alignedHeadlineUsd: 1218, alignedDate: 'Jun 15, 2027', flightUsd: 498, flightDate: 'Jun 15, 2027', flightSource: 'Flight Cache', hotel5nUsd: 720, hotelDate: 'Jun 15, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Oaxaca', 'Puebla'] },
-  { id: 'cartagena', city: 'Cartagena', country: 'Colombia', region: 'Americas', sensoryLine: 'Walled colonial plazas, Caribbean sunset ramparts, ceviche bars.', bestSeason: 'Dec–Apr', alignedHeadlineUsd: 1284, alignedDate: 'Aug 10, 2027', flightUsd: 564, flightDate: 'Aug 10, 2027', flightSource: 'Flight Cache', hotel5nUsd: 720, hotelDate: 'Aug 10, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Medellín', 'Rosario Islands'] },
-  { id: 'budapest', city: 'Budapest', country: 'Hungary', region: 'Europe', sensoryLine: 'Thermal bathhouses, Danube bridges glowing at dusk, ruin-bar courtyards.', bestSeason: 'May–Jun / Sep', alignedHeadlineUsd: 1396, alignedDate: 'Jun 1, 2027', flightUsd: 896, flightDate: 'Jun 1, 2027', flightSource: 'Flight Cache', hotel5nUsd: 500, hotelDate: 'Jun 1, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Vienna', 'Prague'] },
-  { id: 'prague', city: 'Prague', country: 'Czechia', region: 'Europe', sensoryLine: 'Gothic spires over the Vltava, cobblestone dawn walks, historic beer halls.', bestSeason: 'May–Jun / Sep', alignedHeadlineUsd: 1442, alignedDate: 'Jun 1, 2027', flightUsd: 912, flightDate: 'Jun 1, 2027', flightSource: 'Flight Cache', hotel5nUsd: 530, hotelDate: 'Jun 1, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Dresden', 'Vienna'] },
-  { id: 'lima', city: 'Lima', country: 'Peru', region: 'Americas', sensoryLine: 'Cliffside Miraflores parks, Nikkei and ceviche tasting menus, Barranco art.', bestSeason: 'Jan–Apr', alignedHeadlineUsd: 1495, alignedDate: 'Jul 27, 2027', flightUsd: 835, flightDate: 'Jul 27, 2027', flightSource: 'Flight Cache', hotel5nUsd: 660, hotelDate: 'Jul 27, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Cusco', 'Arequipa'] },
-  { id: 'porto', city: 'Porto', country: 'Portugal', region: 'Europe', sensoryLine: 'Azulejo facades, Douro river terraces, terraced port lodges.', bestSeason: 'May–Sep', alignedHeadlineUsd: 1538, alignedDate: 'Jun 1, 2027', flightUsd: 868, flightDate: 'Jun 1, 2027', flightSource: 'Flight Cache', hotel5nUsd: 670, hotelDate: 'Jun 1, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Lisbon', 'Douro Valley'] },
-  { id: 'lisbon', city: 'Lisbon', country: 'Portugal', region: 'Europe', sensoryLine: 'Hilltop miradouros, warm pastéis de nata, Atlantic tram corridors.', bestSeason: 'May–Jun / Sep', alignedHeadlineUsd: 1582, alignedDate: 'Jun 1, 2027', flightUsd: 822, flightDate: 'Jun 1, 2027', flightSource: 'Flight Cache', hotel5nUsd: 760, hotelDate: 'Jun 1, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Sintra', 'Porto', 'Lagos'] },
-  { id: 'madrid', city: 'Madrid', country: 'Spain', region: 'Europe', sensoryLine: 'Prado masterpieces, late-night tapas plazas, Retiro park shade.', bestSeason: 'Apr–Jun / Sep–Oct', alignedHeadlineUsd: 1604, alignedDate: 'Jun 1, 2027', flightUsd: 844, flightDate: 'Jun 1, 2027', flightSource: 'Flight Cache', hotel5nUsd: 760, hotelDate: 'Jun 1, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Toledo', 'Seville', 'Lisbon'] },
-  { id: 'athens', city: 'Athens', country: 'Greece', region: 'Europe', sensoryLine: 'Acropolis glow at sunset, Plaka tavernas, Aegean ferry gateway.', bestSeason: 'May–Jun / Sep–Oct', alignedHeadlineUsd: 1665, alignedDate: 'Jun 15, 2027', flightUsd: 935, flightDate: 'Jun 15, 2027', flightSource: 'Flight Cache', hotel5nUsd: 730, hotelDate: 'Jun 15, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Nafplio', 'Delphi', 'Santorini'] },
-  { id: 'istanbul', city: 'Istanbul', country: 'Turkey', region: 'Europe', sensoryLine: 'Bosphorus ferries, spice-market alleys, Byzantine domes and meze tables.', bestSeason: 'Apr–Jun / Sep–Oct', alignedHeadlineUsd: 1690, alignedDate: 'Jun 15, 2027', flightUsd: 1010, flightDate: 'Jun 15, 2027', flightSource: 'Flight Cache', hotel5nUsd: 680, hotelDate: 'Jun 15, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Cappadocia', 'Ephesus'] },
-  { id: 'vienna', city: 'Vienna', country: 'Austria', region: 'Europe', sensoryLine: 'Coffeehouse salons, imperial concert halls, Danube wine taverns.', bestSeason: 'May–Sep', alignedHeadlineUsd: 1745, alignedDate: 'Jun 29, 2027', flightUsd: 985, flightDate: 'Jun 29, 2027', flightSource: 'Flight Cache', hotel5nUsd: 760, hotelDate: 'Jun 29, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Bratislava', 'Budapest', 'Prague'] },
-  { id: 'barcelona', city: 'Barcelona', country: 'Spain', region: 'Europe', sensoryLine: 'Gaudí stonework, Mediterranean beachfront walks, vermouth bars.', bestSeason: 'May–Jun / Sep', alignedHeadlineUsd: 1812, alignedDate: 'Jun 15, 2027', flightUsd: 892, flightDate: 'Jun 15, 2027', flightSource: 'Flight Cache', hotel5nUsd: 920, hotelDate: 'Jun 15, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Girona', 'Madrid', 'Valencia'] },
-  { id: 'rome', city: 'Rome', country: 'Italy', region: 'Europe', sensoryLine: 'Ancient travertine piazzas, cacio e pepe trattorias, golden evening light.', bestSeason: 'Apr–Jun / Sep–Oct', alignedHeadlineUsd: 1878, alignedDate: 'Jun 15, 2027', flightUsd: 928, flightDate: 'Jun 15, 2027', flightSource: 'Flight Cache', hotel5nUsd: 950, hotelDate: 'Jun 15, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Florence', 'Naples'] },
-  { id: 'dublin', city: 'Dublin', country: 'Ireland', region: 'Europe', sensoryLine: 'Georgian squares, live trad pubs, coastal cliff rail escapes.', bestSeason: 'Jun–Aug', alignedHeadlineUsd: 1924, alignedDate: 'Jul 13, 2027', flightUsd: 914, flightDate: 'Jul 13, 2027', flightSource: 'Flight Cache', hotel5nUsd: 1010, hotelDate: 'Jul 13, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Galway', 'Edinburgh'] },
-  { id: 'paris', city: 'Paris', country: 'France', region: 'Europe', sensoryLine: 'Seine bookstalls, Marais boulangeries, twilight museum courtyards.', bestSeason: 'May–Jun / Sep', alignedHeadlineUsd: 2045, alignedDate: 'Aug 10, 2027', flightUsd: 895, flightDate: 'Aug 10, 2027', flightSource: 'Flight Cache', hotel5nUsd: 1150, hotelDate: 'Aug 10, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Bruges', 'London', 'Lyon'] },
-  { id: 'london', city: 'London', country: 'United Kingdom', region: 'Europe', sensoryLine: 'Borough Market grazing, free national museums, Thames footbridges.', bestSeason: 'Jun–Sep', alignedHeadlineUsd: 2110, alignedDate: 'Aug 10, 2027', flightUsd: 910, flightDate: 'Aug 10, 2027', flightSource: 'Flight Cache', hotel5nUsd: 1200, hotelDate: 'Aug 10, 2027', hotelSource: 'Hotel Cache', checkedAt: '2026-12-15', truthLabel: 'cached', nearbyCorridors: ['Edinburgh', 'Bath', 'Paris'] },
-];
+// Real Summer 2027 110-destination dataset parsed deterministically from data/100-destinations-2027.zip:
+// 110 cities · 94 priced · 1,526 underlying rows · 17 same-date aligned (Cheapest: Medellín $1,107 Aug 10; median: $1,604).
+export const EXPLORE_110_SUMMARY = explore110Data.summary;
 
-const UNALIGNED_93_SPECS: ReadonlyArray<
-  readonly [string, string, DestinationGridCard['region'], string, string, 'DATE_MISMATCH' | 'MISSING_HOTEL' | 'MISSING_FLIGHT']
-> = [
-  ['Tokyo', 'Japan', 'Asia', 'Lantern alleys, counter sushi, serene shrine forests.', 'Apr–May / Oct–Nov', 'DATE_MISMATCH'],
-  ['Kyoto', 'Japan', 'Asia', 'Cedar temples, bamboo groves, kaiseki riverside dining.', 'Apr / Nov', 'DATE_MISMATCH'],
-  ['Osaka', 'Japan', 'Asia', 'Neon street-food canals, takoyaki stalls, day-trip rail hub.', 'Apr–May / Oct', 'DATE_MISMATCH'],
-  ['Kanazawa', 'Japan', 'Asia', 'Kenroku-en garden, samurai lanes, Sea of Japan seafood.', 'Apr–Jun / Oct', 'MISSING_HOTEL'],
-  ['Takayama', 'Japan', 'Asia', 'Alpine timber streets, morning markets, mountain onsen.', 'May–Oct', 'MISSING_HOTEL'],
-  ['Seoul', 'South Korea', 'Asia', 'Palace courtyards, late-night markets, sleek cafes.', 'Apr–Jun / Sep–Oct', 'DATE_MISMATCH'],
-  ['Busan', 'South Korea', 'Asia', 'Coastal temples, fish markets, hillside pastel villages.', 'May–Jun / Sep', 'DATE_MISMATCH'],
-  ['Taipei', 'Taiwan', 'Asia', 'Night-market dumplings, tea mountains, high-speed rail base.', 'Oct–Apr', 'DATE_MISMATCH'],
-  ['Hong Kong', 'China', 'Asia', 'Victoria Peak trams, harbor ferries, dim sum parlors.', 'Oct–Dec / Mar', 'DATE_MISMATCH'],
-  ['Singapore', 'Singapore', 'Asia', 'Hawker-center classics, rainforest domes, waterfront promenades.', 'Feb–Aug', 'DATE_MISMATCH'],
-  ['Bangkok', 'Thailand', 'Asia', 'River longtails, gilded temples, charcoal-wok street kitchens.', 'Nov–Feb', 'DATE_MISMATCH'],
-  ['Chiang Mai', 'Thailand', 'Asia', 'Moat-ringed old town, mountain temples, khao soi stalls.', 'Nov–Feb', 'MISSING_HOTEL'],
-  ['Hanoi', 'Vietnam', 'Asia', 'Old Quarter espresso stools, French-era lakes, pho steam.', 'Oct–Apr', 'DATE_MISMATCH'],
-  ['Ho Chi Minh City', 'Vietnam', 'Asia', 'Scooter boulevards, rooftop cafés, Mekong delta excursions.', 'Dec–Apr', 'MISSING_HOTEL'],
-  ['Da Nang', 'Vietnam', 'Asia', 'Long white beaches, marble caves, gateway to Hoi An.', 'Mar–Aug', 'MISSING_HOTEL'],
-  ['Bali (Ubud)', 'Indonesia', 'Asia', 'Emerald rice terraces, jungle pools, temple gamelan dusk.', 'May–Sep', 'DATE_MISMATCH'],
-  ['Kuala Lumpur', 'Malaysia', 'Asia', 'Twin-tower skyline, banana-leaf curries, heritage shophouses.', 'May–Jul', 'DATE_MISMATCH'],
-  ['Penang', 'Malaysia', 'Asia', 'George Town street murals, Peranakan mansions, hawker alleys.', 'Dec–Mar / Jun', 'MISSING_HOTEL'],
-  ['Beijing', 'China', 'Asia', 'Hutong courtyards, Great Wall ridges, imperial palaces.', 'Apr–May / Sep–Oct', 'DATE_MISMATCH'],
-  ['Shanghai', 'China', 'Asia', 'Bund skyline glow, tree-lined concessions, soup dumplings.', 'Apr–May / Oct', 'DATE_MISMATCH'],
-  ['Chengdu', 'China', 'Asia', 'Bamboo teahouses, panda reserves, Sichuan peppercorn kitchens.', 'Apr–Jun / Sep', 'MISSING_HOTEL'],
-  ['Chongqing', 'China', 'Asia', 'Layered hillside skyline, river cableways, spicy hotpot.', 'Apr–Jun / Sep', 'MISSING_HOTEL'],
-  ['Xi’an', 'China', 'Asia', 'Ming city walls, Terracotta Warriors, Muslim Quarter snacks.', 'Apr–May / Sep–Oct', 'MISSING_HOTEL'],
-  ['Zhangjiajie', 'China', 'Asia', 'Quartz sandstone pillars, misty canyon glass bridges.', 'Apr–Jun / Sep–Oct', 'MISSING_FLIGHT'],
-  ['Guilin', 'China', 'Asia', 'Karst limestone peaks reflecting over bamboo Li River rafts.', 'Apr–Jun / Sep–Oct', 'MISSING_FLIGHT'],
-  ['Macau', 'China', 'Asia', 'Portuguese tiled lanes, egg tarts, harbor fortresses.', 'Oct–Dec', 'MISSING_HOTEL'],
-  ['Manila', 'Philippines', 'Asia', 'Intramuros stone walls, sunset bay walks, island flight hub.', 'Dec–May', 'MISSING_HOTEL'],
-  ['Cebu', 'Philippines', 'Asia', 'Coral reefs, waterfalls, Visayan island-hopping base.', 'Jan–May', 'MISSING_FLIGHT'],
-  ['Jaipur', 'India', 'Asia', 'Pink sandstone palaces, hilltop forts, textile bazaars.', 'Nov–Feb', 'MISSING_HOTEL'],
-  ['Mumbai', 'India', 'Asia', 'Art Deco seafront, spice bazaars, vibrant café culture.', 'Nov–Feb', 'DATE_MISMATCH'],
-  ['Colombo', 'Sri Lanka', 'Asia', 'Indian Ocean promenade, Dutch hospital courtyard, rail hub.', 'Dec–Mar', 'MISSING_HOTEL'],
-  ['Kathmandu', 'Nepal', 'Asia', 'Prayer-flag stupas, carved wooden squares, Himalayan views.', 'Oct–Nov / Mar–Apr', 'MISSING_FLIGHT'],
-  ['Florence', 'Italy', 'Europe', 'Renaissance domes, Oltrarno workshops, Tuscan hill day trips.', 'Apr–Jun / Sep–Oct', 'DATE_MISMATCH'],
-  ['Venice', 'Italy', 'Europe', 'Car-free lagoon canals, cicchetti bars, dawn San Marco.', 'Apr–May / Sep–Oct', 'DATE_MISMATCH'],
-  ['Milan', 'Italy', 'Europe', 'Marble Duomo spires, aperitivo canals, northern lakes rail.', 'May–Jun / Sep', 'DATE_MISMATCH'],
-  ['Naples', 'Italy', 'Europe', 'Wood-fired pizza alleys, Pompeii access, Bay of Naples ferries.', 'May–Jun / Sep', 'DATE_MISMATCH'],
-  ['Amalfi Coast', 'Italy', 'Europe', 'Lemon-grove cliffs, Positano ferries, Tyrrhenian coves.', 'May–Jun / Sep', 'MISSING_HOTEL'],
-  ['Bologna', 'Italy', 'Europe', 'Porticoed streets, handmade tortellini, Emilia rail hub.', 'May–Jun / Sep–Oct', 'DATE_MISMATCH'],
-  ['Palermo', 'Italy', 'Europe', 'Arab-Norman mosaics, open-air street markets, Sicilian coast.', 'May–Jun / Sep–Oct', 'MISSING_HOTEL'],
-  ['Amsterdam', 'Netherlands', 'Europe', 'Ring canals by bike, Rijksmuseum masters, brown cafés.', 'May–Aug', 'DATE_MISMATCH'],
-  ['Bruges', 'Belgium', 'Europe', 'Medieval brick canals, belfry chimes, quiet twilight lanes.', 'May–Sep', 'MISSING_HOTEL'],
-  ['Brussels', 'Belgium', 'Europe', 'Grand-Place guilds, comic murals, Eurostar crossroads.', 'May–Sep', 'DATE_MISMATCH'],
-  ['Berlin', 'Germany', 'Europe', 'Museum Island, leafy neighborhood parks, bold food scene.', 'May–Sep', 'DATE_MISMATCH'],
-  ['Munich', 'Germany', 'Europe', 'Bavarian beer gardens, Alpine rail access, river surfing.', 'May–Sep', 'DATE_MISMATCH'],
-  ['Dresden', 'Germany', 'Europe', 'Baroque Elbe skyline, green vaults, Prague rail corridor.', 'May–Sep', 'MISSING_HOTEL'],
-  ['Zurich', 'Switzerland', 'Europe', 'Alpine lake swims, clean tramways, mountain train hub.', 'Jun–Sep', 'DATE_MISMATCH'],
-  ['Lucerne', 'Switzerland', 'Europe', 'Covered wooden bridges, lake steamers, Pilatus peaks.', 'Jun–Sep', 'MISSING_HOTEL'],
-  ['Copenhagen', 'Denmark', 'Europe', 'Harbor baths, Nordic bakeries, colorful Nyhavn quays.', 'Jun–Aug', 'DATE_MISMATCH'],
-  ['Stockholm', 'Sweden', 'Europe', 'Archipelago ferries, Gamla Stan cobblestones, sunlit islands.', 'Jun–Aug', 'DATE_MISMATCH'],
-  ['Oslo', 'Norway', 'Europe', 'Fjord saunas, sculptural opera roof, forest tram trails.', 'Jun–Aug', 'DATE_MISMATCH'],
-  ['Bergen', 'Norway', 'Europe', 'Bryggen timber wharves, funicular ridge, fjord cruises.', 'Jun–Aug', 'MISSING_HOTEL'],
-  ['Reykjavik', 'Iceland', 'Europe', 'Geothermal pools, midnight summer sun, volcanic ring road.', 'Jun–Aug', 'DATE_MISMATCH'],
-  ['Edinburgh', 'United Kingdom', 'Europe', 'Volcanic castle crag, stone closes, Highland rail gateway.', 'Jun–Aug', 'DATE_MISMATCH'],
-  ['Seville', 'Spain', 'Europe', 'Orange-tree courtyards, Moorish tilework, flamenco nights.', 'Mar–May / Oct', 'DATE_MISMATCH'],
-  ['Granada', 'Spain', 'Europe', 'Alhambra palaces under Sierra Nevada, free tapas alleys.', 'Apr–Jun / Sep–Oct', 'MISSING_HOTEL'],
-  ['San Sebastián', 'Spain', 'Europe', 'Crescent bay beach, pintxos bar crawl, Basque coastline.', 'Jun–Sep', 'MISSING_HOTEL'],
-  ['Valencia', 'Spain', 'Europe', 'Turia garden riverbed, original paella, Mediterranean sand.', 'May–Jun / Sep', 'DATE_MISMATCH'],
-  ['Lagos (Algarve)', 'Portugal', 'Europe', 'Golden sea-arch cliffs, Atlantic grottos, walkable old town.', 'Jun–Sep', 'MISSING_HOTEL'],
-  ['Nice', 'France', 'Europe', 'Azure pebble bay, Cours Saleya markets, Riviera rail line.', 'May–Jun / Sep', 'DATE_MISMATCH'],
-  ['Lyon', 'France', 'Europe', 'Traboule passageways, classic bouchons, riverfront hills.', 'May–Sep', 'MISSING_HOTEL'],
-  ['Kraków', 'Poland', 'Europe', 'Vast medieval market square, Kazimierz cafes, Wawel castle.', 'May–Sep', 'DATE_MISMATCH'],
-  ['Dubrovnik', 'Croatia', 'Europe', 'Adriatic limestone walls, cliff swims, Elaphiti boats.', 'May–Jun / Sep', 'DATE_MISMATCH'],
-  ['Split', 'Croatia', 'Europe', 'Roman palace alleys, Dalmatian ferry hub, Marjan pine hill.', 'May–Jun / Sep', 'DATE_MISMATCH'],
-  ['Ljubljana', 'Slovenia', 'Europe', 'Car-free willow riverbank, hilltop castle, Lake Bled access.', 'May–Sep', 'MISSING_HOTEL'],
-  ['Santorini', 'Greece', 'Europe', 'Caldera sunset ledges, volcanic paths, Cycladic ferries.', 'May–Jun / Sep', 'DATE_MISMATCH'],
-  ['Crete (Chania)', 'Greece', 'Europe', 'Venetian harbor lanterns, gorge hikes, Cretan olive kitchens.', 'May–Oct', 'DATE_MISMATCH'],
-  ['Nafplio', 'Greece', 'Europe', 'Neoclassical Peloponnese harbor, hilltop Venetian fort.', 'May–Oct', 'MISSING_FLIGHT'],
-  ['Meteora', 'Greece', 'Europe', 'Clifftop stone monasteries above Thessaly plains.', 'May–Jun / Sep', 'MISSING_FLIGHT'],
-  ['Cappadocia', 'Turkey', 'Europe', 'Fairy-chimney valleys, dawn balloons, rock-cut chapels.', 'Apr–Jun / Sep–Oct', 'MISSING_HOTEL'],
-  ['Tallinn', 'Estonia', 'Europe', 'Hanseatic towers, Baltic ferries, creative timber quarters.', 'Jun–Aug', 'DATE_MISMATCH'],
-  ['Helsinki', 'Finland', 'Europe', 'Design district, island fortress ferries, waterfront saunas.', 'Jun–Aug', 'DATE_MISMATCH'],
-  ['Montreal', 'Canada', 'Americas', 'Old Port cobbles, wood-fired bagels, summer street festivals.', 'Jun–Sep', 'DATE_MISMATCH'],
-  ['Quebec City', 'Canada', 'Americas', 'Walled St. Lawrence bluff, European-style lanes, bistros.', 'Jun–Sep', 'MISSING_HOTEL'],
-  ['Vancouver', 'Canada', 'Americas', 'Seawall bike loops, Pacific seafood, mountain gondola views.', 'Jun–Sep', 'DATE_MISMATCH'],
-  ['Banff', 'Canada', 'Americas', 'Glacial turquoise lakes, alpine passes, wildlife valleys.', 'Jul–Sep', 'MISSING_FLIGHT'],
-  ['Oaxaca', 'Mexico', 'Americas', 'Seven-mole kitchens, artisan mezcal palenques, colonial stone.', 'Oct–Apr', 'MISSING_HOTEL'],
-  ['San José (Costa Rica)', 'Costa Rica', 'Americas', 'Cloud-forest volcano gateway, coffee valleys, Pacific drives.', 'Dec–Apr / Jul', 'DATE_MISMATCH'],
-  ['Panama City', 'Panama', 'Americas', 'Casco Viejo rooftops, canal locks, San Blas island jumps.', 'Dec–Apr', 'DATE_MISMATCH'],
-  ['Bogotá', 'Colombia', 'Americas', 'Andean gold museum, La Candelaria murals, mountain coffee.', 'Jun–Aug', 'DATE_MISMATCH'],
-  ['Quito', 'Ecuador', 'Americas', 'High-altitude colonial domes, Andean volcanoes, Galápagos hub.', 'Jun–Sep', 'DATE_MISMATCH'],
-  ['Cusco', 'Peru', 'Americas', 'Inca stonework alleys, Sacred Valley rail, Machu Picchu base.', 'May–Sep', 'MISSING_HOTEL'],
-  ['Buenos Aires', 'Argentina', 'Americas', 'Palermo parrillas, bookstore theaters, Recoleta boulevards.', 'Oct–Nov / Mar–Apr', 'DATE_MISMATCH'],
-  ['Santiago', 'Chile', 'Americas', 'Snow-capped Andes backdrop, Maipo vineyards, coastal Valparaíso.', 'Nov–Mar', 'DATE_MISMATCH'],
-  ['Rio de Janeiro', 'Brazil', 'Americas', 'Granite peaks over Ipanema surf, samba street corners.', 'May–Sep', 'DATE_MISMATCH'],
-  ['Marrakech', 'Morocco', 'Middle East & Africa', 'Courtyard riads, lantern-lit souks, Atlas mountain views.', 'Mar–May / Oct–Nov', 'DATE_MISMATCH'],
-  ['Cairo', 'Egypt', 'Middle East & Africa', 'Giza plateau dawn, Nile feluccas, historic bazaar lanes.', 'Oct–Apr', 'DATE_MISMATCH'],
-  ['Cape Town', 'South Africa', 'Middle East & Africa', 'Table Mountain cableway, peninsula penguins, Winelands drives.', 'Nov–Mar', 'DATE_MISMATCH'],
-  ['Dubai', 'UAE', 'Middle East & Africa', 'Desert dunes, spice-creek abras, futuristic skyline towers.', 'Nov–Mar', 'DATE_MISMATCH'],
-  ['Amman', 'Jordan', 'Middle East & Africa', 'Limestone hills, Levantine bakeries, Petra & Wadi Rum base.', 'Mar–May / Sep–Nov', 'MISSING_HOTEL'],
-  ['Zanzibar', 'Tanzania', 'Middle East & Africa', 'Stone Town carved doors, turquoise Indian Ocean reefs.', 'Jun–Oct', 'MISSING_HOTEL'],
-  ['Sydney', 'Australia', 'Oceania', 'Harbor bridge ferries, Bondi-to-Coogee cliff walk, coastal dining.', 'Oct–Apr', 'DATE_MISMATCH'],
-  ['Melbourne', 'Australia', 'Oceania', 'Espresso laneways, art galleries, Great Ocean Road trips.', 'Oct–Apr', 'DATE_MISMATCH'],
-  ['Auckland', 'New Zealand', 'Oceania', 'Volcanic harbor cones, Waiheke wine ferries, North Island hub.', 'Dec–Mar', 'DATE_MISMATCH'],
-];
-
-const SAMPLED_DATES = [
-  'Jun 1, 2027',
-  'Jun 15, 2027',
-  'Jun 29, 2027',
-  'Jul 13, 2027',
-  'Jul 27, 2027',
-  'Aug 10, 2027',
-] as const;
-
-export const SUMMER_2027_110_DESTINATIONS: DestinationGridCard[] = [
-  ...ALIGNED_17.map((card) => ({
-    ...card,
-    ...cityPhotoFields(card.id),
-  })),
-  ...UNALIGNED_93_SPECS.map((spec, idx): DestinationGridCard => {
-    const [city, country, region, sensoryLine, bestSeason, gapCode] = spec;
-    const id = city.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const fDate = SAMPLED_DATES[idx % SAMPLED_DATES.length] ?? 'Jun 15, 2027';
-    const hDate = SAMPLED_DATES[(idx + 2) % SAMPLED_DATES.length] ?? 'Jul 13, 2027';
-    const flightUsd = gapCode === 'MISSING_FLIGHT' ? null : 740 + ((idx * 47) % 620);
-    const hotel5nUsd = gapCode === 'MISSING_HOTEL' ? null : 580 + ((idx * 53) % 720);
-    const gapReason =
-      gapCode === 'DATE_MISMATCH'
-        ? `Flight sampled ${fDate} while hotel sampled ${hDate} — unaligned components are not summed.`
-        : gapCode === 'MISSING_HOTEL'
-          ? `Flight sampled ${fDate}, but no same-date 5n hotel quote was captured.`
-          : `Hotel sampled ${hDate}, but no direct sampled flight quote was captured.`;
-
-    return {
-      id,
-      city,
-      country,
-      region,
-      sensoryLine,
-      bestSeason,
-      alignedHeadlineUsd: null,
-      alignedDate: null,
-      flightUsd,
-      flightDate: flightUsd !== null ? fDate : null,
-      flightSource: flightUsd !== null ? 'Flight Cache' : 'Not sampled',
-      hotel5nUsd,
-      hotelDate: hotel5nUsd !== null ? hDate : null,
-      hotelSource: hotel5nUsd !== null ? 'Hotel Cache' : 'Not sampled',
-      checkedAt: '2026-12-15',
-      truthLabel: 'gap',
-      gapCode,
-      gapReason,
-      nearbyCorridors: [],
-      ...cityPhotoFields(id),
-    };
-  }),
-];
+export const SUMMER_2027_110_DESTINATIONS: DestinationGridCard[] =
+  explore110Data.destinations as unknown as DestinationGridCard[];
 
 export const PROVIDER_COOLDOWN_STATUS: ProviderCooldownStatus[] = [
   {

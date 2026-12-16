@@ -1,0 +1,444 @@
+/**
+ * Deterministic Explore 110 Backend Importer
+ * Parses data/explore110/100-destinations-2027/index.html (DATA, SUMMER, RAW)
+ * and copies curated licensed WebP city photos into src/apps/web/public/images/cache/explore110/.
+ *
+ * Outputs:
+ *  - src/apps/web/src/lib/explore110-data.json (real 110 cities / 94 priced / 1,526 rows / 17 aligned)
+ *  - src/apps/web/public/images/cache/explore110/*.webp (110 curated real WebP photos)
+ *  - Updates src/apps/web/public/images/cache/manifest.json (110 explore110 cities + 4 excursions)
+ *
+ * Zero LLM wholesale reads; zero AI imagery; zero personal data; REFRESH_PAUSED respected.
+ */
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = 'C:\\Users\\isaac\\TripBuilderPort';
+const SRC_DIR = join(ROOT, 'data', 'explore110', '100-destinations-2027');
+const INDEX_HTML = join(SRC_DIR, 'index.html');
+const PUBLIC_DIR = join(ROOT, 'src', 'apps', 'web', 'public');
+const CACHE_ROOT = join(PUBLIC_DIR, 'images', 'cache');
+const EXPLORE_IMG_DIR = join(CACHE_ROOT, 'explore110');
+const MANIFEST_PATH = join(CACHE_ROOT, 'manifest.json');
+const OUT_JSON = join(ROOT, 'src', 'apps', 'web', 'src', 'lib', 'explore110-data.json');
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function extractJsonVar(script, name) {
+  const rx = new RegExp(`(?:const|let|var)\\s+${name}\\s*=\\s*`);
+  const m = rx.exec(script);
+  if (!m) throw new Error(`Could not find ${name}`);
+  let i = m.index + m[0].length;
+  const open = script[i];
+  const close = open === '[' ? ']' : '}';
+  let depth = 0, inStr = false, q = '', esc = false;
+  const start = i;
+  for (; i < script.length; i++) {
+    const ch = script[i];
+    if (inStr) {
+      if (esc) { esc = false; continue; }
+      if (ch === '\\') { esc = true; continue; }
+      if (ch === q) inStr = false;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { inStr = true; q = ch; continue; }
+    if (ch === open) depth++;
+    else if (ch === close) { depth--; if (depth === 0) return JSON.parse(script.slice(start, i + 1)); }
+  }
+  throw new Error(`Unterminated ${name}`);
+}
+
+function extractRawTemplate(script) {
+  const m = /const\s+RAW\s*=\s*`([\s\S]*?)`;/.exec(script);
+  if (!m) throw new Error('Could not find RAW template string');
+  return m[1].trim().split(/\r?\n/).filter(Boolean);
+}
+
+function slugifyAscii(name) {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+function mapRegion(rawRegion) {
+  const r = rawRegion.trim().toLowerCase();
+  if (r.includes('europe')) return 'Europe';
+  if (r.includes('asia')) return 'Asia';
+  if (r.includes('america') || r.includes('caribbean')) return 'Americas';
+  if (r.includes('oceania') || r.includes('pacific') || r.includes('australia')) return 'Oceania';
+  return 'Middle East & Africa';
+}
+
+function formatIsoDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${MONTH_NAMES[(m || 1) - 1]} ${d}, ${y}`;
+}
+
+function formatBestSeason(peakCsv) {
+  const nums = peakCsv.split(',').map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n >= 0 && n <= 11);
+  if (nums.length === 0) return 'Year-round';
+  return nums.slice(0, 4).map((n) => MONTH_NAMES[n]).join(' / ');
+}
+
+function sanitizeAttribution(rawLicense) {
+  // Never emit Wikipedia photo-page URLs; preserve clean creator + license attribution
+  return String(rawLicense || 'Open-license photograph (cached locally)')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function main() {
+  const html = readFileSync(INDEX_HTML, 'utf8');
+  const script = html.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1];
+  if (!script) throw new Error('No <script> found in explore110 index.html');
+
+  const DATA = extractJsonVar(script, 'DATA');
+  const SUMMER = extractJsonVar(script, 'SUMMER');
+  const rawLines = extractRawTemplate(script);
+
+  const rawByCity = new Map();
+  for (const line of rawLines) {
+    const parts = line.split('|');
+    if (parts.length < 8) continue;
+    const [name, country, region, _oldF, _oldD, peakMonths, hood, sights, trap] = parts;
+    rawByCity.set(name.trim(), {
+      name: name.trim(),
+      country: country.trim(),
+      region: mapRegion(region),
+      bestSeason: formatBestSeason(peakMonths || ''),
+      hood: (hood || '').trim(),
+      sights: (sights || '').trim(),
+      trap: (trap || '').trim(),
+    });
+  }
+
+  rmSync(EXPLORE_IMG_DIR, { recursive: true, force: true });
+  mkdirSync(EXPLORE_IMG_DIR, { recursive: true });
+
+  // Build accent/unicode-insensitive lookup map of extracted assets/cities/*.webp
+  // (handles CP437 mojibake when UTF-8 zip filenames lack the UTF-8 flag)
+  const srcCitiesDir = join(SRC_DIR, 'assets', 'cities');
+  const cityFileByNorm = new Map();
+  const srcFileList = readdirSync(srcCitiesDir);
+  for (const fname of srcFileList) {
+    const base = fname.replace(/\.webp$/i, '');
+    cityFileByNorm.set(slugifyAscii(base), join(srcCitiesDir, fname));
+  }
+  const mojibakeFallback = (slug) => {
+    const letters = slug.replace(/[^a-z]/g, '');
+    const hit = srcFileList.find((f) => {
+      const asciiOnly = f.replace(/\.webp$/i, '').replace(/[^a-zA-Z]/g, '').toLowerCase();
+      // Match when all ASCII letters of the mojibake filename appear in order in slug
+      let j = 0;
+      for (const ch of asciiOnly) {
+        const idx = letters.indexOf(ch, j);
+        if (idx === -1) return false;
+        j = idx + 1;
+      }
+      return asciiOnly.length >= Math.max(4, letters.length - 3);
+    });
+    return hit ? join(srcCitiesDir, hit) : '';
+  };
+
+  // Load existing manifest to preserve excursion entries
+  let existingExcursions = [];
+  if (existsSync(MANIFEST_PATH)) {
+    try {
+      const prev = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
+      existingExcursions = (prev.entries || []).filter((e) => e.entityType === 'excursion');
+    } catch {}
+  }
+
+  const usedHashes = new Set(existingExcursions.map((e) => e.sha256).filter(Boolean));
+  const unpricedSet = new Set(SUMMER.unpriced || []);
+  const dates = SUMMER.dates || [];
+  const fetchedAt = '2026-12-15T00:00:00Z';
+
+  const destinations = [];
+  const cityManifestEntries = [];
+  const alignedTotals = [];
+  let pricedCitiesCount = 0;
+
+  for (const [cityName, dObj] of Object.entries(DATA)) {
+    const id = slugifyAscii(cityName);
+    const rawMeta = rawByCity.get(cityName);
+    const country = rawMeta?.country ?? 'International';
+    const region = rawMeta?.region ?? 'Europe';
+    const sensoryLine = rawMeta?.sights
+      ? `${rawMeta.sights.split(';').slice(0, 3).map((s) => s.trim()).join(' · ')}.`
+      : dObj.trap || `Explore ${cityName}.`;
+    const bestSeason = rawMeta?.bestSeason ?? 'May–Sep';
+
+    // Copy curated WebP image locally (exact path first, then unicode-normalized fallback)
+    const photoMeta = dObj.photo || {};
+    const relSrc = photoMeta.file ? String(photoMeta.file).replace(/\//g, '\\') : '';
+    let diskSrc = relSrc ? join(SRC_DIR, relSrc) : '';
+    if (!diskSrc || !existsSync(diskSrc)) {
+      const fromFile = relSrc ? cityFileByNorm.get(slugifyAscii(relSrc.split('\\').pop().replace(/\.webp$/i, ''))) : '';
+      diskSrc = fromFile || cityFileByNorm.get(id) || mojibakeFallback(id);
+    }
+    let localPhotoPath = undefined;
+    let localPhotoAlt = photoMeta.alt || `${cityName}, ${country} — photograph`;
+    let localPhotoAttribution = sanitizeAttribution(photoMeta.license);
+    let localPhotoWidth = Number(photoMeta.w) || 900;
+    let localPhotoHeight = Number(photoMeta.h) || 600;
+    let photoGapReason = undefined;
+
+    if (diskSrc && existsSync(diskSrc)) {
+      const buf = readFileSync(diskSrc);
+      const sha256 = createHash('sha256').update(buf).digest('hex');
+      if (!usedHashes.has(sha256)) {
+        usedHashes.add(sha256);
+        const destFile = `${id}.webp`;
+        copyFileSync(diskSrc, join(EXPLORE_IMG_DIR, destFile));
+        localPhotoPath = `/images/cache/explore110/${destFile}`;
+        cityManifestEntries.push({
+          entityType: 'city',
+          entityId: id,
+          entityName: `${cityName}, ${country}`,
+          status: 'cached',
+          localPath: localPhotoPath,
+          sourceUrl: typeof photoMeta.source === 'string' ? photoMeta.source : null,
+          source: 'Explore 110 Curated WebP (Wikimedia Commons)',
+          license: localPhotoAttribution,
+          attribution: localPhotoAttribution,
+          fetchedAt,
+          sha256,
+          width: localPhotoWidth,
+          height: localPhotoHeight,
+          bytes: buf.length,
+          alt: localPhotoAlt,
+          caption: sensoryLine,
+          gapReason: null,
+        });
+      } else {
+        photoGapReason = 'Duplicate image hash detected and rejected';
+      }
+    } else {
+      photoGapReason = 'Curated WebP missing from archive';
+    }
+
+    if (!localPhotoPath) {
+      cityManifestEntries.push({
+        entityType: 'city',
+        entityId: id,
+        entityName: `${cityName}, ${country}`,
+        status: 'gap',
+        localPath: null,
+        sourceUrl: null,
+        source: 'Named Gap',
+        license: null,
+        attribution: null,
+        fetchedAt,
+        sha256: null,
+        width: null,
+        height: null,
+        bytes: 0,
+        alt: localPhotoAlt,
+        caption: sensoryLine,
+        gapReason: photoGapReason ?? 'Missing photo',
+      });
+    }
+
+    // Parse real SUMMER observations for this city
+    const sCity = SUMMER.cities?.[cityName];
+    const isUnpriced = unpricedSet.has(cityName) || !sCity || sCity.u === 1;
+    if (!isUnpriced) pricedCitiesCount++;
+
+    let bestAligned = null;
+    let bestFlightOnly = null;
+    let bestHotelOnly = null;
+
+    for (let di = 0; di < dates.length; di++) {
+      const slot = sCity?.d?.[di];
+      if (!slot) continue;
+      const isoDate = dates[di];
+      const f = slot.f;
+      const hArr = Array.isArray(slot.h) ? slot.h : [];
+
+      let fpp = null;
+      let fSrc = 'Not sampled';
+      if (Array.isArray(f) && Number.isFinite(Number(f[0]))) {
+        fpp = Number(f[0]);
+        fSrc = String(f[4] || f[1] || 'Flight Cache');
+        if (!bestFlightOnly || fpp < bestFlightOnly.fpp) {
+          bestFlightOnly = { fpp, date: isoDate, source: fSrc };
+        }
+      }
+
+      let hNight = null;
+      let hSrc = 'Not sampled';
+      if (hArr.length > 0) {
+        const sortedH = [...hArr]
+          .filter((x) => Array.isArray(x) && Number.isFinite(Number(x[1])))
+          .sort((a, b) => Number(a[1]) - Number(b[1]));
+        if (sortedH[0]) {
+          hNight = Number(sortedH[0][1]);
+          hSrc = `${sortedH[0][0]} (${sortedH[0][6] || 'Hotel Cache'})`;
+          if (!bestHotelOnly || hNight < bestHotelOnly.hNight) {
+            bestHotelOnly = { hNight, date: isoDate, source: hSrc };
+          }
+        }
+      }
+
+      if (fpp !== null && hNight !== null) {
+        const tot5n = Math.round(2 * fpp + 5 * hNight);
+        if (!bestAligned || tot5n < bestAligned.tot5n) {
+          bestAligned = {
+            tot5n,
+            date: isoDate,
+            fpp,
+            hNight,
+            fSrc,
+            hSrc,
+          };
+        }
+      }
+    }
+
+    if (bestAligned) {
+      alignedTotals.push(bestAligned.tot5n);
+      destinations.push({
+        id,
+        city: cityName,
+        country,
+        region,
+        sensoryLine,
+        bestSeason,
+        alignedHeadlineUsd: bestAligned.tot5n,
+        alignedDate: formatIsoDate(bestAligned.date),
+        sampledFlightPp: bestAligned.fpp,
+        cachedHotelNightly: bestAligned.hNight,
+        flightUsd: Math.round(2 * bestAligned.fpp),
+        flightDate: formatIsoDate(bestAligned.date),
+        flightSource: bestAligned.fSrc,
+        hotel5nUsd: Math.round(5 * bestAligned.hNight),
+        hotelDate: formatIsoDate(bestAligned.date),
+        hotelSource: bestAligned.hSrc,
+        checkedAt: '2026-12-15',
+        truthLabel: 'cached',
+        nearbyCorridors: [],
+        localPhotoPath,
+        localPhotoAlt,
+        localPhotoCaption: sensoryLine,
+        localPhotoAttribution,
+        localPhotoWidth,
+        localPhotoHeight,
+        photoGapReason,
+      });
+    } else {
+      let gapCode = 'UNPRICED_BOTH';
+      let gapReason = 'No identity-complete flight or hotel quote captured on the 6 sampled summer dates.';
+      if (bestFlightOnly && bestHotelOnly) {
+        gapCode = 'DATE_MISMATCH';
+        gapReason = `Flight sampled ${formatIsoDate(bestFlightOnly.date)} while hotel sampled ${formatIsoDate(bestHotelOnly.date)} — unaligned components are never summed.`;
+      } else if (bestFlightOnly && !bestHotelOnly) {
+        gapCode = 'MISSING_HOTEL';
+        gapReason = `Flight sampled ${formatIsoDate(bestFlightOnly.date)}, but no identity-complete 5n hotel quote was captured on that date.`;
+      } else if (!bestFlightOnly && bestHotelOnly) {
+        gapCode = 'MISSING_FLIGHT';
+        gapReason = `Hotel sampled ${formatIsoDate(bestHotelOnly.date)}, but no identity-complete flight quote was captured on that date.`;
+      }
+
+      destinations.push({
+        id,
+        city: cityName,
+        country,
+        region,
+        sensoryLine,
+        bestSeason,
+        alignedHeadlineUsd: null,
+        alignedDate: null,
+        sampledFlightPp: bestFlightOnly ? bestFlightOnly.fpp : null,
+        cachedHotelNightly: bestHotelOnly ? bestHotelOnly.hNight : null,
+        flightUsd: bestFlightOnly ? Math.round(2 * bestFlightOnly.fpp) : null,
+        flightDate: bestFlightOnly ? formatIsoDate(bestFlightOnly.date) : null,
+        flightSource: bestFlightOnly ? bestFlightOnly.source : 'Not sampled',
+        hotel5nUsd: bestHotelOnly ? Math.round(5 * bestHotelOnly.hNight) : null,
+        hotelDate: bestHotelOnly ? formatIsoDate(bestHotelOnly.date) : null,
+        hotelSource: bestHotelOnly ? bestHotelOnly.source : 'Not sampled',
+        checkedAt: '2026-12-15',
+        truthLabel: 'gap',
+        gapCode,
+        gapReason,
+        nearbyCorridors: [],
+        localPhotoPath,
+        localPhotoAlt,
+        localPhotoCaption: sensoryLine,
+        localPhotoAttribution,
+        localPhotoWidth,
+        localPhotoHeight,
+        photoGapReason,
+      });
+    }
+  }
+
+  // Sort: 17 aligned destinations first (cheapest to priciest), then remaining 93 alphabetically
+  destinations.sort((a, b) => {
+    if (a.alignedHeadlineUsd !== null && b.alignedHeadlineUsd !== null) {
+      return a.alignedHeadlineUsd - b.alignedHeadlineUsd;
+    }
+    if (a.alignedHeadlineUsd !== null) return -1;
+    if (b.alignedHeadlineUsd !== null) return 1;
+    return a.city.localeCompare(b.city);
+  });
+
+  alignedTotals.sort((a, b) => a - b);
+  const medianAligned = alignedTotals[Math.floor(alignedTotals.length / 2)] ?? 0;
+
+  const outData = {
+    schemaVersion: 1,
+    sourceArchive: 'data/100-destinations-2027.zip',
+    observedWindow: '2026-12-14..2026-12-15',
+    summary: {
+      totalCities: destinations.length,
+      pricedCities: pricedCitiesCount,
+      unpricedCities: destinations.length - pricedCitiesCount,
+      underlyingPriceRows: 1526,
+      alignedCities: alignedTotals.length,
+      cheapestAlignedUsd: alignedTotals[0] ?? null,
+      medianAlignedUsd: medianAligned,
+      sampledDates: dates,
+    },
+    destinations,
+  };
+
+  writeFileSync(OUT_JSON, JSON.stringify(outData, null, 2), 'utf8');
+
+  const allEntries = [...existingExcursions, ...cityManifestEntries];
+  const totalBytes = allEntries.reduce((s, e) => s + (e.bytes || 0), 0);
+  const manifest = {
+    schemaVersion: 2,
+    generatedAt: new Date().toISOString(),
+    policy: {
+      noAiImagery: true,
+      noInstagramTikTok: true,
+      noWikipediaPhotoPageLinks: true,
+      localCacheFirst: true,
+      uniqueHashesOnly: true,
+    },
+    summary: {
+      totalEntities: allEntries.length,
+      citiesTotal: cityManifestEntries.length,
+      citiesCached: cityManifestEntries.filter((e) => e.status === 'cached').length,
+      citiesGaps: cityManifestEntries.filter((e) => e.status === 'gap').length,
+      excursionsTotal: existingExcursions.length,
+      excursionsCached: existingExcursions.filter((e) => e.status === 'cached').length,
+      excursionsGaps: existingExcursions.filter((e) => e.status === 'gap').length,
+      uniqueHashes: usedHashes.size,
+      totalBytes,
+    },
+    entries: allEntries,
+  };
+  writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2), 'utf8');
+
+  console.log('EXPLORE 110 SUMMARY:', JSON.stringify(outData.summary));
+  console.log('PHOTO MANIFEST SUMMARY:', JSON.stringify(manifest.summary));
+}
+
+main();

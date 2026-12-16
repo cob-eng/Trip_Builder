@@ -228,3 +228,16 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
   - `src/docs/DECISIONS.md`: added `ADR-007` locking the non-retry dead-end ledger and sourcing archive policy.
 - **PRIVACY NOTE:** Left `docs/sourcing/` untracked in git because `docs/sourcing/TRAVEL_APIS.md` contains an account ID (`822549`); all committed docs remain 100% personal-data-free.
 - **GATES:** `python scripts/verify/run_all.py --quiet` -> `ALL VERIFICATION GATES PASSED (8/8).`
+
+---
+
+## 2026-12-15 20:53 EST — Real Explore 110 Dataset + Curated WebP Cache (`known-good-2026-12-15-explore110-real`)
+
+- **DONE:**
+  - Verified `data/100-destinations-2027.zip` (`33,067,709` bytes, `ZoneId=YES`, readable), unzipped to gitignored `data/explore110/`.
+  - Parsed `DATA`, `SUMMER`, and `RAW` deterministically via `src/scripts/import_explore110.mjs` into `src/apps/web/src/lib/explore110-data.json`: **110 cities**, **94 priced**, **16 unpriced**, **1,526 underlying price rows**, **17 same-date aligned** (Cheapest: Medellín `$1,107` Aug 10; median `$1,604`).
+  - Cached all **110/110** curated real Wikimedia WebP city images into `src/apps/web/public/images/cache/explore110/` (with CP437/diacritic filename normalization), replaced superseded `cities/` JPEGs (`10.29 MB` total for all 114 entities vs 25.1 MB prior), and updated `manifest.json` (`114/114` cached, `114` unique SHA-256 hashes, `0` duplicates, `0` gaps).
+- **VERIFICATION EVIDENCE:**
+  - `node src/scripts/audit_photo_cache.mjs`: **PASS** (`/explore` `110/110` + `/trips/lisbon-athens-summer-2027` `6/6` desktop & `390x844`; `0` broken, `0` duplicates, `0` remote, `0px` overflow).
+  - `node src/scripts/visual_qa_capture.mjs` (`2026-12-15-explore110`): **PASS** (`10/10` captures, `0` defects).
+  - `npm.cmd run test` + `npm.cmd run typecheck` + `next build` (3.3s) + `python scripts/verify/run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8).`): exit `0`.

@@ -24,6 +24,7 @@
 *.msi
 *.zip
 *.tar.gz
+data/explore110/
 
 # Node / Next.js / TypeScript build outputs (keeps src/dist/*.html offline demos tracked)
 node_modules/
