@@ -328,3 +328,16 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
   - `node src/scripts/visual_qa_capture.mjs`: `VISUAL_QA_DONE: verdict=PASS captures=10 defects=0`
   - Live smoke check: `GET /api/destinations/london` -> `10/10` excursions with photos; `GET /images/cache/explore110-sprites/thumbs/d026.webp` -> HTTP `200` (`42,952` bytes).
 - **TAG:** `known-good-2026-12-15-excursion-photos-pills`
+
+---
+## 2026-12-15T21:44:00-05:00 — Muse-Parity + Sleek Airbnb Explore 110 City View Redesign
+- **DONE:**
+  - Dispatched `ui-ux-designer` (`Model: inherit`) to redesign the Explore 110 City Detail Report sheet ([DestinationsGridView.tsx](file:///C:/Users/isaac/TripBuilderPort/src/packages/ui/src/components/DestinationsGridView.tsx), [five-cities.css](file:///C:/Users/isaac/TripBuilderPort/src/packages/ui/src/tokens/five-cities.css)) following the original Muse `openDest()` progressive-disclosure blueprint with our clean Airbnb palette (`#FFFFFF`, `#222222`, `#5E5E5E`, `#EBEBEB`, `#D70466`).
+  - Added sticky frosted top bar + frosted bottom total bar (`backdrop-filter: blur(12px)`), prominent `16:10` hero photo directly under the lede, single centered row of 3 airy metadata pills + compact neutral entry pill, horizontal underline Jump Nav that auto-opens target folds, Stay-length (`5n/7n/10n/14n`) + Split-cost (`1 person`–`4 ways` with live `≈ $X / person`) segmented controls, and 5 Muse-style `<details class="fc-fold">` accordions with live 1-line subtitles (Stays & Excursions open by default with first 4 excursions + `"Show all N excursions"` toggle; 6 Dates, Day-by-day, Entry & traps collapsed).
+  - Independent `visual-qa-inspector` caught 1 P1 + 2 P2 mobile/a11y polish items (`16px` outbound link targets, mobile jump-nav mid-word clip, `38px` segmented buttons); fixed all 3 in `five-cities.css` and re-verified (`Cycle 2: PASS, 0 defects`).
+- **EVIDENCE:**
+  - `npm.cmd run typecheck` (6/6), `npm.cmd run test`, `npm.cmd run build --workspace=@tripbuilder/web` (2.4s): **PASS**
+  - `python src/scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8).`
+  - `node src/scripts/visual_qa_capture.mjs`: `VISUAL_QA_DONE: verdict=PASS captures=10 defects=0`
+  - Independent `visual-qa-inspector` Cycle 2 (`1280x800` + `390x844`): **VERDICT: PASS** (`0` P0/P1/P2 defects, `0px` doc/sheet overflow, `0` console errors, `9/9` 4:3 excursion sprites HTTP `200`/`304`, `h=40–44px` touch targets).
+- **TAG:** `known-good-2026-12-15-muse-airbnb-city-view`

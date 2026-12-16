@@ -1025,141 +1025,268 @@ body.five-cities-page input[type="range"] {
 }
 
 
-/* Reconstructed Muse-Parity City Detail Report Sheet */
+/* Reconstructed Muse-Parity City Detail Report Sheet (Airbnb-inspired calm palette) */
 .fc-sheet-report {
-  max-width: 760px;
-  padding-bottom: 0;
+  max-width: 780px;
+  padding: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  scroll-padding-top: 72px;
 }
 
-.fc-sheet-bar {
+.fc-sheet-report :is(button, a, summary):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.fc-sheet-report .fc-sheet-bar {
+  position: sticky;
+  top: 0;
+  z-index: 12;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+  margin-bottom: 0;
+  padding: 12px 24px;
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
 }
 
 .fc-sheet-bar-kicker {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--mut);
+}
+
+.fc-sheet-report .fc-sheet-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.fc-sheet-report .fc-sheet-close:hover {
+  background: var(--chip);
+  border-color: var(--control-border);
+}
+
+.fc-sheet-content {
+  padding: 10px 24px 28px;
 }
 
 .fc-report-hero {
   text-align: center;
-  padding: 6px 0 12px;
+  padding: 12px 0 4px;
 }
 
-.fc-route-meta {
+.fc-report-hero h2 {
+  font-size: clamp(28px, 5vw, 38px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  margin: 6px 0 8px;
+  color: var(--ink);
+}
+
+.fc-report-hero .fc-lede {
+  margin: 0 auto;
+  max-width: 58ch;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--mut);
+}
+
+.fc-lede-price {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Prominent Hero Photo right below lede */
+.fc-sheet-report .fc-sheet-photo-fig {
+  margin: 18px 0 16px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+  text-align: left;
+}
+
+.fc-sheet-report .fc-sheet-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  max-height: 380px;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  display: block;
+}
+
+.fc-sheet-report .fc-sheet-caption {
+  padding: 8px 2px 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--mut);
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.fc-sheet-report .fc-sheet-credit {
+  font-size: 11px;
+  color: var(--mut);
+}
+
+/* Clean Calm Metadata Pills (single row of 3 airy pills) */
+.fc-meta-pills {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 6px 10px;
-  margin: 10px 0 12px;
-  font-size: 13px;
-  color: var(--mut);
-  line-height: 1.4;
+  gap: 8px;
+  margin: 4px 0 10px;
 }
 
-.fc-route-meta strong {
+.fc-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.3;
+  max-width: 100%;
+}
+
+.fc-entry-pill {
+  display: inline-block;
+  margin: 0 auto 14px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  color: var(--mut);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+  max-width: 100%;
+}
+
+.fc-entry-pill strong {
   color: var(--ink);
   font-weight: 600;
 }
 
-.fc-meta-dot {
-  color: var(--control-border);
-}
-
-.fc-entry-note {
-  margin: 0 auto 12px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--chip);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 12px;
-  line-height: 1.45;
-  text-align: left;
-  max-width: 100%;
-}
-
+/* Quiet Horizontal Underline Section Jump Nav */
 .fc-report-nav {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px;
-  margin: 6px 0 12px;
-  padding-bottom: 8px;
+  gap: 2px 4px;
+  margin: 4px 0 16px;
   border-bottom: 1px solid var(--line);
 }
 
 .fc-tab-btn {
-  min-height: 40px;
-  padding: 6px 12px;
+  flex: none;
+  min-height: 44px;
+  padding: 10px 14px;
   border: none;
-  border-radius: 8px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   background: transparent;
   color: var(--mut);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  margin-bottom: -1px;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .fc-tab-btn:hover {
-  background: var(--chip);
   color: var(--ink);
 }
 
-.fc-report-banner {
-  background: var(--chip);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px 14px;
-  font-size: 13px;
-  line-height: 1.5;
-  text-align: left;
-  color: var(--mut);
+.fc-tab-btn.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
 }
 
-.fc-report-nights-wrap {
+/* Compact Interactive Controls Row: Stay length + Split cost */
+.fc-report-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 10px 16px;
+  margin: 0 0 14px;
+  text-align: left;
+}
+
+.fc-ctrl-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  margin: 12px 0;
 }
 
-.fc-report-nights-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
+.fc-ctrl-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--mut);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
-.fc-report-nights {
+.fc-seg-track {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  gap: 2px;
+  padding: 3px;
   background: var(--chip);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
 
 .fc-seg-btn {
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 12px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
   color: var(--mut);
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -1174,23 +1301,137 @@ body.five-cities-page input[type="range"] {
   box-shadow: var(--shadow-sm);
 }
 
-.fc-report-sec {
-  margin-top: 20px;
+.fc-split-readout {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Calm Freshness Banner */
+.fc-report-banner {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--acc);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: left;
+  color: var(--mut);
+}
+
+.fc-report-banner strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.fc-sheet-loading {
+  text-align: center;
+  color: var(--mut);
+  font-size: 13px;
+  padding: 16px 0;
+  margin: 0;
+}
+
+/* Muse-Style Progressive Disclosure Accordions */
+.fc-folds {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.fc-fold {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  scroll-margin-top: 72px;
+  transition: border-color 0.15s ease;
+}
+
+.fc-fold[open] {
+  border-color: color-mix(in srgb, var(--control-border) 55%, var(--line));
+}
+
+.fc-fold-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px;
+  min-height: 60px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.fc-fold-summary::-webkit-details-marker {
+  display: none;
+}
+
+.fc-fold-summary:hover .fc-fold-title {
+  color: var(--acc);
+}
+
+.fc-fold-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
   text-align: left;
 }
 
-.fc-report-sec h3 {
-  font-size: 18px;
+.fc-fold-title {
+  font-size: 16.5px;
   font-weight: 700;
-  margin: 0 0 6px;
+  color: var(--ink);
+  line-height: 1.25;
+  transition: color 0.15s ease;
+}
+
+.fc-fold-sub {
+  font-size: 13px;
+  color: var(--mut);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-fold-chev {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  transition: transform 0.2s ease;
+}
+
+.fc-fold[open] > .fc-fold-summary .fc-fold-chev {
+  transform: rotate(180deg);
+}
+
+.fc-fold-body {
+  padding: 14px 18px 18px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .fc-sec-sub {
   font-size: 13px;
   color: var(--mut);
-  margin: 0 0 10px;
+  margin: 0;
+  line-height: 1.45;
 }
 
+/* 6-Date Matrix inside Fold */
 .fc-date-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -1203,25 +1444,53 @@ body.five-cities-page input[type="range"] {
   align-items: flex-start;
   text-align: left;
   border-radius: 12px;
-  border: 1.5px solid var(--line);
+  border: 1px solid var(--line);
   background: var(--card);
   color: var(--ink);
   font: inherit;
-  padding: 10px 12px;
-  gap: 3px;
+  padding: 11px 12px;
+  gap: 4px;
   width: 100%;
+  min-height: 44px;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .fc-sheet .fc-date-cell:hover {
-  border-color: var(--ink);
+  border-color: var(--control-border);
+  background: var(--chip);
 }
 
 .fc-sheet .fc-date-cell[aria-pressed="true"] {
   border: 2px solid var(--ink);
   background: var(--chip);
   color: var(--ink);
+}
+
+.fc-dc-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.fc-align-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--control-border);
+  flex: none;
+}
+
+.fc-align-dot.is-aligned {
+  background: #0e7c66;
+}
+
+@media (prefers-color-scheme: dark) {
+  .fc-align-dot.is-aligned {
+    background: #34d399;
+  }
 }
 
 .fc-sheet .fc-date-cell.gap .fc-dc-price {
@@ -1240,40 +1509,42 @@ body.five-cities-page input[type="range"] {
 }
 
 .fc-dc-meta {
-  font-size: 11px;
-  opacity: 0.85;
-  line-height: 1.3;
+  font-size: 11.5px;
+  color: var(--mut);
+  line-height: 1.35;
 }
 
+/* Stays & Flights Cards */
 .fc-subcard {
-  background: var(--bg);
+  background: var(--chip);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px 14px;
+  border-radius: 14px;
+  padding: 14px;
 }
 
 .fc-subcard-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .fc-subcard-body {
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
 }
 
 .fc-sub-meta {
   font-size: 12px;
   color: var(--mut);
   margin-top: 4px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
-.fc-sub-meta a,
-.fc-outbound-links a {
+.fc-sub-meta a {
   color: var(--acc);
   font-weight: 600;
   text-decoration: underline;
@@ -1286,30 +1557,60 @@ body.five-cities-page input[type="range"] {
 
 .fc-hotel-pick {
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 8px 10px;
+  border-radius: 12px;
+  padding: 10px 12px;
   background: var(--card);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .fc-hotel-pick.active {
   border: 2px solid var(--ink);
-  background: var(--chip);
+  box-shadow: var(--shadow-sm);
 }
 
 .fc-sheet .fc-hotel-pick-btn {
   width: 100%;
   display: flex;
-  justify-content: space-between;
   align-items: flex-start;
   gap: 10px;
   border: 0;
   border-radius: 8px;
-  padding: 4px;
+  padding: 2px 0;
+  min-height: 44px;
   background: transparent;
   color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.fc-radio-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid var(--control-border);
+  flex: none;
+  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card);
+  transition: border-color 0.15s ease;
+}
+
+.fc-radio-dot.is-on {
+  border-color: var(--ink);
+  background: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--card);
+}
+
+.fc-hp-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.fc-hp-source {
+  padding-left: 28px;
 }
 
 .fc-hp-price {
@@ -1321,10 +1622,11 @@ body.five-cities-page input[type="range"] {
 }
 
 .fc-hp-price span {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--mut);
 }
 
+/* Excursions & Sights Cards */
 .fc-exc-list {
   display: grid;
   gap: 10px;
@@ -1333,36 +1635,24 @@ body.five-cities-page input[type="range"] {
 .fc-sheet .fc-exc-row {
   width: 100%;
   border-radius: 14px;
-  border: 1.5px solid var(--line);
+  border: 1px solid var(--line);
   background: var(--card);
   color: var(--ink);
-  font: inherit;
-  padding: 10px;
+  padding: 12px;
   text-align: left;
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.fc-sheet .fc-exc-row:hover {
+.fc-sheet .fc-exc-row.is-on {
   border-color: var(--ink);
   box-shadow: var(--shadow-sm);
 }
 
-.fc-sheet .fc-exc-row[aria-pressed="true"] {
-  border: 2px solid var(--ink);
-  background: var(--card);
-  color: var(--ink);
-}
-
-.fc-sheet .fc-exc-row[aria-pressed="false"] {
-  opacity: 0.88;
-}
-
 .fc-exc-thumb-wrap {
-  width: 108px;
+  width: 104px;
   flex: none;
   aspect-ratio: 4 / 3;
   border-radius: 10px;
@@ -1382,7 +1672,7 @@ body.five-cities-page input[type="range"] {
 }
 
 .fc-exc-thumb-gap {
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--mut);
   text-align: center;
@@ -1406,26 +1696,9 @@ body.five-cities-page input[type="range"] {
   width: 100%;
 }
 
-.fc-exc-check {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--control-border);
-  background: var(--card);
-  color: var(--ink);
-  flex: none;
-}
-
-.fc-exc-check.is-on {
-  background: var(--ink);
-  color: var(--card);
-  border-color: var(--ink);
-}
-
 .fc-exc-name {
   flex: 1;
-  min-width: 140px;
+  min-width: 130px;
   font-size: 14px;
   font-weight: 700;
   color: var(--ink);
@@ -1439,10 +1712,42 @@ body.five-cities-page input[type="range"] {
   flex: none;
 }
 
-.fc-exc-sensory {
+.fc-exc-check {
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
   font-size: 12px;
+  font-weight: 600;
+  flex: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.fc-exc-check:hover {
+  background: var(--chip);
+}
+
+.fc-exc-check.is-on {
+  background: var(--ink);
+  color: var(--card);
+  border-color: var(--ink);
+}
+
+.fc-exc-sensory {
+  font-size: 12.5px;
   font-style: italic;
   color: var(--mut);
+  line-height: 1.4;
+}
+
+.fc-exc-tip {
+  font-size: 12px;
+  color: var(--mut);
+  line-height: 1.45;
 }
 
 .fc-exc-credit {
@@ -1451,51 +1756,146 @@ body.five-cities-page input[type="range"] {
   margin-top: 2px;
 }
 
-@media (max-width: 480px) {
-  .fc-exc-thumb-wrap {
-    width: 84px;
-  }
+.fc-exc-more-btn {
+  align-self: center;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
+.fc-exc-more-btn:hover {
+  background: var(--chip);
+  border-color: var(--ink);
+}
+
+/* Day-by-Day Timeline */
 .fc-day-list {
+  list-style: none;
   margin: 0;
-  padding-left: 18px;
+  padding: 0;
   display: grid;
-  gap: 6px;
-  font-size: 13px;
+  gap: 10px;
+  font-size: 13.5px;
   line-height: 1.45;
+}
+
+.fc-day-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fc-day-list li:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.fc-day-badge {
+  flex: none;
+  min-width: 54px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Entry, Best Months & Traps */
+.fc-traps-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fc-trap-row {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.fc-trap-warn {
+  color: var(--warn);
 }
 
 .fc-outbound-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
-  font-size: 13px;
+  gap: 8px;
+  margin-top: 6px;
 }
 
+.fc-outbound-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.fc-outbound-btn:hover {
+  background: var(--chip);
+  border-color: var(--ink);
+}
+
+/* Frosted Sticky Footer */
 .fc-sheet-sticky {
   position: sticky;
   bottom: 0;
-  margin: 20px -20px 0;
-  padding: 12px 20px;
-  background: var(--card);
-  border-top: 1.5px solid var(--line);
+  z-index: 12;
+  margin: 0;
+  padding: 12px 24px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
 }
 
+.fc-ss-left {
+  min-width: 0;
+}
+
+.fc-ss-right {
+  text-align: right;
+  flex: none;
+}
+
 .fc-ss-label {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .fc-ss-sub {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--mut);
+  margin-top: 2px;
 }
 
 .fc-ss-total {
@@ -1504,4 +1904,60 @@ body.five-cities-page input[type="range"] {
   color: var(--acc);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.fc-ss-split {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fc-sheet-report .fc-sub-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 0;
+}
+
+/* Mobile <= 520px responsive refinements for 390px zero-overflow */
+@media (max-width: 520px) {
+  .fc-sheet-backdrop {
+    padding: 8px;
+  }
+
+  .fc-sheet-report .fc-sheet-bar,
+  .fc-sheet-sticky {
+    padding: 10px 16px;
+  }
+
+  .fc-sheet-content {
+    padding: 8px 16px 24px;
+  }
+
+  .fc-tab-btn {
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  .fc-fold-summary {
+    padding: 14px 14px;
+  }
+
+  .fc-fold-body {
+    padding: 12px 14px 14px;
+  }
+
+  .fc-exc-thumb-wrap {
+    width: 82px;
+  }
+
+  .fc-exc-name {
+    min-width: 110px;
+  }
+
+  .fc-hp-source {
+    padding-left: 0;
+  }
 }
