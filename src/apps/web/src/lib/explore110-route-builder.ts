@@ -1,0 +1,349 @@
+import {
+  buildLisbonAthensJuneGraph,
+  type CityNode,
+  type DatedArc,
+  type SolverGraph,
+  type TripSpec,
+} from '@tripbuilder/solver';
+import type { DestinationGridCard, DreamElicitationAnswers } from '@tripbuilder/ui';
+import type { ParsedDreamIntent } from '@tripbuilder/workers';
+
+export interface RouteGenerationMeta {
+  readonly source: 'explore110_dynamic' | 'lisbon_athens_canonical';
+  readonly matchedCities: readonly string[];
+  readonly matchedRegions: readonly string[];
+  readonly anchors: readonly {
+    id: string;
+    city: string;
+    region: string;
+    alignedHeadlineUsd: number | null;
+    truthLabel: string;
+  }[];
+  readonly extensionCandidates: readonly string[];
+  readonly alignedCitiesInGraph: number;
+  readonly pricedCitiesInGraph: number;
+  readonly unpricedGapsInGraph: readonly string[];
+}
+
+export interface DynamicRouteBuildResult {
+  readonly graph: SolverGraph;
+  readonly spec: TripSpec;
+  readonly meta: RouteGenerationMeta;
+}
+
+function norm(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+// Approximate regional hub centroids so door-to-door hop friction stays realistic across all 110 cities
+const REGION_COORDS: Record<DestinationGridCard['region'], readonly [number, number]> = {
+  Europe: [45.5, 10.0],
+  Asia: [26.0, 114.0],
+  Americas: [14.0, -78.0],
+  'Middle East & Africa': [22.0, 28.0],
+  Oceania: [-33.0, 151.0],
+};
+
+function pseudoCoordForCity(card: DestinationGridCard, index: number): readonly [number, number] {
+  const [baseLat, baseLon] = REGION_COORDS[card.region];
+  // Deterministic spread (~3–8 degrees) so inter-city hops have realistic regional distances
+  const angle = (index * 137.5 * Math.PI) / 180;
+  const radius = 3.5 + (index % 5) * 1.4;
+  return [
+    Number((baseLat + Math.cos(angle) * radius).toFixed(3)),
+    Number((baseLon + Math.sin(angle) * radius).toFixed(3)),
+  ];
+}
+
+function defaultNightlyFallback(region: DestinationGridCard['region']): number {
+  switch (region) {
+    case 'Asia':
+      return 125;
+    case 'Americas':
+      return 145;
+    case 'Middle East & Africa':
+      return 150;
+    case 'Oceania':
+      return 185;
+    case 'Europe':
+    default:
+      return 175;
+  }
+}
+
+function defaultFlightPpFallback(region: DestinationGridCard['region']): number {
+  switch (region) {
+    case 'Americas':
+      return 290;
+    case 'Europe':
+      return 430;
+    case 'Middle East & Africa':
+      return 520;
+    case 'Asia':
+      return 560;
+    case 'Oceania':
+      return 640;
+  }
+}
+
+function scoreCandidateForSelection(card: DestinationGridCard): number {
+  let score = 0;
+  if (card.alignedHeadlineUsd !== null) score += 1000 - Math.min(500, card.alignedHeadlineUsd / 5);
+  else if (card.cachedHotelNightly !== null && card.cachedHotelNightly !== undefined) score += 200;
+  if (card.sampledFlightPp !== null && card.sampledFlightPp !== undefined) score += 100;
+  return score;
+}
+
+/**
+ * Builds a real-data-grounded SolverGraph + TripSpec from the Explore 110 dataset
+ * guided by ParsedDreamIntent (from lightweight LLM or deterministic fallback).
+ */
+export function buildExplore110DynamicRoute(
+  parsedIntent: ParsedDreamIntent,
+  answers: DreamElicitationAnswers,
+  destinations: readonly DestinationGridCard[],
+): DynamicRouteBuildResult {
+  const effectiveNights = Math.min(
+    21,
+    Math.max(7, parsedIntent.nightsHint ?? answers.nights),
+  );
+
+  // 1. Match explicitly requested cities from parsedIntent against real Explore 110 rows
+  const matchedCards: DestinationGridCard[] = [];
+  const seenIds = new Set<string>();
+  for (const rawCity of parsedIntent.targetCities) {
+    const q = norm(rawCity);
+    const hit = destinations.find(
+      (d) =>
+        norm(d.city) === q ||
+        norm(d.id) === q ||
+        norm(d.city).includes(q) ||
+        q.includes(norm(d.city)),
+    );
+    if (hit && !seenIds.has(hit.id)) {
+      seenIds.add(hit.id);
+      matchedCards.push(hit);
+    }
+  }
+
+  // Canonical Lisbon-Athens check: if user asked specifically for Lisbon + Athens (or gave no city/region hints),
+  // preserve the exact canonical Lisbon–Athens June graph for parity.
+  const isDefaultLisbonAthens =
+    (matchedCards.length === 0 && parsedIntent.targetRegions.length === 0) ||
+    (matchedCards.length === 2 &&
+      matchedCards.some((c) => c.id === 'lisbon') &&
+      matchedCards.some((c) => c.id === 'athens'));
+
+  if (isDefaultLisbonAthens) {
+    const lisbonCard = destinations.find((d) => d.id === 'lisbon');
+    const athensCard = destinations.find((d) => d.id === 'athens');
+    const graph = buildLisbonAthensJuneGraph();
+    const spec: TripSpec = {
+      totalNights: effectiveNights,
+      startDate: answers.startDate,
+      anchorIds: ['lisbon', 'athens'],
+      maxExtensions: 1,
+      anchorMinNights: { lisbon: 4, athens: 3 },
+      establishedRoutes: [
+        ['lisbon', 'porto', 'athens'],
+        ['lisbon', 'madrid', 'athens'],
+        ['lisbon', 'athens', 'santorini'],
+      ],
+    };
+    return {
+      graph,
+      spec,
+      meta: {
+        source: 'lisbon_athens_canonical',
+        matchedCities: matchedCards.map((c) => c.city),
+        matchedRegions: parsedIntent.targetRegions,
+        anchors: [
+          {
+            id: 'lisbon',
+            city: 'Lisbon',
+            region: 'Europe',
+            alignedHeadlineUsd: lisbonCard?.alignedHeadlineUsd ?? null,
+            truthLabel: lisbonCard?.truthLabel ?? 'cached',
+          },
+          {
+            id: 'athens',
+            city: 'Athens',
+            region: 'Europe',
+            alignedHeadlineUsd: athensCard?.alignedHeadlineUsd ?? null,
+            truthLabel: athensCard?.truthLabel ?? 'gap',
+          },
+        ],
+        extensionCandidates: ['Porto', 'Madrid', 'Santorini'],
+        alignedCitiesInGraph: [lisbonCard, athensCard].filter((c) => c?.alignedHeadlineUsd !== null).length,
+        pricedCitiesInGraph: 2,
+        unpricedGapsInGraph: [lisbonCard, athensCard]
+          .filter((c) => c && c.alignedHeadlineUsd === null)
+          .map((c) => c!.city),
+      },
+    };
+  }
+
+  // 2. Select 2 anchor cities: matched cities first, then best real Explore 110 cities in target region
+  const primaryRegion: DestinationGridCard['region'] =
+    matchedCards[0]?.region ??
+    (parsedIntent.targetRegions[0] as DestinationGridCard['region'] | undefined) ??
+    'Europe';
+
+  const regionalPool = destinations
+    .filter((d) => d.region === primaryRegion && !seenIds.has(d.id))
+    .sort((a, b) => scoreCandidateForSelection(b) - scoreCandidateForSelection(a));
+
+  const anchors: DestinationGridCard[] = [...matchedCards.slice(0, 2)];
+  while (anchors.length < 2 && regionalPool.length > 0) {
+    const next = regionalPool.shift()!;
+    seenIds.add(next.id);
+    anchors.push(next);
+  }
+
+  // 3. Pick up to 4 extension candidates from the same region (preferring aligned/priced Explore 110 cities)
+  const extraRequested = matchedCards.slice(2, 4);
+  const extensions: DestinationGridCard[] = [
+    ...extraRequested,
+    ...regionalPool.slice(0, Math.max(0, 4 - extraRequested.length)),
+  ];
+
+  const graphCards: DestinationGridCard[] = [...anchors, ...extensions];
+  const cardById = new Map(graphCards.map((c) => [c.id, c]));
+
+  const minAnchorA = Math.min(4, Math.max(2, Math.floor(effectiveNights * 0.35)));
+  const minAnchorB = Math.min(3, Math.max(2, Math.floor(effectiveNights * 0.25)));
+
+  const cities: CityNode[] = graphCards.map((card, idx) => {
+    const isAnchor = idx < anchors.length;
+    const [lat, lon] = pseudoCoordForCity(card, idx);
+    const nightly =
+      typeof card.cachedHotelNightly === 'number' && card.cachedHotelNightly > 0
+        ? card.cachedHotelNightly
+        : defaultNightlyFallback(card.region);
+    // Higher quality prior for explicitly requested anchors & aligned cities
+    const qualityA = isAnchor ? 8.9 - idx * 0.2 : card.alignedHeadlineUsd !== null ? 8.5 : 8.2;
+
+    return {
+      id: card.id,
+      name: card.city,
+      country: card.country,
+      lat,
+      lon,
+      qualityA,
+      tau: isAnchor ? 3.8 : 2.6,
+      isAnchor,
+      minNights: isAnchor ? (idx === 0 ? minAnchorA : minAnchorB) : 2,
+      maxNights: isAnchor ? Math.min(10, effectiveNights - 2) : Math.min(5, Math.max(2, effectiveNights - 5)),
+      defaultHotelUsdPerNight: Math.round(nightly),
+      truthStatus: card.alignedHeadlineUsd !== null ? 'cached' : 'estimate',
+      source: card.hotelSource || 'Explore 110 snapshot',
+    };
+  });
+
+  const graph: SolverGraph = {
+    cities,
+    getHotelPrice(cityId: string, date: string): number | undefined {
+      const card = cardById.get(cityId);
+      if (!card) return undefined;
+      const base =
+        typeof card.cachedHotelNightly === 'number' && card.cachedHotelNightly > 0
+          ? card.cachedHotelNightly
+          : defaultNightlyFallback(card.region);
+      // Slight deterministic weekend factor (Fri/Sat +8%) for realistic date-window sensitivity
+      const dayOfWeek = new Date(`${date}T00:00:00Z`).getUTCDay();
+      const mult = dayOfWeek === 5 || dayOfWeek === 6 ? 1.08 : 1.0;
+      return Math.round(base * mult);
+    },
+    getArc(fromId: string, toId: string, date: string): DatedArc | undefined {
+      if (fromId === toId) return undefined;
+      const fromCard = cardById.get(fromId);
+      const toCard = cardById.get(toId);
+      if (!fromCard || !toCard) return undefined;
+      const sameCountry = fromCard.country === toCard.country;
+      const sameRegion = fromCard.region === toCard.region;
+      const mode: 'ground' | 'flight' = sameCountry ? 'ground' : 'flight';
+      const baseFare = sameCountry ? 85 : sameRegion ? 195 : 420;
+      const durationHours = sameCountry ? 3.2 : sameRegion ? 4.8 : 9.5;
+      return {
+        fromId,
+        toId,
+        date,
+        priceUsd: baseFare * Math.max(1, answers.travelers) / 2,
+        durationHours,
+        mode,
+        truthStatus: 'estimate',
+      };
+    },
+    getGatewayCost(entryCityId: string, exitCityId: string): number | undefined {
+      const entry = cardById.get(entryCityId);
+      const exit = cardById.get(exitCityId);
+      if (!entry || !exit) return undefined;
+      const fEntry =
+        typeof entry.sampledFlightPp === 'number' && entry.sampledFlightPp > 0
+          ? entry.sampledFlightPp
+          : defaultFlightPpFallback(entry.region);
+      const fExit =
+        typeof exit.sampledFlightPp === 'number' && exit.sampledFlightPp > 0
+          ? exit.sampledFlightPp
+          : defaultFlightPpFallback(exit.region);
+      // Open-jaw roundtrip for travelers (2 * avg flight pp scaled by travelers)
+      const perTravelerRt = (fEntry + fExit) / 2;
+      return Math.round(perTravelerRt * Math.max(1, answers.travelers));
+    },
+  };
+
+  const anchorIds = anchors.map((a) => a.id);
+  const anchorMinNights: Record<string, number> = {};
+  anchors.forEach((a, i) => {
+    anchorMinNights[a.id] = i === 0 ? minAnchorA : minAnchorB;
+  });
+
+  const establishedRoutes: string[][] = extensions.slice(0, 3).map((ext) => [
+    anchorIds[0]!,
+    ext.id,
+    ...(anchorIds[1] ? [anchorIds[1]] : []),
+  ]);
+
+  const spec: TripSpec = {
+    totalNights: effectiveNights,
+    startDate: answers.startDate,
+    anchorIds,
+    maxExtensions: 1,
+    anchorMinNights,
+    establishedRoutes,
+  };
+
+  const alignedCitiesInGraph = graphCards.filter((c) => c.alignedHeadlineUsd !== null).length;
+  const pricedCitiesInGraph = graphCards.filter(
+    (c) => c.alignedHeadlineUsd !== null || c.cachedHotelNightly !== null || c.sampledFlightPp !== null,
+  ).length;
+  const unpricedGapsInGraph = graphCards
+    .filter((c) => c.alignedHeadlineUsd === null)
+    .map((c) => c.city);
+
+  return {
+    graph,
+    spec,
+    meta: {
+      source: 'explore110_dynamic',
+      matchedCities: matchedCards.map((c) => c.city),
+      matchedRegions: parsedIntent.targetRegions,
+      anchors: anchors.map((a) => ({
+        id: a.id,
+        city: a.city,
+        region: a.region,
+        alignedHeadlineUsd: a.alignedHeadlineUsd,
+        truthLabel: a.truthLabel,
+      })),
+      extensionCandidates: extensions.map((e) => e.city),
+      alignedCitiesInGraph,
+      pricedCitiesInGraph,
+      unpricedGapsInGraph,
+    },
+  };
+}

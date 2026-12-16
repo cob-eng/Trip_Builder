@@ -241,3 +241,18 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
   - `node src/scripts/audit_photo_cache.mjs`: **PASS** (`/explore` `110/110` + `/trips/lisbon-athens-summer-2027` `6/6` desktop & `390x844`; `0` broken, `0` duplicates, `0` remote, `0px` overflow).
   - `node src/scripts/visual_qa_capture.mjs` (`2026-12-15-explore110`): **PASS** (`10/10` captures, `0` defects).
   - `npm.cmd run test` + `npm.cmd run typecheck` + `next build` (3.3s) + `python scripts/verify/run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8).`): exit `0`.
+
+---
+
+## 2026-12-15 20:57 EST — Dynamic Explore 110 Route Generation & Live Hybrid Solver Test (`known-good-2026-12-15-dynamic-route-gen`)
+
+- **DONE:**
+  - Built `src/apps/web/src/lib/explore110-route-builder.ts` (`buildExplore110DynamicRoute`) to construct real-data-grounded `@tripbuilder/solver` `SolverGraph` + `TripSpec` instances directly from `explore110-data.json` guided by `ParsedDreamIntent` (with canonical Lisbon–Athens June graph preserved for parity).
+  - Wired dynamic route generation + `routeMeta` into `POST /api/solve` (`src/apps/web/src/app/api/solve/route.ts`).
+- **LIVE PIPELINE BENCHMARK (4 prompts against real Explore 110 rows, `REFRESH_PAUSED=true`):**
+  - `Americas (Medellin+Cartagena)`: HTTP `200`, `113ms`, `explore110_dynamic`, `alignedInGraph=6`, 4 Pareto options (`Medellín(7n)->Boston(3n) $1,615 estimate`).
+  - `Asia (Tokyo+Kyoto)`: HTTP `200`, `31ms`, `explore110_dynamic`, `alignedInGraph=1`, 4 Pareto options (`Kyoto(5n)->Tokyo(5n)->Delhi & Agra(2n) $3,874 estimate`).
+  - `Region-only (Europe)`: HTTP `200`, `25ms`, `explore110_dynamic`, `alignedInGraph=3`, 4 Pareto options (`Rome(4n)->Paris(4n)->Dubrovnik(2n) $2,844 estimate`).
+  - `Canonical (Lisbon+Athens)`: HTTP `200`, `13ms`, `lisbon_athens_canonical`, 4 Pareto options (`Lisbon(4n)->Athens(4n) $3,373 estimate`).
+- **OBSERVED REFINEMENT OPPORTUNITY:** Broad region matching (`Americas`, `Asia`) paired distant cities (`Medellín->Boston`, `Tokyo+Kyoto->Delhi & Agra`); next refinement should use real lat/lon distance filtering from `MAP_PINS` / coordinates to keep multi-stop routes geographically coherent.
+- **GATES:** `npm.cmd run typecheck`, `npm.cmd run test`, `next build` (2.1s), `python scripts/verify/run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8).`): exit `0`.

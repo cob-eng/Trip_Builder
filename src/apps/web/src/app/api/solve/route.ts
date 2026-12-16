@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   addDaysIso,
-  buildLisbonAthensJuneGraph,
   computeExtensionMarginals,
   elicitUtilityConfig,
   solveDagDp,
   solveTripDP,
   TUNED_UTILITY_CONFIG,
   type ElicitationAnswers as SolverElicitationAnswers,
-  type TripSpec,
   type UtilityConfig,
 } from '@tripbuilder/solver';
 import type { DreamElicitationAnswers } from '@tripbuilder/ui';
@@ -16,7 +14,9 @@ import {
   isRefreshPausedFromEnv,
   parseDreamIntent,
 } from '@tripbuilder/workers';
+import { buildExplore110DynamicRoute } from '@/lib/explore110-route-builder';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { SUMMER_2027_110_DESTINATIONS } from '@/lib/sample-data';
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -290,20 +290,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         frictionUsdPerHour: answers.timeValuePerHourUsd,
       };
 
-  const graph = buildLisbonAthensJuneGraph();
+  // Build dynamic SolverGraph + TripSpec grounded in the real Explore 110 rows (110/94/1,526/17)
+  // (falls back to canonical Lisbon-Athens June graph when no other cities/regions are requested).
   // Pace was already applied inside elicitUtilityConfig(); omit spec.pace so solveDagDp does not apply it twice.
-  const spec: TripSpec = {
-    totalNights: answers.nights,
-    startDate: answers.startDate,
-    anchorIds: ['lisbon', 'athens'],
-    maxExtensions: 1,
-    anchorMinNights: { lisbon: 4, athens: 3 },
-    establishedRoutes: [
-      ['lisbon', 'porto', 'athens'],
-      ['lisbon', 'madrid', 'athens'],
-      ['lisbon', 'athens', 'santorini'],
-    ],
-  };
+  const { graph, spec, meta: routeMeta } = buildExplore110DynamicRoute(
+    parsedIntent,
+    answers,
+    SUMMER_2027_110_DESTINATIONS
+  );
 
   const dpResult = solveTripDP(spec, graph, {
     config,
@@ -424,6 +418,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       'All solver outputs use quarantined hand-set calibration priors (truthLabel: "estimate"). Never treat modeled totals as live checkout fares.',
     parsedIntent,
     providerStatus,
+    routeMeta,
     preferenceSummary: elicited.summary,
     derivedParams: {
       lambda: config.lambdaUsdPerUtil,
