@@ -99,6 +99,47 @@ function scoreCandidateForSelection(card: DestinationGridCard): number {
   return score;
 }
 
+const VALID_REGIONS: ReadonlySet<DestinationGridCard['region']> = new Set([
+  'Europe',
+  'Asia',
+  'Americas',
+  'Middle East & Africa',
+  'Oceania',
+]);
+
+function normalizeExploreRegion(raw: string | undefined): DestinationGridCard['region'] | null {
+  if (!raw) return null;
+  if (VALID_REGIONS.has(raw as DestinationGridCard['region'])) {
+    return raw as DestinationGridCard['region'];
+  }
+  const n = norm(raw);
+  if (!n) return null;
+  if (
+    /(europe|mediterranean|iberia|scandinavia|balkans|alps|uk|britain|portugal|spain|greece|italy|france|germany|switzerland|croatia|iceland|ireland|austria|czech|hungary|netherlands|belgium|poland|nordic|turkey)/i.test(
+      n,
+    )
+  ) {
+    return 'Europe';
+  }
+  if (/(asia|japan|korea|china|taiwan|thailand|vietnam|indonesia|bali|singapore|india|malaysia|philippines|sri lanka|nepal)/i.test(n)) {
+    return 'Asia';
+  }
+  if (
+    /(america|caribbean|mexico|canada|usa|united states|latin|patagonia|andes|colombia|peru|argentina|brazil|chile|costa rica|panama|ecuador)/i.test(
+      n,
+    )
+  ) {
+    return 'Americas';
+  }
+  if (/(africa|middle east|morocco|egypt|south africa|kenya|tanzania|jordan|oman|uae|dubai|namibia|mauritius)/i.test(n)) {
+    return 'Middle East & Africa';
+  }
+  if (/(oceania|australia|new zealand|fiji|tahiti|polynesia)/i.test(n)) {
+    return 'Oceania';
+  }
+  return null;
+}
+
 /**
  * Builds a real-data-grounded SolverGraph + TripSpec from the Explore 110 dataset
  * guided by ParsedDreamIntent (from lightweight LLM or deterministic fallback).
@@ -113,21 +154,42 @@ export function buildExplore110DynamicRoute(
     Math.max(7, parsedIntent.nightsHint ?? answers.nights),
   );
 
-  // 1. Match explicitly requested cities from parsedIntent against real Explore 110 rows
+  // 1. Match explicitly requested cities (and countries) from parsedIntent against real Explore 110 rows
   const matchedCards: DestinationGridCard[] = [];
   const seenIds = new Set<string>();
+  const sortedByScore = [...destinations].sort(
+    (a, b) => scoreCandidateForSelection(b) - scoreCandidateForSelection(a),
+  );
   for (const rawCity of parsedIntent.targetCities) {
     const q = norm(rawCity);
-    const hit = destinations.find(
-      (d) =>
-        norm(d.city) === q ||
-        norm(d.id) === q ||
-        norm(d.city).includes(q) ||
-        q.includes(norm(d.city)),
-    );
+    if (!q) continue;
+    const hit =
+      destinations.find(
+        (d) =>
+          norm(d.city) === q ||
+          norm(d.id) === q ||
+          norm(d.city).includes(q) ||
+          q.includes(norm(d.city)),
+      ) ?? sortedByScore.find((d) => norm(d.country) === q && !seenIds.has(d.id));
     if (hit && !seenIds.has(hit.id)) {
       seenIds.add(hit.id);
       matchedCards.push(hit);
+    }
+  }
+
+  // If fewer than 2 explicit cities matched, match country names mentioned in rawPrompt / targetRegions
+  if (matchedCards.length < 2) {
+    const promptNorm = ` ${norm(`${parsedIntent.rawPrompt} ${parsedIntent.targetRegions.join(' ')}`)} `;
+    const matchedCountries = new Set(matchedCards.map((c) => norm(c.country)));
+    for (const card of sortedByScore) {
+      if (matchedCards.length >= 2) break;
+      const cNorm = norm(card.country);
+      if (!cNorm || matchedCountries.has(cNorm) || seenIds.has(card.id)) continue;
+      if (promptNorm.includes(` ${cNorm} `)) {
+        matchedCountries.add(cNorm);
+        seenIds.add(card.id);
+        matchedCards.push(card);
+      }
     }
   }
 
@@ -191,7 +253,9 @@ export function buildExplore110DynamicRoute(
   // 2. Select 2 anchor cities: matched cities first, then best real Explore 110 cities in target region
   const primaryRegion: DestinationGridCard['region'] =
     matchedCards[0]?.region ??
-    (parsedIntent.targetRegions[0] as DestinationGridCard['region'] | undefined) ??
+    parsedIntent.targetRegions
+      .map((r) => normalizeExploreRegion(r))
+      .find((r): r is DestinationGridCard['region'] => r !== null) ??
     'Europe';
 
   const regionalPool = destinations
@@ -203,6 +267,15 @@ export function buildExplore110DynamicRoute(
     const next = regionalPool.shift()!;
     seenIds.add(next.id);
     anchors.push(next);
+  }
+  // Global fallback guarantees >=2 anchors even if a region filter ever has fewer than 2 rows
+  if (anchors.length < 2) {
+    for (const fallback of sortedByScore) {
+      if (anchors.length >= 2) break;
+      if (seenIds.has(fallback.id)) continue;
+      seenIds.add(fallback.id);
+      anchors.push(fallback);
+    }
   }
 
   // 3. Pick up to 4 extension candidates from the same region (preferring aligned/priced Explore 110 cities)

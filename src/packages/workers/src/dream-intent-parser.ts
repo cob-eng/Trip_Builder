@@ -56,7 +56,13 @@ const DREAM_INTENT_RESPONSE_SCHEMA = {
   properties: {
     originHint: { type: 'STRING', nullable: true },
     targetCities: { type: 'ARRAY', items: { type: 'STRING' } },
-    targetRegions: { type: 'ARRAY', items: { type: 'STRING' } },
+    targetRegions: {
+      type: 'ARRAY',
+      items: {
+        type: 'STRING',
+        enum: ['Europe', 'Asia', 'Americas', 'Middle East & Africa', 'Oceania'],
+      },
+    },
     nightsHint: { type: 'INTEGER', nullable: true },
     travelersHint: { type: 'INTEGER', nullable: true },
     paceHint: {
