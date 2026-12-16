@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DestinationGridCard, NightsOption } from '../types.js';
 import { formatUsd } from '../exporters/csv-export.js';
+import { isLocalOfflinePhoto } from '../exporters/static-html.js';
 
 export const SAMPLED_SUMMER_2027_DATES = [
   'Jun 1, 2027',
@@ -272,6 +273,32 @@ export function DestinationsGridView({
                     setActiveCity(card);
                   }}
                 >
+                  <div className="fc-card-media">
+                    {isLocalOfflinePhoto(card.localPhotoPath) ? (
+                      <img
+                        className="fc-card-photo"
+                        src={card.localPhotoPath}
+                        alt={
+                          card.localPhotoAlt ??
+                          `${card.city}, ${card.country} — ${card.sensoryLine}`
+                        }
+                        width={card.localPhotoWidth ?? 800}
+                        height={card.localPhotoHeight ?? 500}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <div className="fc-card-photo-gap">
+                        <span className="fc-gap-kicker">
+                          {card.city}, {card.country}
+                        </span>
+                        <span className="fc-gap-note">
+                          Photo gap ·{' '}
+                          {card.photoGapReason ?? 'Verified licensed photo pending'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                   <div className="fc-card-top">
                     <div className="fc-card-title">
                       <div className="fc-city-name">{card.city}</div>
@@ -353,6 +380,37 @@ export function DestinationsGridView({
               </div>
               <h2 id="fc-sheet-heading">{activeCity.city}</h2>
               <p className="fc-lede">{activeCity.sensoryLine}</p>
+              {isLocalOfflinePhoto(activeCity.localPhotoPath) ? (
+                <figure className="fc-sheet-photo-fig">
+                  <img
+                    className="fc-sheet-photo"
+                    src={activeCity.localPhotoPath}
+                    alt={
+                      activeCity.localPhotoAlt ??
+                      `${activeCity.city}, ${activeCity.country}`
+                    }
+                    width={activeCity.localPhotoWidth ?? 800}
+                    height={activeCity.localPhotoHeight ?? 500}
+                    decoding="async"
+                  />
+                  <figcaption className="fc-sheet-caption">
+                    <span>
+                      {activeCity.localPhotoCaption ?? activeCity.sensoryLine}
+                    </span>
+                    {activeCity.localPhotoAttribution ? (
+                      <span className="fc-sheet-credit">
+                        {activeCity.localPhotoAttribution}
+                      </span>
+                    ) : null}
+                  </figcaption>
+                </figure>
+              ) : (
+                <div className="fc-sheet-photo-gap">
+                  <strong>Photo gap:</strong>{' '}
+                  {activeCity.photoGapReason ??
+                    'No verified open-license photo cached for this city yet.'}
+                </div>
+              )}
               <hr className="motif" aria-hidden="true" />
             </div>
 

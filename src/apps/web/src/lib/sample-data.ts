@@ -3,6 +3,57 @@ import type {
   ProviderCooldownStatus,
   RobbieTripModel,
 } from '@tripbuilder/ui';
+import {
+  getCachedCityPhoto,
+  getCachedExcursionPhoto,
+} from './photo-manifest';
+
+function cityPhotoFields(cityId: string): {
+  localPhotoPath?: string | undefined;
+  localPhotoAlt?: string | undefined;
+  localPhotoCaption?: string | undefined;
+  localPhotoAttribution?: string | undefined;
+  localPhotoWidth?: number | undefined;
+  localPhotoHeight?: number | undefined;
+  photoGapReason?: string | undefined;
+} {
+  const entry = getCachedCityPhoto(cityId);
+  if (!entry || entry.status !== 'cached' || !entry.localPath) {
+    return {
+      photoGapReason: entry?.gapReason ?? 'Verified licensed photo pending',
+    };
+  }
+  return {
+    localPhotoPath: entry.localPath,
+    localPhotoAlt: entry.alt,
+    localPhotoCaption: entry.caption,
+    localPhotoAttribution: entry.attribution ?? undefined,
+    localPhotoWidth: entry.width ?? undefined,
+    localPhotoHeight: entry.height ?? undefined,
+  };
+}
+
+function excursionPhotoFields(excId: string): {
+  localPhotoPath?: string | undefined;
+  localPhotoAlt?: string | undefined;
+  localPhotoCaption?: string | undefined;
+  localPhotoAttribution?: string | undefined;
+  localPhotoWidth?: number | undefined;
+  localPhotoHeight?: number | undefined;
+} {
+  const entry = getCachedExcursionPhoto(excId);
+  if (!entry || entry.status !== 'cached' || !entry.localPath) {
+    return {};
+  }
+  return {
+    localPhotoPath: entry.localPath,
+    localPhotoAlt: entry.alt,
+    localPhotoCaption: entry.caption,
+    localPhotoAttribution: entry.attribution ?? undefined,
+    localPhotoWidth: entry.width ?? undefined,
+    localPhotoHeight: entry.height ?? undefined,
+  };
+}
 
 /**
  * Privacy-clean Lisbon + Athens sample trip model (zero personal balances,
@@ -39,6 +90,7 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
         'Generic 2+2 split toggle demonstrates splitting a 4-night stay into two 2-night bookings where an annual 2-night hotel credit applies.',
       youtubeFeelUrl: 'https://www.youtube.com/results?search_query=lisbon+baixa+chiado+walking+tour',
       bookingUrl: 'https://www.almalusahotels.com/',
+      ...cityPhotoFields('lisbon'),
       hotels: [
         {
           id: 'lis-value',
@@ -119,6 +171,7 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
         'Direct refundable stays; optional luxury upgrade carries higher summer surge.',
       youtubeFeelUrl: 'https://www.youtube.com/results?search_query=athens+plaka+acropolis+walking+tour',
       bookingUrl: 'https://house.ergonfoods.com/',
+      ...cityPhotoFields('athens'),
       hotels: [
         {
           id: 'ath-value',
@@ -237,6 +290,7 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
       id: 'exc-sintra',
       stopId: 'lisbon',
       city: 'Lisbon',
+      ...excursionPhotoFields('exc-sintra'),
       title: 'Sintra, Pena Palace & Cabo da Roca Small-Group Day',
       summary: 'Early-entry small van departing central Lisbon before bus crowds.',
       category: 'anchor',
@@ -253,6 +307,7 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
       id: 'exc-alfama-food',
       stopId: 'lisbon',
       city: 'Lisbon',
+      ...excursionPhotoFields('exc-alfama-food'),
       title: 'Baixa & Mouraria Evening Petiscos & Wine Walk',
       summary: '4 family-run tascas covering bifanas, tinned fish, and Douro reds.',
       category: 'addon',
@@ -269,6 +324,7 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
       id: 'exc-acropolis',
       stopId: 'athens',
       city: 'Athens',
+      ...excursionPhotoFields('exc-acropolis'),
       title: 'Early-Morning Acropolis & Acropolis Museum Guided Walk',
       summary: '8:00 AM south-slope entry ahead of midday heat and cruise groups.',
       category: 'anchor',
@@ -285,6 +341,7 @@ export const SAMPLE_LISBON_ATHENS_TRIP: RobbieTripModel = {
       id: 'exc-sounion',
       stopId: 'athens',
       city: 'Athens',
+      ...excursionPhotoFields('exc-sounion'),
       title: 'Cape Sounion Temple of Poseidon Sunset Private Car',
       summary: 'Coastal Riviera drive with unhurried sunset stop.',
       category: 'luxury_addon',
@@ -509,7 +566,10 @@ const SAMPLED_DATES = [
 ] as const;
 
 export const SUMMER_2027_110_DESTINATIONS: DestinationGridCard[] = [
-  ...ALIGNED_17,
+  ...ALIGNED_17.map((card) => ({
+    ...card,
+    ...cityPhotoFields(card.id),
+  })),
   ...UNALIGNED_93_SPECS.map((spec, idx): DestinationGridCard => {
     const [city, country, region, sensoryLine, bestSeason, gapCode] = spec;
     const id = city.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -544,6 +604,7 @@ export const SUMMER_2027_110_DESTINATIONS: DestinationGridCard[] = [
       gapCode,
       gapReason,
       nearbyCorridors: [],
+      ...cityPhotoFields(id),
     };
   }),
 ];

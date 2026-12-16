@@ -131,7 +131,7 @@ class CdpClient {
   }
 
   async measureDom() {
-    return this.evalJs(`(() => {
+    return this.evalJs(`(async () => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const sw = document.documentElement.scrollWidth;
@@ -156,7 +156,10 @@ class CdpClient {
           });
         }
       }
-      const brokenImgs = Array.from(document.querySelectorAll('img')).filter(i => !i.complete || i.naturalWidth === 0).map(i => i.src);
+      const imgs = Array.from(document.querySelectorAll('img'));
+      for (const img of imgs) { if (img.loading === 'lazy') img.loading = 'eager'; }
+      await Promise.all(imgs.map((img) => img.decode().catch(() => {})));
+      const brokenImgs = imgs.filter(i => !i.complete || i.naturalWidth === 0).map(i => i.src);
       const overflowEls = [];
       for (const el of document.querySelectorAll('main, section, table, .card, .preset, .exc, .totalbar, .fc-card')) {
         const r = el.getBoundingClientRect();

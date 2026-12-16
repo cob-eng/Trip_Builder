@@ -562,6 +562,90 @@ body.five-cities-page,
   gap: 8px;
 }
 
+/* Cached Real City Photos (16:10 Cards + Detail Sheet + Honest Named Gap) */
+.fc-card-media {
+  margin: -16px -16px 12px;
+  overflow: hidden;
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--chip);
+}
+
+.fc-card-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+
+.fc-card-photo-gap {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.fc-gap-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fc-gap-note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.fc-sheet-photo-fig {
+  margin: 12px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.fc-sheet-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  max-height: 320px;
+  object-fit: cover;
+  display: block;
+}
+
+.fc-sheet-caption {
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fc-sheet-credit {
+  font-size: 11px;
+  color: var(--mut);
+}
+
+.fc-sheet-photo-gap {
+  margin: 12px 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--warn);
+  background: var(--warn-soft);
+  font-size: 13px;
+  color: var(--ink);
+  text-align: left;
+}
+
 /* Empty State & Pre-Solve Preview */
 .fc-empty-state {
   background: var(--card);

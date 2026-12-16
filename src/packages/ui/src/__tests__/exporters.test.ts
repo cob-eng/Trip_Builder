@@ -457,6 +457,13 @@ test('plan-code round-trip is lossless, social links are YouTube-only, booking l
   assert.equal(isNonWikipediaBookingUrl('https://en.wikipedia.org/wiki/File:Lisbon.jpg'), false);
   assert.equal(isNonWikipediaBookingUrl('https://commons.wikimedia.org/wiki/File:Athens.jpg'), false);
 
+  // Local cached photos permitted; remote, data:, javascript:, and path-traversal rejected
+  assert.equal(isLocalOfflinePhoto('/images/cache/cities/lisbon.jpg'), true);
+  assert.equal(isLocalOfflinePhoto('./assets/lisbon.jpg'), true);
+  assert.equal(isLocalOfflinePhoto('/images/cache/../secret.jpg'), false);
+  assert.equal(isLocalOfflinePhoto('https://example.com/lisbon.jpg'), false);
+  assert.equal(isLocalOfflinePhoto('data:image/svg+xml,<svg/>'), false);
+
   // Exact 110 Destinations night formula: 2 * sampled_flight_pp + nights * cached_hotel_nightly
   const card: DestinationGridCard = {
     id: 'medellin',

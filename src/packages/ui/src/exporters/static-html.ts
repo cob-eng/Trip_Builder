@@ -34,15 +34,21 @@ export function safeUrl(raw: string | undefined): string {
 }
 
 /**
- * Offline image guard: permits ONLY local relative asset paths (e.g. "./assets/foo.jpg").
- * Rejects remote http(s):// URLs, data: scripts, or protocol-relative URLs.
+ * Offline & local-cache image guard: permits ONLY safe local asset paths
+ * (e.g. "./assets/foo.jpg", "assets/foo.jpg", or "/images/cache/...").
+ * Rejects remote http(s):// URLs, data: scripts, protocol-relative URLs, and path traversal.
  */
 export function isLocalOfflinePhoto(path: string | undefined): boolean {
   if (!path) return false;
   const trimmed = path.trim();
   if (/^(https?:)?\/\//i.test(trimmed)) return false;
-  if (/^javascript:/i.test(trimmed)) return false;
-  return trimmed.startsWith('./') || trimmed.startsWith('assets/');
+  if (/^(javascript|data|vbscript):/i.test(trimmed)) return false;
+  if (trimmed.includes('..')) return false;
+  return (
+    trimmed.startsWith('./') ||
+    trimmed.startsWith('assets/') ||
+    trimmed.startsWith('/images/cache/')
+  );
 }
 
 function serializeSafeJsonForScript(data: unknown): string {

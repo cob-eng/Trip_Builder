@@ -807,9 +807,56 @@ label.hotel input {
 
 .exc img.ephoto {
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   display: block;
+}
+
+/* Hero & Stop Real Photos (Robbie Mobile 4:3 Stop / 16:9 Hero Parity) */
+.hero-photo-fig,
+.stop-photo-fig {
+  margin: 14px auto 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  max-width: 100%;
+}
+
+.hero-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-height: 360px;
+  object-fit: cover;
+  display: block;
+}
+
+.stop-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  max-height: 420px;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-caption {
+  padding: 10px 14px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.photo-credit {
+  font-size: 0.74rem;
+  color: var(--muted);
 }
 
 .exc-no-photo {

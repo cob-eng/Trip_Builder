@@ -228,6 +228,28 @@ export function RobbieTripView({
           </div>
           <h1>{trip.title}</h1>
           <p className="sub">{trip.subtitle}</p>
+          {isLocalOfflinePhoto(trip.heroPhotoPath) ? (
+            <figure className="hero-photo-fig">
+              <img
+                className="hero-photo"
+                src={trip.heroPhotoPath}
+                alt={trip.heroPhotoAlt ?? trip.title}
+                width={trip.heroPhotoWidth ?? 960}
+                height={trip.heroPhotoHeight ?? 540}
+                decoding="async"
+              />
+              {trip.heroPhotoCaption ? (
+                <figcaption className="photo-caption">
+                  <span>{trip.heroPhotoCaption}</span>
+                  {trip.heroPhotoAttribution ? (
+                    <span className="photo-credit">
+                      {trip.heroPhotoAttribution}
+                    </span>
+                  ) : null}
+                </figcaption>
+              ) : null}
+            </figure>
+          ) : null}
           <ul className="route">
             {trip.routePills.map((pill) => (
               <li key={`${pill.stop}-${pill.nightsLabel}`}>
@@ -318,6 +340,29 @@ export function RobbieTripView({
                     {stop.datesLabel} · {stop.nights} nights
                   </div>
                 </div>
+                {isLocalOfflinePhoto(stop.localPhotoPath) ? (
+                  <figure className="stop-photo-fig">
+                    <img
+                      className="stop-photo"
+                      src={stop.localPhotoPath}
+                      alt={stop.localPhotoAlt ?? `${stop.city}, ${stop.country}`}
+                      width={stop.localPhotoWidth ?? 800}
+                      height={stop.localPhotoHeight ?? 600}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    {stop.localPhotoCaption ? (
+                      <figcaption className="photo-caption">
+                        <span>{stop.localPhotoCaption}</span>
+                        {stop.localPhotoAttribution ? (
+                          <span className="photo-credit">
+                            {stop.localPhotoAttribution}
+                          </span>
+                        ) : null}
+                      </figcaption>
+                    ) : null}
+                  </figure>
+                ) : null}
                 <div className="card">
                   <h3>Hotel picks in {stop.city}</h3>
                   <div className="hotels">
@@ -644,7 +689,10 @@ export function RobbieTripView({
                               className="ephoto"
                               src={exc.localPhotoPath}
                               alt={exc.localPhotoAlt ?? exc.title}
+                              width={exc.localPhotoWidth ?? 800}
+                              height={exc.localPhotoHeight ?? 500}
                               loading="lazy"
+                              decoding="async"
                             />
                           ) : (
                             <div className="exc-no-photo">
@@ -666,7 +714,8 @@ export function RobbieTripView({
                             <div className="grow">
                               <div className="ename">{exc.title}</div>
                               <div className="small">
-                                {exc.summary} · {exc.durationLabel}
+                                {exc.localPhotoCaption ?? exc.summary} ·{' '}
+                                {exc.durationLabel}
                               </div>
                             </div>
                             <div className="eprice">

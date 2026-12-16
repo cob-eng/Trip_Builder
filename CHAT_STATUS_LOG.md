@@ -186,3 +186,19 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
   - `python scripts/verify/run_all.py --quiet` -> exit `0` (`ALL VERIFICATION GATES PASSED (8/8).`, `38` bytes)
   - Agent frontmatter check -> `AGENTS_OK count=11 total_desc_chars=1243`
 - **ROLLBACK TAG:** `known-good-2026-12-15-token-economy` (prior tag: `known-good-2026-12-15-pre-vercel`)
+
+---
+
+## 2026-12-15 20:36 EST — Photo Integration + Local Image Cache (`known-good-2026-12-15-photo-cache`)
+
+- **DONE:**
+  - Captured Robbie `390x844` mobile reference screenshots (6 views: hero, stops/hotels, excursions, transport, breakdown/sticky, extensions; 25 imgs, 0 broken, 0px overflow) in `docs/visual-qa/robbie-mobile-reference/` + `REPORT.md`.
+  - Built cache-first local image library in `src/apps/web/public/images/cache/{cities,excursions}/` + `manifest.json` (`114/114` entities cached: `110/110` cities + `4/4` excursions; `14` static-example baseline + `100` Wikimedia Commons CC/PD batch-verified; `114` unique SHA-256 hashes, `0` duplicates, `25.1 MB` total; zero AI imagery, zero Instagram/TikTok, zero Wikipedia photo-page links).
+  - Integrated cached local photos directly into `RobbieTripView` (`4:3` stop cards + `16:10` excursion cards with experience captions, explicit width/height, lazy loading) and `DestinationsGridView` (`16:10` city cards + detail sheet hero photo + honest named-gap fallback); expanded `isLocalOfflinePhoto` to allow `/images/cache/` safely with path-traversal rejection.
+  - Added `src/scripts/capture_robbie_mobile_ref.mjs`, `src/scripts/build_image_cache.mjs`, `src/scripts/audit_photo_cache.mjs`, and `src/apps/web/src/lib/photo-manifest.ts`.
+- **VERIFICATION EVIDENCE:**
+  - `node src/scripts/audit_photo_cache.mjs`: PASS (`110/110` `/explore` + `6/6` `/trips/lisbon-athens-summer-2027` on desktop & `390x844`; `0` broken, `0` duplicates, `0` remote `http(s)://` srcs, `0px` overflow).
+  - `node src/scripts/visual_qa_capture.mjs` (`2026-12-15-photo`): **PASS** (`10/10` captures, `0` defects, sticky bar `41–85px`, `0px` overflow, `0` console errors).
+  - `npm.cmd run typecheck` + `npm.cmd run test` + `npm.cmd run build --workspace=@tripbuilder/web`: exit `0`.
+  - `python scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8).`
+- **RISK / NEXT:** Local repo only (no remote/push/deploy); `REFRESH_PAUSED=true`; awaiting Jacob decisions for GitHub/Neon/Vercel/API signups.

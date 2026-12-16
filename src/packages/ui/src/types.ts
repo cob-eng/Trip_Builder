@@ -53,6 +53,10 @@ export interface StopOption {
   bookingUrl?: string | undefined;
   localPhotoPath?: string | undefined;
   localPhotoAlt?: string | undefined;
+  localPhotoCaption?: string | undefined;
+  localPhotoAttribution?: string | undefined;
+  localPhotoWidth?: number | undefined;
+  localPhotoHeight?: number | undefined;
 }
 
 export interface ShapeAlternative {
@@ -80,6 +84,10 @@ export interface ExcursionCardModel {
   durationLabel: string;
   localPhotoPath?: string | undefined;
   localPhotoAlt?: string | undefined;
+  localPhotoCaption?: string | undefined;
+  localPhotoAttribution?: string | undefined;
+  localPhotoWidth?: number | undefined;
+  localPhotoHeight?: number | undefined;
   source: string;
   sourceUrl: string;
   checkedAt: string;
@@ -150,6 +158,12 @@ export interface RobbieTripModel {
   id: string;
   title: string;
   subtitle: string;
+  heroPhotoPath?: string | undefined;
+  heroPhotoAlt?: string | undefined;
+  heroPhotoCaption?: string | undefined;
+  heroPhotoAttribution?: string | undefined;
+  heroPhotoWidth?: number | undefined;
+  heroPhotoHeight?: number | undefined;
   travelers: number;
   routePills: Array<{ stop: string; nightsLabel: string }>;
   freshnessLabel: string;
@@ -222,6 +236,13 @@ export interface DestinationGridCard {
   gapCode?: 'DATE_MISMATCH' | 'MISSING_FLIGHT' | 'MISSING_HOTEL' | 'UNPRICED_BOTH' | undefined;
   gapReason?: string | undefined;
   nearbyCorridors: string[];
+  localPhotoPath?: string | undefined;
+  localPhotoAlt?: string | undefined;
+  localPhotoCaption?: string | undefined;
+  localPhotoAttribution?: string | undefined;
+  localPhotoWidth?: number | undefined;
+  localPhotoHeight?: number | undefined;
+  photoGapReason?: string | undefined;
 }
 
 export interface DreamRewardInput {
