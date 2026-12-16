@@ -353,3 +353,9 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
   - **Vercel Build & Gates:** `npm.cmd run build:vercel` EXIT 0, `npm.cmd run test` EXIT 0, `python scripts/verify/run_all.py --quiet` -> `ALL VERIFICATION GATES PASSED (8/8).`
 - **ACTIVE SERVERS:** Portable Postgres 16.11 (`127.0.0.1:5432`, `task-318`), Next.js 15.5.29 (`http://127.0.0.1:3000`, `task-1499`, `REFRESH_PAUSED=true`).
 - **NEXT / PARKED (Jacob-only):** Private GitHub remote URL + push, Vercel Hobby import (`Root Directory: src/apps/web`, `REFRESH_PAUSED=true`), optional Neon Postgres `DATABASE_URL` / API keys.
+
+---
+
+## 2026-12-15 22:18 EST — Dev-Only Disclaimers Gating for Production Deploy (`known-good-2026-12-16-prod-disclaimers`)
+- **DONE:** Gated verbose dev/audit disclaimers (`REFRESH_PAUSED=true`, extrapolation formula banner, `Quarantined Modeled Output` banner, and internal `"quarantined"` jargon) behind `NEXT_PUBLIC_SHOW_DEV_DISCLAIMERS` (defaults to `true` in `npm run dev` / `NODE_ENV=development`, `false` in production/Vercel builds) across `DestinationsGridView.tsx`, `DreamFlowWizard.tsx`, and `RobbieTripView.tsx`, plus documented in `src/.env.example`. All truth math invariants and concise live-recheck notices remain intact.
+- **VERIFICATION:** `npm.cmd run build:vercel` EXIT 0, `npm.cmd run test` EXIT 0, `python scripts/verify/run_all.py --quiet` -> `ALL VERIFICATION GATES PASSED (8/8).`

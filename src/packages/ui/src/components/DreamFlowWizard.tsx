@@ -61,6 +61,7 @@ export interface SolveResponseView {
 export interface DreamFlowWizardProps {
   onSolve?: ((answers: DreamElicitationAnswers) => Promise<SolveResponseView>) | undefined;
   cardCatalog?: readonly CardCatalogOption[] | undefined;
+  showDevDisclaimers?: boolean | undefined;
 }
 
 interface DreamFieldErrors {
@@ -147,7 +148,12 @@ export function mapElicitationToUtilityParams(
 export function DreamFlowWizard({
   onSolve,
   cardCatalog = [],
+  showDevDisclaimers,
 }: DreamFlowWizardProps): React.JSX.Element {
+  const showDev =
+    showDevDisclaimers ??
+    (process.env.NEXT_PUBLIC_SHOW_DEV_DISCLAIMERS === 'true' ||
+      process.env.NODE_ENV !== 'production');
   // Blank-slate entry: NO default destination, NO personal balances
   const [dreamPrompt, setDreamPrompt] = useState<string>('');
   const [startDate, setStartDate] = useState<string>('2027-06-03');
@@ -1271,8 +1277,10 @@ export function DreamFlowWizard({
             <h3>Ready when you describe your trip</h3>
             <p>
               Enter your blank-slate trip description above and select{' '}
-              <strong>Build Pareto Frontier</strong> to generate three
-              quarantined modeled outputs with explicit give-ups:
+              <strong>Build Pareto Frontier</strong> to generate{' '}
+              {showDev
+                ? 'three quarantined modeled outputs with explicit give-ups:'
+                : 'three modeled itinerary options with clear tradeoffs:'}
             </p>
             <div className="fc-preview-grid">
               <div className="fc-preview-card">
@@ -1292,8 +1300,10 @@ export function DreamFlowWizard({
               <div className="fc-preview-card">
                 <strong>3. Extension scout</strong>
                 <span>
-                  Nearby &lt;2h flight or ≤3h rail side-trips with explicit
-                  give-ups and strict gap/estimate quarantine labels.
+                  Nearby &lt;2h flight or ≤3h rail side-trips with{' '}
+                  {showDev
+                    ? 'explicit give-ups and strict gap/estimate quarantine labels.'
+                    : 'clear tradeoffs and cost notes.'}
                 </span>
               </div>
             </div>
@@ -1303,10 +1313,12 @@ export function DreamFlowWizard({
         {/* Results: Top 5 Date Ranges + Worth Deciding + Pareto Frontier + Extension Scout */}
         {!loading && result ? (
           <div style={{ display: 'grid', gap: 20, marginTop: 20 }}>
-            <section className="fc-extrap-banner" role="status">
-              <strong>Quarantined Modeled Output:</strong>{' '}
-              {result.truthDisclaimer}
-            </section>
+            {showDev ? (
+              <section className="fc-extrap-banner" role="status">
+                <strong>Quarantined Modeled Output:</strong>{' '}
+                {result.truthDisclaimer}
+              </section>
+            ) : null}
 
             {/* Top Date Ranges */}
             <section className="fc-truth-note" aria-label="Top date ranges">

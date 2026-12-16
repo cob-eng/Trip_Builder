@@ -32,12 +32,18 @@ import {
 export interface RobbieTripViewProps {
   trip: RobbieTripModel;
   offlineCssText?: string | undefined;
+  showDevDisclaimers?: boolean | undefined;
 }
 
 export function RobbieTripView({
   trip,
   offlineCssText,
+  showDevDisclaimers,
 }: RobbieTripViewProps): React.JSX.Element {
+  const showDev =
+    showDevDisclaimers ??
+    (process.env.NEXT_PUBLIC_SHOW_DEV_DISCLAIMERS === 'true' ||
+      process.env.NODE_ENV !== 'production');
   const [selection, setSelection] = useState<TripSelectionState>(() =>
     createDefaultSelection(trip)
   );
@@ -258,9 +264,19 @@ export function RobbieTripView({
             ))}
           </ul>
           <div className="banner">
-            <strong>Freshness &amp; truth scope:</strong> {trip.freshnessLabel}{' '}
-            (checked {trip.checkedAt}). {trip.claimDisclaimer} Estimates and
-            named gaps are quarantined out of verified totals and CSV exports.
+            {showDev ? (
+              <>
+                <strong>Freshness &amp; truth scope:</strong>{' '}
+                {trip.freshnessLabel} (checked {trip.checkedAt}).{' '}
+                {trip.claimDisclaimer} Estimates and named gaps are quarantined
+                out of verified totals and CSV exports.
+              </>
+            ) : (
+              <>
+                <strong>Prices checked {trip.checkedAt}</strong> · Re-check live
+                before booking.
+              </>
+            )}
           </div>
           <nav className="nav" aria-label="Trip report sections">
             <a href="#stops">Hotels &amp; presets</a>
@@ -1059,8 +1075,9 @@ export function RobbieTripView({
             <div className="eyebrow">Step 8 · Honesty Ledger</div>
             <h2>Named gaps &amp; source provenance</h2>
             <p className="sub">
-              Every missing quote or quarantined estimate is named below and
-              excluded from totals and CSV sums.
+              {showDev
+                ? 'Every missing quote or quarantined estimate is named below and excluded from totals and CSV sums.'
+                : 'Items below are not yet priced and are excluded from your total.'}
             </p>
           </div>
           {trip.gaps.map((gap) => (
@@ -1079,7 +1096,9 @@ export function RobbieTripView({
             <div className="gap" key={`${item.label}-${idx}`}>
               <div className="gap-head">
                 <strong>{item.label}</strong>
-                <span className="tag warn">{item.truthLabel} quarantined</span>
+                <span className="tag warn">
+                  {showDev ? `${item.truthLabel} quarantined` : item.truthLabel}
+                </span>
               </div>
               <p className="small">{item.reason}</p>
             </div>

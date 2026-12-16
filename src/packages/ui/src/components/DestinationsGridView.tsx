@@ -83,6 +83,7 @@ function renderSpritePhoto(
 export interface DestinationsGridViewProps {
   destinations: DestinationGridCard[];
   title?: string | undefined;
+  showDevDisclaimers?: boolean | undefined;
 }
 
 /**
@@ -115,7 +116,12 @@ export function computeDisplayedDestinationTotal(
 export function DestinationsGridView({
   destinations,
   title = '110 Destinations · Summer 2027',
+  showDevDisclaimers,
 }: DestinationsGridViewProps): React.JSX.Element {
+  const showDev =
+    showDevDisclaimers ??
+    (process.env.NEXT_PUBLIC_SHOW_DEV_DISCLAIMERS === 'true' ||
+      process.env.NODE_ENV !== 'production');
   const [query, setQuery] = useState<string>('');
   const [region, setRegion] = useState<(typeof REGIONS)[number]>('ALL');
   const [alignedOnly, setAlignedOnly] = useState<boolean>(false);
@@ -641,7 +647,7 @@ export function DestinationsGridView({
             ))}
           </div>
 
-          {nights !== 5 ? (
+          {showDev && nights !== 5 ? (
             <div className="fc-extrap-banner" role="status">
               <strong>Hotel-nightly extrapolation ({nights} nights):</strong>{' '}
               Computed via exact formula{' '}
@@ -976,10 +982,19 @@ export function DestinationsGridView({
                 </div>
 
                 <div className="fc-report-banner">
-                  <strong>Prices checked 14–15 Dec 2026</strong>{' '}
-                  (cached-observed sampled dates, REFRESH_PAUSED=true). Ground,
-                  food, and excursions stay separate from the observed flight +
-                  hotel total.
+                  {showDev ? (
+                    <>
+                      <strong>Prices checked 14–15 Dec 2026</strong>{' '}
+                      (cached-observed sampled dates, REFRESH_PAUSED=true).
+                      Ground, food, and excursions stay separate from the
+                      observed flight + hotel total.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Prices observed 14–15 Dec 2026</strong> · Re-check
+                      live before booking.
+                    </>
+                  )}
                 </div>
               </header>
 
@@ -1236,8 +1251,10 @@ export function DestinationsGridView({
                           {cityDetail?.hotelBandUsd ? (
                             <>
                               {' '}
-                              Planning reference band (quarantined estimate, not
-                              a quote): {formatUsd(cityDetail.hotelBandUsd[0])}–
+                              {showDev
+                                ? 'Planning reference band (quarantined estimate, not a quote): '
+                                : 'Estimated hotel range: '}
+                              {formatUsd(cityDetail.hotelBandUsd[0])}–
                               {formatUsd(cityDetail.hotelBandUsd[1])}/night.
                             </>
                           ) : null}
@@ -1725,7 +1742,9 @@ export function DestinationsGridView({
                       </div>
 
                       <div className="fc-bd-divider">
-                        Separate estimates (quarantined — never summed above)
+                        {showDev
+                          ? 'Separate estimates (quarantined — never summed above)'
+                          : 'Estimated extras (not included in flight + hotel total)'}
                       </div>
                       <div className="fc-bd-row fc-bd-est">
                         <span>
