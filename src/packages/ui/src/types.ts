@@ -257,6 +257,29 @@ export interface DreamRewardInput {
   amountLabel: string;
 }
 
+export interface CardCatalogOption {
+  id: string;
+  name: string;
+  issuer: string;
+  annualFeeUsd: number;
+  verifiedInDocs: boolean;
+  unverified: boolean;
+  earn: string;
+  lounge: string | null;
+  baggage: string | null;
+  transferPartners: string | null;
+  portalValue: string | null;
+  creditNames: string[];
+}
+
+export interface UserHeldCardSelection {
+  cardId: string;
+  held: boolean;
+  pointsBalance?: number | undefined;
+  anniversaryMonth?: number | undefined;
+  enrolledCreditNames?: string[] | undefined;
+}
+
 export interface DreamElicitationAnswers {
   dreamPrompt: string;
   startDate: string;
@@ -272,6 +295,7 @@ export interface DreamElicitationAnswers {
   experienceFocus: 'food_culture' | 'coast_scenery' | 'mixed_iconic';
   dateFlexibility: 'fixed' | 'plus_minus_3d' | 'month_window';
   rewards: DreamRewardInput[];
+  heldCards?: UserHeldCardSelection[] | undefined;
   advancedMode?: {
     enabled: boolean;
     lambda: number;

@@ -3,13 +3,18 @@ import {
   addDaysIso,
   computeExtensionMarginals,
   elicitUtilityConfig,
+  evaluateHeldCardsSummary,
   solveDagDp,
   solveTripDP,
   TUNED_UTILITY_CONFIG,
   type ElicitationAnswers as SolverElicitationAnswers,
+  type UserHeldCardInput,
   type UtilityConfig,
 } from '@tripbuilder/solver';
-import type { DreamElicitationAnswers } from '@tripbuilder/ui';
+import type {
+  DreamElicitationAnswers,
+  UserHeldCardSelection,
+} from '@tripbuilder/ui';
 import {
   isRefreshPausedFromEnv,
   parseDreamIntent,
@@ -66,6 +71,38 @@ function sanitizeRewardsInput(raw: unknown): DreamElicitationAnswers['rewards'] 
       programName,
       kind,
       amountLabel,
+    });
+  }
+  return out;
+}
+
+function sanitizeHeldCardsInput(raw: unknown): UserHeldCardSelection[] {
+  if (!Array.isArray(raw)) return [];
+  const out: UserHeldCardSelection[] = [];
+  for (const item of raw.slice(0, 15)) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    if (typeof rec.cardId !== 'string' || rec.cardId.trim().length === 0) continue;
+    const pts =
+      typeof rec.pointsBalance === 'number' && Number.isFinite(rec.pointsBalance) && rec.pointsBalance >= 0
+        ? Math.min(10_000_000, Math.round(rec.pointsBalance))
+        : undefined;
+    const anniv =
+      typeof rec.anniversaryMonth === 'number' && Number.isInteger(rec.anniversaryMonth)
+        ? Math.min(12, Math.max(1, rec.anniversaryMonth))
+        : undefined;
+    const enrolled = Array.isArray(rec.enrolledCreditNames)
+      ? rec.enrolledCreditNames
+          .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+          .map((x) => x.trim().slice(0, 80))
+          .slice(0, 10)
+      : undefined;
+    out.push({
+      cardId: rec.cardId.trim().slice(0, 80),
+      held: rec.held !== false,
+      ...(pts !== undefined ? { pointsBalance: pts } : {}),
+      ...(anniv !== undefined ? { anniversaryMonth: anniv } : {}),
+      ...(enrolled !== undefined ? { enrolledCreditNames: enrolled } : {}),
     });
   }
   return out;
@@ -160,6 +197,7 @@ function validateSolvePayload(
       experienceFocus,
       dateFlexibility,
       rewards: sanitizeRewardsInput(b.rewards),
+      heldCards: sanitizeHeldCardsInput(b.heldCards),
       advancedMode:
         adv && adv.enabled === true
           ? {
@@ -412,13 +450,23 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         : 'Adds transit time',
   }));
 
+  const cardRoutingSummary = evaluateHeldCardsSummary(
+    answers.heldCards ?? [],
+    {
+      tripStartDate: answers.startDate,
+      tripEndDate: answers.endDate,
+      nights: answers.nights,
+    }
+  );
+
   return NextResponse.json({
     quarantinedModeled: true,
     truthDisclaimer:
-      'All solver outputs use quarantined hand-set calibration priors (truthLabel: "estimate"). Never treat modeled totals as live checkout fares.',
+      'All solver outputs use quarantined hand-set calibration priors (truthLabel: "estimate"). Never treat modeled totals as live checkout fares. Unverified and contingent card credits are never netted into headline totals.',
     parsedIntent,
     providerStatus,
     routeMeta,
+    cardRoutingSummary,
     preferenceSummary: elicited.summary,
     derivedParams: {
       lambda: config.lambdaUsdPerUtil,

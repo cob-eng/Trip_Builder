@@ -276,3 +276,15 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
 - **VERIFICATION EVIDENCE:**
   - `node src/scripts/audit_photo_cache.mjs`: **PASS** (`/trips/lisbon-athens-summer-2027` `12/12` imgs = 2 stops + 6 hotels + 4 excursions; `/explore` `110/110`; `0` broken, `0` duplicates, `0` remote, `0px` overflow on `1280x800` & `390x844`).
   - `npm.cmd run test` + `npm.cmd run typecheck` + `next build` (2.6s) + `python scripts/verify/run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8).`): exit `0`.
+
+---
+
+## 2026-12-15 21:14 EST — 53-Card Generic Catalog & Credit Constraints (`known-good-2026-12-15-card-catalog`)
+
+- **DONE:**
+  - Integrated `docs/cards/cards.json` (`53` distinct generic public cards: `17` verified-in-docs, `36` unverified flagged; zero personal balances/accounts) into `@tripbuilder/solver` (`src/packages/solver/src/catalog/cards-data.ts` + `card-catalog.ts`).
+  - Implemented `searchCardCatalog`, `buildPaymentCreditsFromHeldCards`, and `evaluateHeldCardsSummary`: enforces `cadence` (calendar vs anniversary), `one_per_booking` (`combinableWith: 'none'`), `2+2` split-stay eligibility, `prepaid_required`, `min_nights`, `reversal_on_cancel`, and strict contingency quarantine (**unverified cards and stacking/enrollment/prepaid credits are ALWAYS marked `contingent: true` and never netted into `totalCommittedCreditsCents` or headline totals**), plus earn, lounge, baggage, transfer-partner, and eraser perks.
+  - Added searchable 53-card typeahead + user-entered balance, anniversary month, and enrollment controls to `DreamFlowWizard` (`src/packages/ui/src/components/DreamFlowWizard.tsx`, wired from `src/apps/web/src/app/page.tsx`) and returned `cardRoutingSummary` from `POST /api/solve`.
+- **VERIFICATION EVIDENCE:**
+  - `npm.cmd run test`: PASS (all workspaces + 3 new `card-catalog.test.ts` tests verifying 53/17/36 counts, typeahead search, and `totalCommittedCreditsCents === 0` for unverified cards).
+  - `npm.cmd run typecheck` + `next build` (2.5s) + `python scripts/verify/run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8).`): exit `0`.

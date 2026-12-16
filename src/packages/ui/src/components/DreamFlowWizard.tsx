@@ -2,8 +2,10 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import type {
+  CardCatalogOption,
   DreamElicitationAnswers,
   DreamRewardInput,
+  UserHeldCardSelection,
 } from '../types.js';
 import { formatSignedUsd, formatUsd } from '../exporters/csv-export.js';
 import { decodePlanCode, encodePlanCode } from '../exporters/plan-code.js';
@@ -58,6 +60,7 @@ export interface SolveResponseView {
 
 export interface DreamFlowWizardProps {
   onSolve?: ((answers: DreamElicitationAnswers) => Promise<SolveResponseView>) | undefined;
+  cardCatalog?: readonly CardCatalogOption[] | undefined;
 }
 
 interface DreamFieldErrors {
@@ -143,6 +146,7 @@ export function mapElicitationToUtilityParams(
 
 export function DreamFlowWizard({
   onSolve,
+  cardCatalog = [],
 }: DreamFlowWizardProps): React.JSX.Element {
   // Blank-slate entry: NO default destination, NO personal balances
   const [dreamPrompt, setDreamPrompt] = useState<string>('');
@@ -165,6 +169,47 @@ export function DreamFlowWizard({
   );
   const [rewardAmountLabel, setRewardAmountLabel] = useState<string>('');
   const [rewards, setRewards] = useState<DreamRewardInput[]>([]);
+  const [heldCards, setHeldCards] = useState<UserHeldCardSelection[]>([]);
+  const [cardSearch, setCardSearch] = useState<string>('');
+  const [selectedCardId, setSelectedCardId] = useState<string>(
+    cardCatalog[0]?.id ?? ''
+  );
+  const [cardBalanceInput, setCardBalanceInput] = useState<string>('');
+  const [cardAnniversaryMonth, setCardAnniversaryMonth] = useState<number>(6);
+  const [cardEnrolledAll, setCardEnrolledAll] = useState<boolean>(false);
+
+  const filteredCards = useMemo(() => {
+    const q = cardSearch.trim().toLowerCase();
+    if (!q) return cardCatalog;
+    return cardCatalog.filter((c) => {
+      const hay = `${c.name} ${c.issuer} ${c.transferPartners ?? ''} ${c.lounge ?? ''} ${c.baggage ?? ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [cardCatalog, cardSearch]);
+
+  function handleAddHeldCard(): void {
+    const chosenId = selectedCardId || filteredCards[0]?.id;
+    if (!chosenId) return;
+    const card = cardCatalog.find((c) => c.id === chosenId);
+    if (!card) return;
+    const pts = Number(cardBalanceInput.replace(/[^0-9]/g, ''));
+    const entry: UserHeldCardSelection = {
+      cardId: card.id,
+      held: true,
+      pointsBalance: Number.isFinite(pts) && pts > 0 ? pts : undefined,
+      anniversaryMonth: cardAnniversaryMonth,
+      enrolledCreditNames: cardEnrolledAll ? [...card.creditNames] : [],
+    };
+    setHeldCards((prev) => [
+      ...prev.filter((h) => h.cardId !== card.id),
+      entry,
+    ]);
+    setCardBalanceInput('');
+  }
+
+  function handleRemoveHeldCard(cardId: string): void {
+    setHeldCards((prev) => prev.filter((h) => h.cardId !== cardId));
+  }
 
   // 5 Plain-English elicitation questions
   const [paceDepth, setPaceDepth] =
@@ -265,6 +310,7 @@ export function DreamFlowWizard({
     setExperienceFocus('mixed_iconic');
     setDateFlexibility('plus_minus_3d');
     setRewards([]);
+    setHeldCards([]);
     setFieldErrors({});
     setErrorMsg('');
     setResult(null);
@@ -310,6 +356,7 @@ export function DreamFlowWizard({
       experienceFocus,
       dateFlexibility,
       rewards,
+      heldCards,
       advancedMode: advancedEnabled
         ? { enabled: true, lambda: lambdaVal, mu: muVal, B: bVal }
         : { enabled: false, lambda: lambdaVal, mu: muVal, B: bVal },
@@ -684,18 +731,149 @@ export function DreamFlowWizard({
                 aria-expanded={rewardsOpen}
                 onClick={() => setRewardsOpen((o) => !o)}
               >
-                Your rewards ({rewards.length} added) {rewardsOpen ? '▲' : '▼'}
+                Your cards &amp; rewards ({heldCards.length + rewards.length} added){' '}
+                {rewardsOpen ? '▲' : '▼'}
               </button>
               {rewardsOpen ? (
                 <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
                   <p style={{ margin: 0, fontSize: 13, color: 'var(--mut)', maxWidth: '65ch' }}>
-                    Optional: pick generic programs you plan to use. Nothing is
-                    linked to personal accounts or stored externally.
+                    Optional: search all {cardCatalog.length || 53} generic public
+                    card programs and enter your own points balance, anniversary
+                    month, and enrollment status. Nothing links to personal
+                    accounts; unverified &amp; contingent credits are never
+                    netted into headline totals.
                   </p>
+                  {cardCatalog.length > 0 ? (
+                    <div
+                      style={{
+                        display: 'grid',
+                        gap: 8,
+                        padding: 12,
+                        border: '1px solid var(--line)',
+                        borderRadius: 12,
+                        background: 'var(--bg)',
+                      }}
+                    >
+                      <input
+                        type="search"
+                        className="fc-search"
+                        placeholder={`Search all ${cardCatalog.length} cards by name, issuer, or transfer partner...`}
+                        aria-label="Search credit card catalog"
+                        value={cardSearch}
+                        onChange={(e) => {
+                          setCardSearch(e.target.value);
+                          const q = e.target.value.trim().toLowerCase();
+                          const first = cardCatalog.find((c) =>
+                            `${c.name} ${c.issuer} ${c.transferPartners ?? ''}`
+                              .toLowerCase()
+                              .includes(q)
+                          );
+                          if (first) setSelectedCardId(first.id);
+                        }}
+                      />
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                          gap: 8,
+                        }}
+                      >
+                        <select
+                          aria-label="Select credit card from catalog"
+                          className="fc-field-input"
+                          value={selectedCardId}
+                          onChange={(e) => setSelectedCardId(e.target.value)}
+                        >
+                          {filteredCards.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name} ({c.issuer} · ${c.annualFeeUsd}/yr ·{' '}
+                              {c.verifiedInDocs && !c.unverified
+                                ? 'Verified'
+                                : 'Unverified — recheck issuer terms'}
+                              )
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          className="fc-field-input"
+                          aria-label="Optional points or miles balance"
+                          placeholder="Balance (e.g. 85000 pts)"
+                          value={cardBalanceInput}
+                          onChange={(e) => setCardBalanceInput(e.target.value)}
+                        />
+                        <select
+                          aria-label="Card anniversary month"
+                          className="fc-field-input"
+                          value={cardAnniversaryMonth}
+                          onChange={(e) =>
+                            setCardAnniversaryMonth(Number(e.target.value))
+                          }
+                        >
+                          {[
+                            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+                          ].map((m, idx) => (
+                            <option key={m} value={idx + 1}>
+                              Anniv: {m}
+                            </option>
+                          ))}
+                        </select>
+                        <label
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            fontSize: 13,
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={cardEnrolledAll}
+                            onChange={(e) =>
+                              setCardEnrolledAll(e.target.checked)
+                            }
+                          />
+                          Credits enrolled
+                        </label>
+                        <button type="button" onClick={handleAddHeldCard}>
+                          Add card
+                        </button>
+                      </div>
+                      {heldCards.length > 0 ? (
+                        <div className="fc-chips">
+                          {heldCards.map((h) => {
+                            const meta = cardCatalog.find(
+                              (c) => c.id === h.cardId
+                            );
+                            const badge =
+                              meta && meta.verifiedInDocs && !meta.unverified
+                                ? 'Verified'
+                                : 'Unverified';
+                            return (
+                              <button
+                                key={h.cardId}
+                                type="button"
+                                className="fc-chip"
+                                onClick={() => handleRemoveHeldCard(h.cardId)}
+                                title="Click to remove card"
+                              >
+                                {meta?.name ?? h.cardId} [{badge}]
+                                {h.pointsBalance
+                                  ? ` · ${h.pointsBalance.toLocaleString()} pts`
+                                  : ''}{' '}
+                                ×
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <input
                     type="search"
                     className="fc-search"
-                    placeholder="Filter reward programs..."
+                    placeholder="Filter generic reward programs..."
                     aria-label="Filter reward programs"
                     value={rewardSearch}
                     onChange={(e) => setRewardSearch(e.target.value)}
