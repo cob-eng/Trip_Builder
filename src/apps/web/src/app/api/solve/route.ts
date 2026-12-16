@@ -1,4 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
+import {
+  getSharedPool,
+  upsertBookableFlightsBatch,
+  upsertModeledFlightsBatch,
+} from '@tripbuilder/db';
 import {
   addDaysIso,
   computeExtensionMarginals,
@@ -720,6 +725,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     tripReport,
     dataFreshness,
     timingMs: reportTimingMs,
+    pendingFlightCacheWrites,
   } = await buildLiveTripReport({
     answers,
     parsedIntent,
@@ -734,6 +740,29 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     extensionCandidates: extensionScout,
     cardRoutingSummary,
   });
+
+  if (
+    process.env['DATABASE_URL']?.trim() &&
+    (pendingFlightCacheWrites.bookable.length > 0 || pendingFlightCacheWrites.modeled.length > 0)
+  ) {
+    after(async () => {
+      try {
+        const pool = getSharedPool({ max: 2, connectionTimeoutMillis: 3_000, queryTimeoutMs: 5_000 });
+        if (pendingFlightCacheWrites.bookable.length > 0) {
+          await upsertBookableFlightsBatch(pool, [...pendingFlightCacheWrites.bookable], {
+            bestEffort: true,
+          });
+        }
+        if (pendingFlightCacheWrites.modeled.length > 0) {
+          await upsertModeledFlightsBatch(pool, [...pendingFlightCacheWrites.modeled], {
+            bestEffort: true,
+          });
+        }
+      } catch {
+        // Best-effort write-through cache
+      }
+    });
+  }
 
   if (v3Options.utilityVersion === 'v3') {
     const tV3Start = performance.now();

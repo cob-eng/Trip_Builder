@@ -8,14 +8,11 @@ import {
   type FlightCacheLookupKey,
   type UpsertFlightArcInput,
 } from '@tripbuilder/db';
-import {
-  DuffelFlightsAdapter,
-  isRefreshPausedFromEnv,
-  TravelpayoutsFlightsAdapter,
-} from '@tripbuilder/workers';
+import { isRefreshPausedFromEnv } from '@tripbuilder/workers';
 import { getCityIata } from '@/lib/city-iata';
 import officialCorridorHopsRaw from '@/lib/official-corridor-hops.json';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { getSharedFlightProviders } from '@/lib/shared-flight-providers';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -63,7 +60,23 @@ const IATA_RE = /^[A-Z]{3}$/;
 function safeHttpUrl(raw: string | null | undefined): string | undefined {
   if (!raw) return undefined;
   const trimmed = raw.trim();
-  return /^https?:\/\//i.test(trimmed) ? trimmed : undefined;
+  if (!/^https?:\/\//i.test(trimmed)) return undefined;
+  try {
+    const host = new URL(trimmed).hostname.toLowerCase();
+    if (host === 'api.travelpayouts.com') return undefined;
+    return trimmed;
+  } catch {
+    return undefined;
+  }
+}
+
+function googleFlightsOutboundUrl(item: HopPriceRequestItem): string {
+  const from = item.originIata ?? item.fromCityId;
+  const to = item.destinationIata ?? item.toCityId;
+  const q = item.returnDate
+    ? `Flights from ${from} to ${to} on ${item.departDate} through ${item.returnDate}`
+    : `Flights from ${from} to ${to} on ${item.departDate}`;
+  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`;
 }
 
 function findCorridorHop(fromCityId: string, toCityId: string): OfficialCorridorHop | undefined {
@@ -123,10 +136,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const toCityId = typeof rec.toCityId === 'string' ? rec.toCityId.trim().slice(0, 64) : '';
     const departDate = typeof rec.departDate === 'string' ? rec.departDate.trim() : '';
     if (!id || !fromCityId || !toCityId || !ISO_DATE_RE.test(departDate)) continue;
-    const returnDate =
+    const rawReturnDate =
       typeof rec.returnDate === 'string' && ISO_DATE_RE.test(rec.returnDate.trim())
         ? rec.returnDate.trim()
         : null;
+    const returnDate = rawReturnDate && rawReturnDate >= departDate ? rawReturnDate : null;
     const originIata =
       typeof rec.originIata === 'string' && IATA_RE.test(rec.originIata.trim().toUpperCase())
         ? rec.originIata.trim().toUpperCase()
@@ -158,8 +172,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const refreshPaused = isRefreshPausedFromEnv();
   const hasDb = Boolean(process.env['DATABASE_URL']?.trim());
-  const duffel = new DuffelFlightsAdapter();
-  const travelpayouts = new TravelpayoutsFlightsAdapter();
+  const { duffel, travelpayouts } = getSharedFlightProviders();
   const liveEnabled = !refreshPaused && (duffel.isConfigured() || travelpayouts.isConfigured());
 
   const tCorridorStart = performance.now();
@@ -230,7 +243,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             status: 'live',
             fareUsd: Math.round(bookHit.totalCents / 100),
             source: bookHit.source,
-            sourceUrl: safeHttpUrl(bookHit.deepLinkUrl),
+            sourceUrl: safeHttpUrl(bookHit.deepLinkUrl) ?? googleFlightsOutboundUrl(item),
             checkedAt: bookHit.observedAt.toISOString().slice(0, 10),
             leads: [bookHit.carrierCode ? `Carrier ${bookHit.carrierCode}` : bookHit.source],
           });
@@ -252,7 +265,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             status: 'cached',
             fareUsd: Math.round(modHit.totalCents / 100),
             source: modHit.source,
-            sourceUrl: safeHttpUrl(modHit.deepLinkUrl),
+            sourceUrl: safeHttpUrl(modHit.deepLinkUrl) ?? googleFlightsOutboundUrl(item),
             checkedAt: modHit.observedAt.toISOString().slice(0, 10),
             leads: [modHit.source],
           });
@@ -276,6 +289,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const tLiveFlightStart = performance.now();
   const bookableToCache: UpsertFlightArcInput[] = [];
   const modeledToCache: UpsertFlightArcInput[] = [];
+  const gapReasonsById = new Map<string, string>();
 
   if (liveEnabled && unresolvedForLive.length > 0) {
     await Promise.allSettled(
@@ -302,7 +316,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             if (res.kind === 'observation' && res.observation.valueCents > 0) {
               const obs = res.observation;
               const nowIso = new Date().toISOString();
-              const safeDeepLink = safeHttpUrl(obs.deepLink);
+              const safeDeepLink = safeHttpUrl(obs.deepLink) ?? googleFlightsOutboundUrl(item);
               resolvedMap.set(item.id, {
                 id: item.id,
                 status: 'live',
@@ -323,7 +337,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
                 totalCents: obs.valueCents,
                 currencyCode: 'USD',
                 taxInclusive: true,
-                deepLinkUrl: safeDeepLink ?? 'https://app.duffel.com',
+                deepLinkUrl: safeDeepLink,
                 source: obs.sourceLabel,
                 observedAt: nowIso,
                 staleAfterHours: 1,
@@ -351,7 +365,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
               const pax = item.travelers ?? 2;
               const totalCents = lead.valueCents * pax;
               const nowIso = new Date().toISOString();
-              const safeLeadUrl = safeHttpUrl(lead.deepLink) ?? safeHttpUrl(lead.sourceUrl);
+              const safeLeadUrl = safeHttpUrl(lead.deepLink) ?? googleFlightsOutboundUrl(item);
               resolvedMap.set(item.id, {
                 id: item.id,
                 status: 'cached',
@@ -374,14 +388,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
                 currencyCode: 'USD',
                 carrierCode: lead.airline.slice(0, 8),
                 taxInclusive: false,
-                deepLinkUrl: safeLeadUrl ?? null,
+                deepLinkUrl: safeLeadUrl,
                 source: lead.source,
                 observedAt: nowIso,
                 staleAfterHours: 24,
               });
+            } else if (tpRes.status === 'rate_limited' || tpRes.status === 'gap') {
+              gapReasonsById.set(item.id, tpRes.detail);
             }
           } catch {
-            // Leave honest gap
+            gapReasonsById.set(
+              item.id,
+              `Travelpayouts lookup timed out for ${item.originIata}->${item.destinationIata}; verify direct carrier fare.`,
+            );
           }
         }
       }),
@@ -413,11 +432,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       status: 'gap',
       fareUsd: null,
       source: 'Direct carrier check required',
+      sourceUrl: googleFlightsOutboundUrl(item),
       checkedAt: new Date().toISOString().slice(0, 10),
       gapReason: refreshPaused
         ? 'Live flight pricing paused (REFRESH_PAUSED=true) and no cached flight/rail quote on this corridor.'
-        : 'Add TRAVELPAYOUTS_API_TOKEN or DUFFEL_API_KEY in Vercel to price flight hops live.',
-      leads: ['Verify direct carrier fare or add Travelpayouts/Duffel token'],
+        : !liveEnabled
+          ? 'Add TRAVELPAYOUTS_API_TOKEN or DUFFEL_API_KEY in Vercel to price flight hops live.'
+          : (gapReasonsById.get(item.id) ??
+            'No cached Travelpayouts lead found for this route/window; verify direct carrier fare.'),
+      leads: !liveEnabled
+        ? ['Verify direct carrier fare or add Travelpayouts/Duffel token']
+        : ['Verify direct carrier fare or add DUFFEL_API_KEY for live exact-date quotes'],
     };
   });
 

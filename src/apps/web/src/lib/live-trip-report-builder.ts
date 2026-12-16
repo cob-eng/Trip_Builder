@@ -3,6 +3,7 @@ import {
   readFreshBookableFlights,
   readFreshModeledFlights,
   type FlightCacheLookupKey,
+  type UpsertFlightArcInput,
 } from '@tripbuilder/db';
 import {
   addDaysIso,
@@ -26,12 +27,11 @@ import {
   type TransportHop,
 } from '@tripbuilder/ui';
 import {
-  DuffelFlightsAdapter,
   isRefreshPausedFromEnv,
   LiteApiHotelsAdapter,
-  TravelpayoutsFlightsAdapter,
   type ParsedDreamIntent,
 } from '@tripbuilder/workers';
+import { getSharedFlightProviders } from './shared-flight-providers';
 import { getCityIata } from './city-iata';
 import explore110DetailsRaw from './explore110-details.json';
 import officialCorridorHopsRaw from './official-corridor-hops.json';
@@ -178,6 +178,35 @@ export interface LiveTripReportBuildResult {
   readonly tripReport: RobbieTripModel;
   readonly dataFreshness: DataFreshnessSummary;
   readonly timingMs: LiveTripReportTimingMs;
+  readonly pendingFlightCacheWrites: {
+    readonly bookable: readonly UpsertFlightArcInput[];
+    readonly modeled: readonly UpsertFlightArcInput[];
+  };
+}
+
+function safeUserBookingUrl(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return undefined;
+  try {
+    const host = new URL(trimmed).hostname.toLowerCase();
+    if (host === 'api.travelpayouts.com') return undefined;
+    return trimmed;
+  } catch {
+    return undefined;
+  }
+}
+
+function googleFlightsSearchUrl(args: {
+  readonly originLabel: string;
+  readonly destLabel: string;
+  readonly departDate: string;
+  readonly returnDate?: string | null | undefined;
+}): string {
+  const q = args.returnDate
+    ? `Flights from ${args.originLabel} to ${args.destLabel} on ${args.departDate} through ${args.returnDate}`
+    : `One-way flights from ${args.originLabel} to ${args.destLabel} on ${args.departDate}`;
+  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`;
 }
 
 interface ResolvedHotelRow {
@@ -1035,7 +1064,7 @@ export async function buildLiveTripReport(
               status: 'cached',
               fareUsd: Math.round(arc.totalCents / 100),
               source: arc.source,
-              url: arc.deepLinkUrl ?? undefined,
+              url: safeUserBookingUrl(arc.deepLinkUrl),
               checkedAt: arc.observedAt.toISOString().slice(0, 10),
             });
           }
@@ -1048,7 +1077,7 @@ export async function buildLiveTripReport(
               status: 'live',
               fareUsd: Math.round(arc.totalCents / 100),
               source: arc.source,
-              url: arc.deepLinkUrl ?? undefined,
+              url: safeUserBookingUrl(arc.deepLinkUrl),
               checkedAt: arc.observedAt.toISOString().slice(0, 10),
             });
           }
@@ -1059,79 +1088,218 @@ export async function buildLiveTripReport(
     }
   }
 
-  // Optional bounded live gateway flight read-through ONLY when explicitly unpaused + flight key configured
+  // Optional bounded parallel live flight read-through (gateway + uncached inter-city flight hops)
+  // ONLY runs when REFRESH_PAUSED=false AND DUFFEL_API_KEY or TRAVELPAYOUTS_API_TOKEN is configured.
+  const bookableToCache: UpsertFlightArcInput[] = [];
+  const modeledToCache: UpsertFlightArcInput[] = [];
+  const { duffel, travelpayouts } = getSharedFlightProviders();
+  const flightLiveActive = !refreshPaused && (duffel.isConfigured() || travelpayouts.isConfigured());
   const gatewayRouteKey =
     originIata && primaryDestIata ? `${originIata}->${primaryDestIata}:${answers.startDate}` : null;
-  if (
-    !refreshPaused &&
-    gatewayRouteKey &&
-    originIata &&
-    primaryDestIata &&
-    originIata !== primaryDestIata &&
-    !arcByRoute.has(gatewayRouteKey)
-  ) {
-    const duffel = new DuffelFlightsAdapter();
-    const travelpayouts = new TravelpayoutsFlightsAdapter();
-    if (duffel.isConfigured() || travelpayouts.isConfigured()) {
-      const tLiveFlightStart = performance.now();
-      let resolvedLive = false;
-      if (duffel.isConfigured() && primaryStop) {
-        try {
-          const dRes = await duffel.fetch(
-            {
-              cityId: originIata,
-              destinationCityId: primaryStop.cityId,
-              originIata,
-              destinationIata: primaryDestIata,
-              component: 'flight',
-              departDate: answers.startDate,
-              returnDate: answers.endDate,
-              travelers: answers.travelers,
-              currency: 'USD',
-            },
-            AbortSignal.timeout(LIVE_API_TIMEOUT_MS),
-          );
-          if (dRes.kind === 'observation' && dRes.observation.valueCents > 0) {
-            arcByRoute.set(gatewayRouteKey, {
-              status: 'live',
-              fareUsd: Math.round(dRes.observation.valueCents / 100),
-              source: dRes.observation.sourceLabel,
-              url: dRes.observation.deepLink ?? undefined,
-              checkedAt: new Date().toISOString().slice(0, 10),
-            });
-            resolvedLive = true;
-          }
-        } catch {
-          // Fall through cleanly to Travelpayouts or honest gap
-        }
-      }
-      if (!resolvedLive && travelpayouts.isConfigured()) {
-        try {
-          const tpRes = await travelpayouts.searchIndicativeLeads({
-            originIata,
-            destinationIata: primaryDestIata,
-            departDate: answers.startDate,
-            returnDate: answers.endDate,
-            currency: 'USD',
-            limit: 3,
-            signal: AbortSignal.timeout(LIVE_API_TIMEOUT_MS),
-          });
-          if (tpRes.status === 'ok' && tpRes.rows.length > 0) {
-            const lead = tpRes.rows[0]!;
-            arcByRoute.set(gatewayRouteKey, {
-              status: 'cached',
-              fareUsd: Math.round((lead.valueCents * answers.travelers) / 100),
-              source: lead.source,
-              url: lead.deepLink ?? lead.sourceUrl ?? undefined,
-              checkedAt: lead.fetchedAt.slice(0, 10),
-            });
-          }
-        } catch {
-          // Leave honest gap
-        }
-      }
-      liveApiMsTotal += performance.now() - tLiveFlightStart;
+
+  interface LiveFlightLegTask {
+    readonly routeKey: string;
+    readonly fromCityId: string;
+    readonly toCityId: string;
+    readonly originIata: string;
+    readonly destinationIata: string;
+    readonly departDate: string;
+    readonly returnDate: string | null;
+    readonly component: 'flight' | 'hop';
+    readonly outboundFallbackUrl: string;
+  }
+
+  const liveFlightTasks: LiveFlightLegTask[] = [];
+  const queuedRouteKeys = new Set<string>();
+
+  if (flightLiveActive) {
+    // Check whether an IAD/unspecified query already has a verified bundled/DB baseline flight across stops
+    const hasBundledIadBaseline =
+      (!originIata || originIata === 'IAD') &&
+      stops.some((candidateStop) => {
+        const cBundle = dbLookup.byCity.get(candidateStop.cityId);
+        return (
+          (cBundle?.flights.length ?? 0) > 0 ||
+          loadBundledFlightsForCity(candidateStop.cityId, answers.startDate).length > 0
+        );
+      });
+
+    if (
+      gatewayRouteKey &&
+      originIata &&
+      primaryDestIata &&
+      primaryStop &&
+      originIata !== primaryDestIata &&
+      !arcByRoute.has(gatewayRouteKey) &&
+      !hasBundledIadBaseline
+    ) {
+      queuedRouteKeys.add(gatewayRouteKey);
+      liveFlightTasks.push({
+        routeKey: gatewayRouteKey,
+        fromCityId: originIata,
+        toCityId: primaryStop.cityId,
+        originIata,
+        destinationIata: primaryDestIata,
+        departDate: answers.startDate,
+        returnDate: answers.endDate,
+        component: 'flight',
+        outboundFallbackUrl: googleFlightsSearchUrl({
+          originLabel: originIata,
+          destLabel: primaryDestIata,
+          departDate: answers.startDate,
+          returnDate: answers.endDate,
+        }),
+      });
     }
+
+    for (let idx = 0; idx < stops.length - 1; idx++) {
+      if (liveFlightTasks.length >= 4) break;
+      const curStop = stops[idx]!;
+      const nextStop = stops[idx + 1]!;
+      const dbHops = dbLookup.byCity.get(curStop.cityId)?.hops ?? [];
+      if (dbHops.some((h) => h.toCityId === nextStop.cityId)) continue;
+      if (findBundledCorridorHop(curStop.cityId, nextStop.cityId)) continue;
+      if (
+        curStop.cityId === 'lisbon' &&
+        nextStop.cityId === 'athens' &&
+        SAMPLE_LISBON_ATHENS_TRIP.hops.some((h) => h.id === 'hop-lis-ath' && h.fareUsd !== null)
+      ) {
+        continue;
+      }
+      const fromIata = getCityIata(curStop.cityId);
+      const toIata = getCityIata(nextStop.cityId);
+      const hopDate = stopWindows[idx]!.checkOut;
+      if (!fromIata || !toIata || fromIata === toIata) continue;
+      const rKey = `${fromIata}->${toIata}:${hopDate}`;
+      if (arcByRoute.has(rKey) || queuedRouteKeys.has(rKey)) continue;
+      queuedRouteKeys.add(rKey);
+      liveFlightTasks.push({
+        routeKey: rKey,
+        fromCityId: curStop.cityId,
+        toCityId: nextStop.cityId,
+        originIata: fromIata,
+        destinationIata: toIata,
+        departDate: hopDate,
+        returnDate: null,
+        component: 'hop',
+        outboundFallbackUrl: googleFlightsSearchUrl({
+          originLabel: fromIata,
+          destLabel: toIata,
+          departDate: hopDate,
+        }),
+      });
+    }
+  }
+
+  if (liveFlightTasks.length > 0) {
+    const tLiveFlightStart = performance.now();
+    await Promise.allSettled(
+      liveFlightTasks.map(async (task) => {
+        let resolvedLive = false;
+        if (duffel.isConfigured()) {
+          try {
+            const dRes = await duffel.fetch(
+              {
+                cityId: task.fromCityId,
+                destinationCityId: task.toCityId,
+                originIata: task.originIata,
+                destinationIata: task.destinationIata,
+                component: task.component,
+                departDate: task.departDate,
+                returnDate: task.returnDate,
+                travelers: answers.travelers,
+                currency: 'USD',
+              },
+              AbortSignal.timeout(LIVE_API_TIMEOUT_MS),
+            );
+            if (dRes.kind === 'observation' && dRes.observation.valueCents > 0) {
+              const obs = dRes.observation;
+              const nowIso = new Date().toISOString();
+              const safeUrl = safeUserBookingUrl(obs.deepLink) ?? task.outboundFallbackUrl;
+              arcByRoute.set(task.routeKey, {
+                status: 'live',
+                fareUsd: Math.round(obs.valueCents / 100),
+                source: obs.sourceLabel,
+                url: safeUrl,
+                checkedAt: nowIso.slice(0, 10),
+              });
+              bookableToCache.push({
+                originIata: task.originIata,
+                destinationIata: task.destinationIata,
+                departLocalDate: task.departDate,
+                arrivalLocalDate: obs.arrivalLocalDate ?? task.departDate,
+                returnLocalDate: task.returnDate,
+                passengers: answers.travelers,
+                stopsBucket: 'nonstop',
+                totalCents: obs.valueCents,
+                currencyCode: 'USD',
+                taxInclusive: true,
+                deepLinkUrl: safeUrl,
+                source: obs.sourceLabel,
+                observedAt: nowIso,
+                staleAfterHours: 1,
+              });
+              resolvedLive = true;
+            }
+          } catch {
+            // Fall through cleanly to Travelpayouts or honest gap
+          }
+        }
+
+        if (!resolvedLive && travelpayouts.isConfigured()) {
+          try {
+            const tpRes = await travelpayouts.searchIndicativeLeads({
+              originIata: task.originIata,
+              destinationIata: task.destinationIata,
+              departDate: task.departDate,
+              returnDate: task.returnDate ?? undefined,
+              currency: 'USD',
+              limit: 3,
+              signal: AbortSignal.timeout(LIVE_API_TIMEOUT_MS),
+            });
+            if (tpRes.status === 'ok' && tpRes.rows.length > 0) {
+              const lead = tpRes.rows[0]!;
+              const totalCents = lead.valueCents * answers.travelers;
+              const nowIso = new Date().toISOString();
+              const safeUrl = safeUserBookingUrl(lead.deepLink) ?? task.outboundFallbackUrl;
+              arcByRoute.set(task.routeKey, {
+                status: 'cached',
+                fareUsd: Math.round(totalCents / 100),
+                source: lead.source,
+                url: safeUrl,
+                checkedAt: lead.fetchedAt.slice(0, 10),
+              });
+              modeledToCache.push({
+                originIata: task.originIata,
+                destinationIata: task.destinationIata,
+                departLocalDate: task.departDate,
+                arrivalLocalDate: task.departDate,
+                returnLocalDate: task.returnDate,
+                passengers: answers.travelers,
+                stopsBucket:
+                  lead.transfers === 0
+                    ? 'nonstop'
+                    : lead.transfers === 1
+                      ? 'one_stop'
+                      : 'multi_stop',
+                stops: lead.transfers,
+                totalCents,
+                currencyCode: 'USD',
+                carrierCode: lead.airline.slice(0, 8),
+                taxInclusive: false,
+                deepLinkUrl: safeUrl,
+                source: lead.source,
+                observedAt: nowIso,
+                staleAfterHours: 24,
+              });
+            }
+          } catch {
+            // Leave honest gap
+          }
+        }
+      }),
+    );
+    liveApiMsTotal += performance.now() - tLiveFlightStart;
   }
 
   const flightLookupMs = Math.round(performance.now() - tFlightStart);
@@ -1434,8 +1602,9 @@ export async function buildLiveTripReport(
           title: `Gateway flight: ${originLabel} → ${stop.cityName}`,
           detail: nonIadNote,
           affectedItem: `${originLabel} → ${stop.cityName}`,
-          actionHint:
-            'Configure DUFFEL_API_KEY / TRAVELPAYOUTS_API_TOKEN (and lift REFRESH_PAUSED) or click Search live flights',
+          actionHint: flightLiveActive
+            ? 'No recent Travelpayouts lead found for this gateway window; click Search live flights to check carrier fares.'
+            : 'Configure DUFFEL_API_KEY / TRAVELPAYOUTS_API_TOKEN (and lift REFRESH_PAUSED) or click Search live flights',
         });
       }
     }
@@ -1458,6 +1627,12 @@ export async function buildLiveTripReport(
         fromIata && toIata
           ? arcByRoute.get(`${fromIata}->${toIata}:${checkOut}`)
           : undefined;
+
+      const interCityOutboundUrl = googleFlightsSearchUrl({
+        originLabel: fromIata ?? stop.cityName,
+        destLabel: toIata ?? nextStop.cityName,
+        departDate: checkOut,
+      });
 
       if (matchedHop) {
         if (matchedHop.truthLabel === 'live') liveCount += 1;
@@ -1505,7 +1680,7 @@ export async function buildLiveTripReport(
           fareUsd: cachedFlightArc.fareUsd,
           truthLabel: cachedFlightArc.status,
           source: cachedFlightArc.source,
-          sourceUrl: cachedFlightArc.url,
+          sourceUrl: cachedFlightArc.url ?? interCityOutboundUrl,
           checkedAt: cachedFlightArc.checkedAt,
           leads: [`${fromIata} -> ${toIata} (${cachedFlightArc.source})`],
         });
@@ -1532,8 +1707,11 @@ export async function buildLiveTripReport(
           fareUsd: null,
           truthLabel: 'gap',
           source: 'Direct carrier check required',
-          checkedAt: '2026-12-15',
-          gapReason: `Inter-city ${sameCountry ? 'rail' : 'regional flight'} fare between ${stop.cityName} and ${nextStop.cityName} not yet cached.`,
+          sourceUrl: sameCountry ? undefined : interCityOutboundUrl,
+          checkedAt: new Date().toISOString().slice(0, 10),
+          gapReason: flightLiveActive
+            ? `No cached ${sameCountry ? 'rail' : 'flight'} fare lead found between ${stop.cityName} and ${nextStop.cityName} for ${checkOut}.`
+            : `Inter-city ${sameCountry ? 'rail' : 'regional flight'} fare between ${stop.cityName} and ${nextStop.cityName} not yet cached.`,
           leads: [
             sameCountry
               ? 'Check national rail operator ~60–90 days prior'
@@ -1546,7 +1724,9 @@ export async function buildLiveTripReport(
           title: `Transfer: ${stop.cityName} → ${nextStop.cityName}`,
           detail: `Inter-city transfer between ${stop.cityName} and ${nextStop.cityName} is unpriced in cache and excluded from the verified cash total.`,
           affectedItem: `${stop.cityName} → ${nextStop.cityName}`,
-          actionHint: 'Verify carrier fare live or connect DUFFEL_API_KEY',
+          actionHint: flightLiveActive
+            ? 'Click Search live flights on the hop card or connect DUFFEL_API_KEY for exact-date airline quotes'
+            : 'Verify carrier fare live or connect DUFFEL_API_KEY / TRAVELPAYOUTS_API_TOKEN',
         });
       }
     }
@@ -1718,6 +1898,10 @@ export async function buildLiveTripReport(
       flightLookupMs,
       liveApiMs: Math.round(liveApiMsTotal),
       reportBuildMs: Math.round(performance.now() - tReportStart),
+    },
+    pendingFlightCacheWrites: {
+      bookable: bookableToCache,
+      modeled: modeledToCache,
     },
   };
 }

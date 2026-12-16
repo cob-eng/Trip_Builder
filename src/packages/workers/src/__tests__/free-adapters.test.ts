@@ -540,9 +540,242 @@ describe('Key-Gated Adapters (Fail-Closed portal_gated + Parsed Guardrails)', ()
     assert.equal(leads.rows.length, 1);
     const row = leads.rows[0]!;
     assert.equal(row.valueCents, 68400);
+    assert.equal(row.matchGranularity, 'exact_date');
     assert.equal(row.truthStatus, 'cached');
     assert.equal(row.bookability, 'indicative_lead');
     assert.equal(row.quarantinedFromBookableTotals, true);
+  });
+
+  it('Travelpayouts falls back to YYYY-MM month window and picks closest date lead', async () => {
+    const seenUrls: string[] = [];
+    const adapter = new TravelpayoutsFlightsAdapter({
+      apiToken: 'tp-test-token',
+      isRefreshPaused: () => false,
+      fetchFn: async (input) => {
+        const url = String(input);
+        seenUrls.push(url);
+        if (url.includes('departure_at=2027-06-03')) {
+          return jsonResponse({ success: true, currency: 'usd', data: [] });
+        }
+        return jsonResponse({
+          success: true,
+          currency: 'usd',
+          data: [
+            {
+              origin: 'JFK',
+              destination: 'LHR',
+              airline: 'VS',
+              departure_at: '2027-06-22T20:00:00Z',
+              return_at: '2027-06-29T10:00:00Z',
+              transfers: 0,
+              price: 410,
+              link: '/search/JFK2206LHR29061',
+            },
+            {
+              origin: 'JFK',
+              destination: 'LHR',
+              airline: 'EI',
+              departure_at: '2027-06-05T18:00:00Z',
+              return_at: '2027-06-15T12:00:00Z',
+              transfers: 1,
+              price: 455,
+              link: '/search/JFK0506LHR15061',
+            },
+          ],
+        });
+      },
+    });
+
+    const res = await adapter.searchIndicativeLeads({
+      originIata: 'JFK',
+      destinationIata: 'LHR',
+      departDate: '2027-06-03',
+      returnDate: '2027-06-13',
+    });
+    assert.equal(res.status, 'ok');
+    assert.equal(seenUrls.length, 2);
+    assert.match(seenUrls[0]!, /departure_at=2027-06-03&.*return_at=2027-06-13/);
+    assert.match(seenUrls[1]!, /departure_at=2027-06&.*return_at=2027-06/);
+    assert.equal(res.rows[0]!.matchGranularity, 'month_window');
+    assert.equal(res.rows[0]!.airline, 'EI');
+    assert.equal(res.rows[0]!.valueCents, 45500);
+    assert.equal(res.rows[0]!.truthStatus, 'cached');
+    assert.equal(res.rows[0]!.bookability, 'indicative_lead');
+    assert.equal(res.rows[0]!.quarantinedFromBookableTotals, true);
+  });
+
+  it('Travelpayouts falls back to parallel split one-way legs and sums fares when roundtrip month returns empty', async () => {
+    const adapter = new TravelpayoutsFlightsAdapter({
+      apiToken: 'tp-test-token',
+      isRefreshPaused: () => false,
+      fetchFn: async (input) => {
+        const u = new URL(String(input));
+        const hasReturn = u.searchParams.has('return_at');
+        if (hasReturn) {
+          return jsonResponse({ success: true, currency: 'usd', data: [] });
+        }
+        const orig = u.searchParams.get('origin');
+        const dest = u.searchParams.get('destination');
+        if (orig === 'JFK' && dest === 'LIS') {
+          return jsonResponse({
+            success: true,
+            currency: 'usd',
+            data: [
+              {
+                origin: 'JFK',
+                destination: 'LIS',
+                airline: 'TP',
+                departure_at: '2027-06-03T19:00:00Z',
+                transfers: 0,
+                price: 310,
+                link: '/search/JFK0306LIS1',
+              },
+            ],
+          });
+        }
+        if (orig === 'LIS' && dest === 'JFK') {
+          return jsonResponse({
+            success: true,
+            currency: 'usd',
+            data: [
+              {
+                origin: 'LIS',
+                destination: 'JFK',
+                airline: 'DL',
+                departure_at: '2027-06-13T11:00:00Z',
+                transfers: 1,
+                price: 340,
+                link: '/search/LIS1306JFK1',
+              },
+            ],
+          });
+        }
+        return jsonResponse({ success: true, currency: 'usd', data: [] });
+      },
+    });
+
+    const res = await adapter.searchIndicativeLeads({
+      originIata: 'JFK',
+      destinationIata: 'LIS',
+      departDate: '2027-06-03',
+      returnDate: '2027-06-13',
+    });
+    assert.equal(res.status, 'ok');
+    assert.equal(res.rows.length, 1);
+    assert.equal(res.rows[0]!.matchGranularity, 'split_one_way');
+    assert.equal(res.rows[0]!.valueCents, 65000);
+    assert.equal(res.rows[0]!.airline, 'TP/DL');
+    assert.equal(res.rows[0]!.transfers, 1);
+    assert.equal(res.rows[0]!.truthStatus, 'cached');
+    assert.equal(res.rows[0]!.bookability, 'indicative_lead');
+  });
+
+  it('Travelpayouts fails closed immediately on 401 and 429 without fallback calls', async () => {
+    let authCalls = 0;
+    const authFail = new TravelpayoutsFlightsAdapter({
+      apiToken: 'bad-token',
+      isRefreshPaused: () => false,
+      fetchFn: async () => {
+        authCalls += 1;
+        return new Response('Unauthorized', { status: 401 });
+      },
+    });
+    const r401 = await authFail.searchIndicativeLeads({
+      originIata: 'JFK',
+      destinationIata: 'LHR',
+      departDate: '2027-06-03',
+      returnDate: '2027-06-13',
+    });
+    assert.equal(r401.status, 'gap');
+    assert.equal(r401.gapReason, 'portal_gated');
+    assert.equal(authCalls, 1);
+
+    let limitCalls = 0;
+    const rateLimited = new TravelpayoutsFlightsAdapter({
+      apiToken: 'tp-test-token',
+      isRefreshPaused: () => false,
+      fetchFn: async () => {
+        limitCalls += 1;
+        return new Response('Too Many Requests', { status: 429, headers: { 'retry-after': '45' } });
+      },
+    });
+    const r429 = await rateLimited.searchIndicativeLeads({
+      originIata: 'JFK',
+      destinationIata: 'LHR',
+      departDate: '2027-06-03',
+      returnDate: '2027-06-13',
+    });
+    assert.equal(r429.status, 'rate_limited');
+    assert.equal(r429.retryAfterSeconds, 45);
+    assert.equal(limitCalls, 1);
+  });
+
+  it('Travelpayouts filters inverted split_one_way dates and records parallel 429 once', async () => {
+    // 1. Chronological filter: skip June 2 return when outbound is June 15; pair with June 18 return
+    const chronoAdapter = new TravelpayoutsFlightsAdapter({
+      apiToken: 'tp-test-token',
+      isRefreshPaused: () => false,
+      fetchFn: async (input) => {
+        const u = new URL(String(input));
+        if (u.searchParams.has('return_at')) {
+          return jsonResponse({ success: true, currency: 'usd', data: [] });
+        }
+        const orig = u.searchParams.get('origin');
+        if (orig === 'JFK') {
+          return jsonResponse({
+            success: true,
+            currency: 'usd',
+            data: [
+              { origin: 'JFK', destination: 'CDG', airline: 'AF', departure_at: '2027-06-15T18:00:00Z', price: 320, link: '/search/out' },
+            ],
+          });
+        }
+        return jsonResponse({
+          success: true,
+          currency: 'usd',
+          data: [
+            { origin: 'CDG', destination: 'JFK', airline: 'DL', departure_at: '2027-06-02T10:00:00Z', price: 250, link: '/search/bad' },
+            { origin: 'CDG', destination: 'JFK', airline: 'DL', departure_at: '2027-06-18T12:00:00Z', price: 360, link: '/search/ok' },
+          ],
+        });
+      },
+    });
+    const chronoRes = await chronoAdapter.searchIndicativeLeads({
+      originIata: 'JFK',
+      destinationIata: 'CDG',
+      departDate: '2027-06-15',
+      returnDate: '2027-06-18',
+    });
+    assert.equal(chronoRes.status, 'ok');
+    assert.equal(chronoRes.rows[0]!.valueCents, 68000);
+    assert.equal(chronoRes.rows[0]!.returnAt, '2027-06-18T12:00:00Z');
+
+    // 2. Parallel split_one_way 429 on second leg wins over gap on first leg and counts 429 only once
+    const cooldowns = new ProviderCooldownTracker();
+    const parallel429 = new TravelpayoutsFlightsAdapter({
+      apiToken: 'tp-test-token',
+      cooldowns,
+      isRefreshPaused: () => false,
+      fetchFn: async (input) => {
+        const u = new URL(String(input));
+        if (u.searchParams.has('return_at')) {
+          return jsonResponse({ success: true, currency: 'usd', data: [] });
+        }
+        if (u.searchParams.get('origin') === 'JFK') {
+          return new Response('Bad Gateway', { status: 502 });
+        }
+        return new Response('Too Many Requests', { status: 429, headers: { 'retry-after': '30' } });
+      },
+    });
+    const pRes = await parallel429.searchIndicativeLeads({
+      originIata: 'JFK',
+      destinationIata: 'CDG',
+      departDate: '2027-06-03',
+      returnDate: '2027-06-13',
+    });
+    assert.equal(pRes.status, 'rate_limited');
+    assert.equal(pRes.retryAfterSeconds, 30);
+    assert.equal(cooldowns.getSnapshot('travelpayouts').consecutive429s, 1);
   });
 
   it('Ticketmaster fails closed when key unset, parses events, and emits named gap when priceRanges absent', async () => {

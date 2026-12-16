@@ -456,3 +456,27 @@ RISK: gemini-4-hydrogen times out >240s live; fallback parser active. NEXT: pick
   - `python scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8)`.
   - Independent `code-reviewer`: **PASS** (all 3 `[WARNING]` hardening suggestions applied and re-verified).
 - **ROLLBACK TAG:** `known-good-2026-12-16-dogfood-fixes-and-hops` (prior: `known-good-2026-12-16-live-trip-report`).
+
+---
+
+## 2026-12-16 — Starting City/Airport Combobox, Origin Truth Rules & Live Flight-Pull Timing (`known-good-2026-12-16-starting-airport-and-flight-timing`)
+
+- **DONE:**
+  - Created shared 67-hub `STARTING_AIRPORT_CATALOG`, `searchStartingAirports`, `resolveStartingAirport`, and `formatStartingAirportLabel` in `src/packages/ui/src/airports.ts` (+ unit tests in `src/packages/ui/src/__tests__/airports.test.ts`).
+  - Upgraded Dream Builder's starting airport field (`DreamFlowWizard.tsx`, `robbie.css`) into an accessible searchable combobox supporting city names (`"Chicago"`, `"New York"`, `"Washington DC"`), aliases, formatted labels, and 3-letter IATA codes, with keyboard navigation, `44px` touch targets, Plan Code lossless round-trip, and active-query/hop summary display (`RobbieTripView.tsx` renders safe outbound `Check fare ↗` / `Search live flights ↗` links on hops).
+  - Enforced strict origin truth rules in `src/apps/web/src/lib/live-trip-report-builder.ts` and `src/apps/web/src/app/api/solve/route.ts`: non-IAD origins (`ORD`, `LAX`, `JFK`, etc.) only price via exact `flight_arc_cache`/live lookups or same-city `$0`, otherwise emitting honest `gap` (`fareUsd: null`) excluded from verified totals with a pre-filled outbound Google Flights search link and IAD shown only as an unsummed reference lead (never mislabeled or summed).
+  - Instrumented exact server-side `timingMs` stages across `POST /api/solve` (`totalMs`, `intentParseMs`, `solverMs`, `dbCacheReadMs`, `flightLookupMs`, `liveApiMs`, `reportBuildMs`) and `POST /api/hops/price` (`corridorLookupMs`, `dbFlightCacheMs`, `liveFlightApiMs`, `totalMs`).
+- **EVIDENCE:**
+  - `npm run build:vercel`: `exit 0` (`db:migrate`, `db:seed-cache` 110 cities / 1022 excursions / 1678 observations, Next.js 15.5.29 build).
+  - `npm run typecheck`: `exit 0` (all 6 workspaces).
+  - `npm run test`: `exit 0` (`149` passing tests: 15 db, 57 solver, 15 truth, 11 ui, 51 workers).
+  - `python scripts/verify/run_all.py --quiet`: `ALL VERIFICATION GATES PASSED (8/8)`.
+  - Independent `code-reviewer`: **PASS** (3 `[WARNING]` fixes applied and re-verified).
+  - **Live Vercel Production 5-Prompt Timing Benchmark (`https://trip-builder-delta.vercel.app`, deploy `dpl_FtwWzppt2tFWXF7wYdvprDG78Asu`, `45a11cd`, `REFRESH_PAUSED=true`):**
+    - Prompt 1a (`IAD -> London & Paris`, cold): wall `1025ms`, server `449ms` (`intentParse 241ms`, `solver 97ms`, `dbCacheRead 73ms`, `flightLookup 25ms`, `liveApi 0ms`), gateway `IAD -> Paris $1,861 [cached]`, hop `Paris -> London $110 [cached]`, `0` gaps.
+    - Prompt 1b (`IAD -> London & Paris`, repeat): wall `562ms`, server `395ms` (`intentParse 172ms`, `solver 81ms`, `dbCacheRead 98ms`, `flightLookup 35ms`, `liveApi 0ms`).
+    - Prompt 2 (`Chicago -> Tokyo & Kyoto`): resolved `ORD`, wall `8151ms`, server `8088ms` (`intentParse 8004ms` Gemini timeout -> deterministic fallback, `flightLookup 26ms`), gateway `Chicago (ORD) -> Tokyo (HND) GAP [gap]` (outbound search link ok), hop `Tokyo -> Kyoto $176 [cached]`; `/api/hops/price` (`ORD->HND`) `63ms` server (`60ms` DB).
+    - Prompt 3 (`LAX -> Rome & Florence`): resolved `LAX`, wall `529ms`, server `341ms` (`flightLookup 23ms`), gateway `Los Angeles (LAX) -> Rome (FCO) GAP [gap]`, hop `Rome -> Florence $118 [cached]`; `/api/hops/price` (`LAX->FCO`) `4ms` server (`3ms` DB).
+    - Prompt 4 (`New York -> Lisbon & Athens`): resolved `JFK`, wall `191ms`, server `109ms` (`flightLookup 3ms`), gateway `New York JFK (JFK) -> Lisbon (LIS) GAP [gap]`; `/api/hops/price` (`JFK->LIS`) `3ms` server (`3ms` DB).
+    - Prompt 5 (`from Washington DC -> Madrid & Barcelona`, field blank): prompt extracted `IAD`, wall `8155ms`, server `8095ms` (`intentParse 8004ms` Gemini timeout -> deterministic fallback, `flightLookup 29ms`), gateway `Washington Dulles (IAD) -> Madrid $2,068 [cached]`, hop `Madrid -> Barcelona $150 [cached]`; `/api/hops/price` (`MAD->BCN`) `1ms` server.
+- **ROLLBACK TAG:** `known-good-2026-12-16-starting-airport-and-flight-timing` (prior: `known-good-2026-12-16-dogfood-fixes-and-hops`).
