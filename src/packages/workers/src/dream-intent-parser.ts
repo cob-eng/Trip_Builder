@@ -29,7 +29,7 @@ export interface DreamIntentParserOptions {
   readonly apiKey?: string | undefined;
   /** Explicit opt-in flag (defaults to process.env.DREAM_LLM_ENABLED === 'true'). */
   readonly llmEnabled?: boolean | undefined;
-  /** Defaults to gemini-2.5-flash-lite (lightweight, fast, low-cost). */
+  /** Defaults to DREAM_LLM_MODEL or gemini-4-hydrogen (lightweight, fast, low-cost). */
   readonly model?: string | undefined;
   /** Defaults to https://generativelanguage.googleapis.com */
   readonly baseUrl?: string | undefined;
@@ -37,7 +37,7 @@ export interface DreamIntentParserOptions {
 }
 
 const DEFAULT_GEMINI_BASE = 'https://generativelanguage.googleapis.com';
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash-lite';
+const DEFAULT_GEMINI_MODEL = process.env.DREAM_LLM_MODEL?.trim() || 'gemini-4-hydrogen';
 const ALLOWED_LLM_HOSTS = ['generativelanguage.googleapis.com'] as const;
 
 const KNOWN_CITIES: ReadonlyArray<readonly [string, string]> = [

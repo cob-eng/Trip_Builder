@@ -60,7 +60,7 @@ test('parseDreamIntent uses lightweight Gemini Flash-Lite when enabled and falls
       ),
   });
   assert.equal(okRes.parserMode, 'llm_flash_lite');
-  assert.equal(okRes.modelUsed, 'gemini-2.5-flash-lite');
+  assert.equal(okRes.modelUsed, 'gemini-4-hydrogen');
   assert.deepEqual([...okRes.targetCities], ['Porto', 'Madrid']);
   assert.equal(okRes.budgetHint, 'value');
 
