@@ -10,20 +10,20 @@
 :root,
 .fc-shell,
 body.five-cities-page {
-  --bg: #FAF7F2;
+  --bg: #ffffff;
   --card: #ffffff;
-  --ink: #1A1A1A;
-  --mut: #4f5d66;
-  --line: #dde3e7;
-  --control-border: #7b8992;
-  --acc: #0E7C66;
+  --ink: #222222;
+  --mut: #5e5e5e;
+  --line: #ebebeb;
+  --control-border: #b0b0b0;
+  --acc: #d70466;
   --acc-ink: #ffffff;
-  --acc-soft: #e6f4f0;
-  --warn: #8a3b12;
-  --warn-soft: #fdf2ec;
-  --chip: #eceee9;
-  --shadow-sm: 0 1px 3px rgba(26, 26, 26, 0.06), 0 1px 2px rgba(26, 26, 26, 0.04);
-  --shadow-md: 0 6px 18px rgba(26, 26, 26, 0.09);
+  --acc-soft: #fff0f5;
+  --warn: #8a4b08;
+  --warn-soft: #fff8eb;
+  --chip: #f7f7f7;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.08);
   --radius: 16px;
 }
 
@@ -31,20 +31,20 @@ body.five-cities-page {
   :root,
   .fc-shell,
   body.five-cities-page {
-    --bg: #111618;
-    --card: #192125;
-    --ink: #f2f5f6;
-    --mut: #a8b6be;
-    --line: #2b383f;
-    --control-border: #637985;
-    --acc: #3ec9a7;
-    --acc-ink: #07241d;
-    --acc-soft: #13312b;
-    --warn: #f2a279;
-    --warn-soft: #321f17;
-    --chip: #222d33;
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
-    --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.42);
+    --bg: #121212;
+    --card: #1c1c1c;
+    --ink: #f5f5f5;
+    --mut: #b0b0b0;
+    --line: #2e2e2e;
+    --control-border: #5a5a5a;
+    --acc: #ff5a8a;
+    --acc-ink: #1a060d;
+    --acc-soft: #2e1520;
+    --warn: #f4b86a;
+    --warn-soft: #2c2114;
+    --chip: #242424;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
 }
 
@@ -456,17 +456,17 @@ body.five-cities-page,
 .fc-chip[aria-pressed="true"],
 .fc-shell button[aria-pressed="true"],
 .five-cities-page button[aria-pressed="true"] {
-  background: var(--acc);
-  color: var(--acc-ink);
-  border-color: var(--acc);
+  background: var(--ink);
+  color: var(--card);
+  border-color: var(--ink);
 }
 
 .fc-chip[aria-pressed="true"]:hover,
 .fc-shell button[aria-pressed="true"]:hover,
 .five-cities-page button[aria-pressed="true"]:hover {
-  background: var(--acc);
-  color: var(--acc-ink);
-  opacity: 0.92;
+  background: var(--ink);
+  color: var(--card);
+  opacity: 0.9;
 }
 
 .fc-nights-bar {
@@ -1092,13 +1092,14 @@ body.five-cities-page input[type="range"] {
 }
 
 .fc-report-banner {
-  background: var(--warn-soft);
-  border: 1px solid color-mix(in srgb, var(--warn) 38%, var(--line));
+  background: var(--chip);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 10px 12px;
-  font-size: 12px;
-  line-height: 1.45;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.5;
   text-align: left;
+  color: var(--mut);
 }
 
 .fc-report-nights {

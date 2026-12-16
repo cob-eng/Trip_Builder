@@ -300,3 +300,13 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
 - **VERIFICATION EVIDENCE:**
   - Live `GET /api/destinations/medellin` & `/api/destinations/lisbon`: HTTP `200`, 6 sample slots + excursions returned.
   - `npm.cmd run test` + `npm.cmd run typecheck` + `next build` (2.8s) + `python scripts/verify/run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8).`): exit `0`.
+
+---
+
+## 2026-12-15 21:24 EST — Clean Airbnb-Inspired Theme Polish (`known-good-2026-12-15-airbnb-theme`)
+
+- **DONE:**
+  - Updated `src/packages/ui/src/tokens/five-cities.css` and `src/packages/ui/src/tokens/robbie.css` to a unified, calmer Airbnb-inspired palette: crisp `#FFFFFF` canvas, `#222222` charcoal ink, `#5E5E5E` slate muted (`6.4:1` AA), `#EBEBEB` whisper hairlines, `#D70466` coral-rose accent (`5.7:1` AA), charcoal `#222222` active filter pills, neutral `#F7F7F7` freshness banners (replacing busy yellow/teal clash), and matching neutral dark mode (`#121212` / `#1C1C1C`).
+- **VERIFICATION EVIDENCE:**
+  - `node src/scripts/visual_qa_capture.mjs` (`2026-12-15-airbnb-theme`): **PASS** (`10/10` captures, `0` defects, `0px` overflow, `0` console errors across desktop `1280x800` & mobile `390x844`).
+  - `npm.cmd run test` + `next build` (2.6s) + `python scripts/verify/run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8).`): exit `0`.

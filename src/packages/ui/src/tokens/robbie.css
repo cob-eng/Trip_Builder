@@ -9,48 +9,48 @@
 
 .robbie-shell,
 body.robbie-page {
-  --bg: #f7f5f0;
+  --bg: #ffffff;
   --card: #ffffff;
-  --ink: #1c2b33;
-  --muted: #4c5e67;
-  --line: #e3ded2;
-  --control-border: #7c8b93;
-  --accent: #a93764;
+  --ink: #222222;
+  --muted: #5e5e5e;
+  --line: #ebebeb;
+  --control-border: #b0b0b0;
+  --accent: #d70466;
   --accent-ink: #ffffff;
-  --accent-soft: #fbeef3;
-  --sea: #14506e;
+  --accent-soft: #fff0f5;
+  --sea: #222222;
   --sea-ink: #ffffff;
-  --sea-soft: #e8f1f5;
-  --good: #166942;
-  --good-soft: #e6f4ec;
-  --warn: #8a5404;
-  --warn-soft: #fdf3e0;
-  --shadow-sm: 0 1px 3px rgba(28, 43, 51, 0.06), 0 1px 2px rgba(28, 43, 51, 0.04);
-  --shadow-md: 0 6px 16px rgba(28, 43, 51, 0.09);
-  --radius: 18px;
+  --sea-soft: #f7f7f7;
+  --good: #0b6e4f;
+  --good-soft: #edf7f2;
+  --warn: #8a4b08;
+  --warn-soft: #fff8eb;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.08);
+  --radius: 16px;
 }
 
 @media (prefers-color-scheme: dark) {
   .robbie-shell,
   body.robbie-page {
-    --bg: #10181d;
-    --card: #182329;
-    --ink: #edf2f4;
-    --muted: #a7b6bd;
-    --line: #2a3941;
-    --control-border: #637985;
-    --accent: #f08bb0;
-    --accent-ink: #180a10;
-    --accent-soft: #33202a;
-    --sea: #8fc6de;
-    --sea-ink: #0d1a22;
-    --sea-soft: #1b2e3a;
+    --bg: #121212;
+    --card: #1c1c1c;
+    --ink: #f5f5f5;
+    --muted: #b0b0b0;
+    --line: #2e2e2e;
+    --control-border: #5a5a5a;
+    --accent: #ff5a8a;
+    --accent-ink: #1a060d;
+    --accent-soft: #2e1520;
+    --sea: #e5e5e5;
+    --sea-ink: #121212;
+    --sea-soft: #242424;
     --good: #6fd3a3;
     --good-soft: #173326;
-    --warn: #f2c169;
-    --warn-soft: #332a17;
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
-    --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.4);
+    --warn: #f4b86a;
+    --warn-soft: #2c2114;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
 }
 
@@ -244,19 +244,20 @@ body.robbie-page [id] {
 }
 
 .banner {
-  margin: 14px auto 0;
+  margin: 16px auto 0;
   max-width: 700px;
-  background: var(--warn-soft);
-  border: 1px solid color-mix(in srgb, var(--warn) 38%, var(--line));
+  background: var(--sea-soft);
+  border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 11px 14px;
+  padding: 12px 16px;
   font-size: 0.88rem;
   text-align: left;
-  line-height: 1.48;
+  line-height: 1.5;
+  color: var(--muted);
 }
 
 .banner strong {
-  color: var(--warn);
+  color: var(--ink);
 }
 
 .nav {
