@@ -256,3 +256,12 @@ ConsoleErrors: 0 across /, /trips/demo, /explore, /dev/verify (only expected 404
   - `Canonical (Lisbon+Athens)`: HTTP `200`, `13ms`, `lisbon_athens_canonical`, 4 Pareto options (`Lisbon(4n)->Athens(4n) $3,373 estimate`).
 - **OBSERVED REFINEMENT OPPORTUNITY:** Broad region matching (`Americas`, `Asia`) paired distant cities (`Medellín->Boston`, `Tokyo+Kyoto->Delhi & Agra`); next refinement should use real lat/lon distance filtering from `MAP_PINS` / coordinates to keep multi-stop routes geographically coherent.
 - **GATES:** `npm.cmd run typecheck`, `npm.cmd run test`, `next build` (2.1s), `python scripts/verify/run_all.py --quiet` (`ALL VERIFICATION GATES PASSED (8/8).`): exit `0`.
+
+---
+
+## 2026-12-15 20:59 EST — Trip Documents Archive Unzip, Dedupe & Index (`docs/archive/`)
+
+- **VERIFIED & EXTRACTED:** `data/trip-documents-archive.zip` (`2,059,774` bytes, `ZoneId=YES`, readable) -> unzipped to `docs/archive/` (`209/209` files readable, `0` blocked: `1` root PDF, `15` `research_notes/*.md`, `193` `trip-optimizer-prototype/*`).
+- **GENERATED INDEX & DEDUPE:** `docs/archive/README.md` (read on demand only); exact SHA-256 dedupe confirmed all `9` `docs/sourcing/*.md` files are exact duplicates of `trip-optimizer-prototype/*.md`.
+- **PRIVACY & DECISIONS:** Privacy scan flagged `9` files in raw archive with personal/account/balance patterns; added `docs/archive/` and `docs/sourcing/` to `.gitignore` and logged `ADR-008` in `src/docs/DECISIONS.md`.
+- **GATES:** `python scripts/verify/run_all.py --quiet` -> `ALL VERIFICATION GATES PASSED (8/8).`

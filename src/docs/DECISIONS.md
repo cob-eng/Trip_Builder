@@ -31,3 +31,8 @@
   - **Traffic / Partner Gates:** Skyscanner Travel API (`>=100k MAU`), Travelpayouts Live & Kiwi (`>=50k MAU`), GetYourGuide API (`>=100k` visits), Viator Full API (Basic per-product only until Full approval), Hotelbeds Cache / RateHawk / Expedia Rapid / Booking Demand (contract/certification).
   - **ToS & Scraper Boundary:** Google Flights and Booking.com are **outbound verification links only** (never scrape). RapidAPI / SerpApi / SearchApi scrapers are prototype-grade only and not licensing-clean to sell on.
   - **Only free live no-MAU hotel API:** Nuitee Connect / LiteAPI (5,000:1 search-to-book; verify Price Index pricing discrepancy and ToS cache/display rights before production).
+
+## ADR-008: Trip Documents Archive On-Demand Reference & Privacy Boundary (`docs/archive/`)
+- **Status:** Adopted (`2026-12-15`); unzipped `data/trip-documents-archive.zip` (`2,059,774` bytes, `209/209` files readable, `0` blocked) to `docs/archive/` with generated compact index `docs/archive/README.md`.
+- **Token-Economy Rule:** Never inject `docs/archive/` wholesale; consult `docs/archive/README.md` first and read specific prototype specs/CSVs (`utility-function-optimization-summary.pdf`, `BOOKABILITY_PROOF.md`, `CITY_QUALITY_ZSCORE.md`, `COMBINATORICS_SOLVER.md`, `LLM_DEAL_RESEARCH_AGENT.md`, etc.) only on demand for the active ticket.
+- **Dedupe & Privacy:** Exact SHA-256 check confirmed all 9 `docs/sourcing/*.md` files are already duplicated inside `docs/archive/trip-optimizer-prototype/`; 9 archive files matched personal/account/balance patterns, so both `docs/archive/` and `docs/sourcing/` are gitignored to keep the repository 100% personal-data-free.

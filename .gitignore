@@ -25,6 +25,8 @@
 *.zip
 *.tar.gz
 data/explore110/
+docs/archive/
+docs/sourcing/
 
 # Node / Next.js / TypeScript build outputs (keeps src/dist/*.html offline demos tracked)
 node_modules/
