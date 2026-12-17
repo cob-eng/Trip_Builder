@@ -348,13 +348,9 @@ export function DreamFlowWizard({
         next.dates = 'Trip length between start and end date must be 7 to 21 nights.';
       }
     }
-    const parsedNights = Number.parseInt(nightsRaw, 10);
-    if (
-      nightsRaw.trim() === '' ||
-      !Number.isInteger(parsedNights) ||
-      parsedNights < 7 ||
-      parsedNights > 21
-    ) {
+    const trimmedNights = nightsRaw.trim();
+    const parsedNights = /^\d+$/.test(trimmedNights) ? Number(trimmedNights) : Number.NaN;
+    if (!Number.isInteger(parsedNights) || parsedNights < 7 || parsedNights > 21) {
       next.dates = 'Nights must be between 7 and 21.';
     }
     const parsedTrav = Number(travelersRaw);
@@ -760,8 +756,11 @@ export function DreamFlowWizard({
                       onChange={(e) => {
                         const nextStart = e.target.value;
                         setStartDate(nextStart);
-                        if (nextStart) {
-                          const syncedEnd = addDaysIsoClient(nextStart, nights);
+                        const trimmedN = nightsRaw.trim();
+                        const parsedN = /^\d+$/.test(trimmedN) ? Number(trimmedN) : Number.NaN;
+                        if (nextStart && Number.isInteger(parsedN) && parsedN >= 7 && parsedN <= 21) {
+                          const syncedEnd = addDaysIsoClient(nextStart, parsedN);
+                          setNights(parsedN);
                           setEndDate(syncedEnd);
                           if (fieldErrors.dates) {
                             setFieldErrors((prev) => ({
@@ -814,11 +813,16 @@ export function DreamFlowWizard({
                       min={7}
                       max={21}
                       className="robbie-input"
+                      aria-invalid={Boolean(fieldErrors.dates)}
+                      aria-describedby={
+                        fieldErrors.dates ? 'dream-dates-error' : undefined
+                      }
                       value={nightsRaw}
                       onChange={(e) => {
                         const raw = e.target.value;
                         setNightsRaw(raw);
-                        const parsed = Number.parseInt(raw, 10);
+                        const trimmed = raw.trim();
+                        const parsed = /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
                         if (Number.isInteger(parsed) && parsed >= 7 && parsed <= 21) {
                           setNights(parsed);
                           setEndDate(addDaysIsoClient(startDate, parsed));
@@ -831,13 +835,25 @@ export function DreamFlowWizard({
                         }
                       }}
                       onBlur={() => {
-                        const parsed = Number.parseInt(nightsRaw, 10);
-                        const clamped = Number.isInteger(parsed)
-                          ? Math.min(21, Math.max(7, parsed))
-                          : 10;
-                        setNights(clamped);
-                        setNightsRaw(String(clamped));
-                        setEndDate(addDaysIsoClient(startDate, clamped));
+                        const trimmed = nightsRaw.trim();
+                        const parsed = /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+                        if (!Number.isInteger(parsed) || parsed < 7 || parsed > 21) {
+                          // Never silently clamp out-of-range nights on blur: surface validation error instead (ISSUE-002)
+                          setFieldErrors((prev) => ({
+                            ...prev,
+                            dates: 'Nights must be between 7 and 21.',
+                          }));
+                          return;
+                        }
+                        setNights(parsed);
+                        setNightsRaw(String(parsed));
+                        setEndDate(addDaysIsoClient(startDate, parsed));
+                        if (fieldErrors.dates) {
+                          setFieldErrors((prev) => ({
+                            ...prev,
+                            dates: undefined,
+                          }));
+                        }
                       }}
                     />
                   </div>

@@ -2289,6 +2289,14 @@ export async function upsertPriceGapsBatch(
     const expiresDate = toTimestampDate(row.expiresAt, 'expiresAt');
     const observedMs = observedDate.getTime();
     if (observedMs > nowMs) {
+      if (
+        options.rejectFutureSkewBeyondMs !== undefined &&
+        observedMs - nowMs > options.rejectFutureSkewBeyondMs
+      ) {
+        throw new RangeError(
+          `observedAt (${observedDate.toISOString()}) exceeds max future skew of ${options.rejectFutureSkewBeyondMs}ms`,
+        );
+      }
       clampedFutureCount += 1;
     }
 
@@ -2441,4 +2449,102 @@ export async function readStage0CacheSnapshot(
       cooldowns,
     };
   });
+}
+
+// ============================================================================
+// Refresh Inflight Lease (Cross-Instance PgBouncer Transaction-Mode Safe)
+// ============================================================================
+
+export interface RefreshLeaseResult {
+  readonly acquiredKeys: readonly string[];
+  readonly contendedKeys: readonly string[];
+}
+
+const ACQUIRE_REFRESH_LEASES_SQL = `
+WITH input_rows AS (
+  SELECT DISTINCT lease_key
+  FROM jsonb_to_recordset($1::jsonb) AS x(lease_key TEXT)
+),
+upserted AS (
+  INSERT INTO refresh_inflight_lease (lease_key, holder_token, acquired_at, expires_at)
+  SELECT
+    i.lease_key,
+    $2::text,
+    NOW(),
+    NOW() + ($3::integer * INTERVAL '1 second')
+  FROM input_rows i
+  ON CONFLICT (lease_key) DO UPDATE SET
+    holder_token = EXCLUDED.holder_token,
+    acquired_at = EXCLUDED.acquired_at,
+    expires_at = EXCLUDED.expires_at
+  WHERE refresh_inflight_lease.expires_at <= NOW()
+     OR refresh_inflight_lease.holder_token = EXCLUDED.holder_token
+  RETURNING lease_key
+)
+SELECT lease_key FROM upserted`;
+
+const RELEASE_REFRESH_LEASES_SQL = `
+DELETE FROM refresh_inflight_lease
+WHERE holder_token = $1
+  AND lease_key = ANY($2::text[])
+RETURNING lease_key`;
+
+/**
+ * Atomically acquires short-lived refresh leases for a batch of lookup keys.
+ * Expired leases (expires_at <= NOW()) are cleanly reclaimed in the same SQL statement.
+ */
+export async function acquireRefreshLeases(
+  db: QueryExecutor,
+  leaseKeys: readonly string[],
+  holderToken: string,
+  ttlSeconds: number = 25,
+): Promise<RefreshLeaseResult> {
+  const token = normalizeNonEmpty(holderToken, 'holderToken');
+  if (!Number.isInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > 3600) {
+    throw new RangeError(`ttlSeconds must be an integer in 1..3600, got ${String(ttlSeconds)}`);
+  }
+  const uniqueKeys = Array.from(
+    new Set(leaseKeys.map((k) => normalizeNonEmpty(k, 'leaseKey'))),
+  ).sort(asciiCompare);
+
+  if (uniqueKeys.length === 0) {
+    return { acquiredKeys: [], contendedKeys: [] };
+  }
+
+  const payload = JSON.stringify(uniqueKeys.map((lease_key) => ({ lease_key })));
+  const { result } = await executeWithDeadlockRetry(() =>
+    db.query<{ lease_key: string }>(ACQUIRE_REFRESH_LEASES_SQL, [
+      payload,
+      token,
+      ttlSeconds,
+    ]),
+  );
+
+  const acquiredSet = new Set(result.rows.map((r) => String(r.lease_key)));
+  return {
+    acquiredKeys: uniqueKeys.filter((k) => acquiredSet.has(k)),
+    contendedKeys: uniqueKeys.filter((k) => !acquiredSet.has(k)),
+  };
+}
+
+/**
+ * Owner-safe lease release: deletes only leases held by the matching holderToken.
+ */
+export async function releaseRefreshLeases(
+  db: QueryExecutor,
+  leaseKeys: readonly string[],
+  holderToken: string,
+): Promise<number> {
+  const token = normalizeNonEmpty(holderToken, 'holderToken');
+  const uniqueKeys = Array.from(
+    new Set(leaseKeys.map((k) => normalizeNonEmpty(k, 'leaseKey'))),
+  );
+  if (uniqueKeys.length === 0) {
+    return 0;
+  }
+  const res = await db.query<{ lease_key: string }>(RELEASE_REFRESH_LEASES_SQL, [
+    token,
+    uniqueKeys,
+  ]);
+  return res.rowCount ?? res.rows.length;
 }

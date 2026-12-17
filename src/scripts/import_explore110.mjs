@@ -139,6 +139,13 @@ function main() {
       PHOTO_BLOCK.add(sm[1]);
     }
   }
+  const LOCAL_PHOTO_QUARANTINE = [
+    // ISSUE-003: off-topic Wikimedia ducks-crossing road sign (DSCN1439_Waiheke_Island_Ducks_Sign.jpg)
+    'thumb:d096-s0.webp',
+  ];
+  for (const ref of LOCAL_PHOTO_QUARANTINE) {
+    PHOTO_BLOCK.add(ref);
+  }
 
   // Extract EXC_DEMOTE rules (items demoted from defaultIncluded=true to addon)
   const EXC_DEMOTE = new Set();

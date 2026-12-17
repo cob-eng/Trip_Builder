@@ -213,7 +213,7 @@ export function buildExplore110DynamicRoute(
       matchedCards.push(hit);
       if (countryHit) {
         explicitCountryNames.add(norm(countryHit.country));
-      } else if (norm(hit.country) && promptNorm.includes(` ${norm(hit.country)} `)) {
+      } else if (norm(hit.country)) {
         explicitCountryNames.add(norm(hit.country));
       }
     }

@@ -51,18 +51,21 @@ jobs:
           cache: 'npm'
           cache-dependency-path: 'src/package-lock.json'
 
-      - name: Install dependencies & build @tripbuilder/db
+      - name: Install dependencies & build @tripbuilder/db + @tripbuilder/workers
         if: steps.check_secret.outputs.configured == 'true'
         working-directory: src
         run: |
           npm ci --no-audit --no-fund
           npm run build --workspace=@tripbuilder/db
+          npm run build --workspace=@tripbuilder/workers
 
       - name: Run tiered price cache pruner
         if: steps.check_secret.outputs.configured == 'true'
         working-directory: src
         env:
           DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
           SHOULD_REINDEX: ${{ inputs.reindex_brin == true || github.event.schedule == '37 4 * * 0' }}
         run: |
           if [ "$SHOULD_REINDEX" = "true" ]; then

@@ -38,6 +38,7 @@ import { buildExplore110DynamicRoute } from '@/lib/explore110-route-builder';
 import { buildLiveTripReport } from '@/lib/live-trip-report-builder';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { SUMMER_2027_110_DESTINATIONS } from '@/lib/sample-data';
+import { buildExploreCityProfileV3 } from '@/lib/v3-profile-builder';
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -308,21 +309,7 @@ function validateSolvePayload(
 }
 
 function buildCityProfileV3(city: CityNode): CityProfileV3 {
-  if (city.v3Profile !== undefined) {
-    return city.v3Profile;
-  }
-  const baseQ = Math.min(10, Math.max(3, city.qualityA));
-  const isIsland = city.isIsland === true;
-  return {
-    cityId: city.id,
-    foodScore: Math.min(10, Number((baseQ * 1.03).toFixed(2))),
-    sightsScore: Math.min(10, Number((baseQ * 0.98).toFixed(2))),
-    beachScore: isIsland ? Math.min(10, Number((baseQ * 1.02).toFixed(2))) : 0,
-    baseTau: city.tau,
-    cuisineFamily: city.country.trim().toLowerCase(),
-    archetype: isIsland ? 'resort' : 'urban_culinary',
-    tzOffsetHours: Math.round(city.lon / 15),
-  };
+  return buildExploreCityProfileV3(city);
 }
 
 function buildV3EnrichedGraph(baseGraph: SolverGraph): SolverGraph {
@@ -595,6 +582,221 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     SUMMER_2027_110_DESTINATIONS
   );
 
+  // Run Utility v3 path directly without repeating the redundant v2 marginals / 5-day sweep
+  if (v3Options.utilityVersion === 'v3') {
+    const v3Graph = buildV3EnrichedGraph(graph);
+    const v3Params = deriveV3Params(answers, v3Options.v3ParamOverrides);
+    const paretoV3Result = solveTripParetoFrontierV3(spec, v3Graph, {
+      utilityVersion: 'v3',
+      utilityV3Params: v3Params,
+      ...(v3Options.softBudgetCents !== undefined
+        ? { softBudgetCents: v3Options.softBudgetCents }
+        : {}),
+      beamWidth: 80,
+      maxResults: 5,
+    });
+    const budgetOptimalV3 = paretoV3Result.budgetOptimal ?? paretoV3Result.frontier[0] ?? null;
+    if (!budgetOptimalV3) {
+      return NextResponse.json(
+        {
+          error:
+            'No feasible itinerary matched those constraints. Try adjusting nights or selected cities.',
+        },
+        { status: 422 },
+      );
+    }
+
+    const solverMs = Math.round(performance.now() - tSolverStart);
+    const serializeParetoPoint = (
+      pt: (typeof paretoV3Result.frontier)[number]
+    ) => ({
+      alpha: pt.alpha,
+      totalCashCostCents: pt.totalCostCents,
+      modeledTotalUsd: Math.round(pt.totalCostCents / 100),
+      enjoymentUtils: Number(pt.enjoymentUtils.toFixed(2)),
+      netUtilityDollars: Number(pt.netUtilityDollars.toFixed(2)),
+      curvedUtilityDollars: Number(
+        (pt.curvedUtilityDollars ?? pt.netUtilityDollars).toFixed(2)
+      ),
+      stops: pt.itinerary.stops.map((s) => ({
+        cityId: s.cityId,
+        city: s.cityName,
+        nights: s.nights,
+        hotelCashCostUsd: s.hotelCostUsd,
+        selectedHotelKey: s.selectedHotelKey ?? null,
+      })),
+      breakdown: pt.breakdown,
+      truthLabel: 'estimate' as const,
+      quarantinedNote:
+        'Modeled Utility v3 estimate — perks & credits are evaluated in utility only and never netted into BookableMoney cash totals.',
+    });
+
+    const baselineCostV3 = Math.round(budgetOptimalV3.totalCostCents / 100);
+    const establishedSet = new Set(
+      (spec.establishedRoutes ?? []).map((r) => r.join('->'))
+    );
+    const paretoFrontier = paretoV3Result.frontier.slice(0, 4).map((pt, idx) => {
+      const sig = pt.itinerary.stops.map((s) => s.cityId).join('->');
+      return {
+        id: `pareto-${idx + 1}`,
+        label:
+          idx === 0
+            ? 'Best Overall Value (v3)'
+            : `Pareto Option ${idx + 1} (α=${pt.alpha})`,
+        routeTag: (establishedSet.has(sig) ? 'Classic' : 'Reveal') as
+          | 'Classic'
+          | 'Reveal',
+        stops: pt.itinerary.stops.map((s) => ({ city: s.cityName, nights: s.nights })),
+        modeledTotalUsd: Math.round(pt.totalCostCents / 100),
+        utilityScore: Math.round(pt.netUtilityDollars),
+        giveUp: paretoV3Result.tradeOffs[idx] ?? 'Balanced cost-vs-enjoyment frontier point.',
+        marginalUsd: Math.round(pt.totalCostCents / 100) - baselineCostV3,
+        truthLabel: 'estimate' as const,
+        quarantinedNote:
+          'Modeled Utility v3 estimate — quarantined out of verified checkout totals.',
+      };
+    });
+
+    const topDateRanges = [0].map((offset, idx) => {
+      const dt = addDaysIso(answers.startDate, offset);
+      const endDt = addDaysIso(dt, answers.nights);
+      const weekday = new Date(`${dt}T00:00:00Z`).toLocaleDateString('en-US', {
+        weekday: 'short',
+        timeZone: 'UTC',
+      });
+      return {
+        id: `dr-${idx}`,
+        startDate: dt,
+        endDate: endDt,
+        label: `${weekday} ${dt} → ${endDt}`,
+        modeledDeltaUsd: 0,
+        weekdayNote: `${weekday} departure`,
+      };
+    });
+
+    const extensionScout = routeMeta.extensionCandidates.map((cityName, idx) => {
+      const matchingFrontierPt = paretoV3Result.frontier.find((pt) =>
+        pt.itinerary.stops.some((s) => s.cityName === cityName),
+      );
+      const deltaUsd = matchingFrontierPt
+        ? Math.round(matchingFrontierPt.totalCostCents / 100) - baselineCostV3
+        : 0;
+      return {
+        id: `ext-v3-${idx}`,
+        city: cityName,
+        transitLabel: 'Available extension candidate',
+        giveUp: matchingFrontierPt
+          ? `Included in Pareto α=${matchingFrontierPt.alpha} frontier option`
+          : 'Pareto extension candidate — compare cost vs. enjoyment in v3 frontier.',
+        modeledMarginalUsd: deltaUsd,
+        truthLabel: 'estimate' as const,
+      };
+    });
+
+    const cardRoutingSummary = evaluateHeldCardsSummary(
+      answers.heldCards ?? [],
+      {
+        tripStartDate: answers.startDate,
+        tripEndDate: answers.endDate,
+        nights: answers.nights,
+      }
+    );
+
+    const {
+      tripReport,
+      dataFreshness,
+      timingMs: reportTimingMs,
+      pendingFlightCacheWrites,
+    } = await buildLiveTripReport({
+      answers,
+      parsedIntent,
+      stops: budgetOptimalV3.itinerary.stops.map((s) => ({
+        cityId: s.cityId,
+        cityName: s.cityName,
+        nights: s.nights,
+        isAnchor: s.isAnchor,
+      })),
+      paretoOptions: paretoFrontier,
+      topDateRanges,
+      extensionCandidates: extensionScout,
+      cardRoutingSummary,
+    });
+
+    if (
+      process.env['DATABASE_URL']?.trim() &&
+      (pendingFlightCacheWrites.bookable.length > 0 || pendingFlightCacheWrites.modeled.length > 0)
+    ) {
+      after(async () => {
+        try {
+          const pool = getSharedPool({ max: 2, connectionTimeoutMillis: 3_000, queryTimeoutMs: 5_000 });
+          if (pendingFlightCacheWrites.bookable.length > 0) {
+            await upsertBookableFlightsBatch(pool, [...pendingFlightCacheWrites.bookable], {
+              bestEffort: true,
+            });
+          }
+          if (pendingFlightCacheWrites.modeled.length > 0) {
+            await upsertModeledFlightsBatch(pool, [...pendingFlightCacheWrites.modeled], {
+              bestEffort: true,
+            });
+          }
+        } catch {
+          // Best-effort write-through cache
+        }
+      });
+    }
+
+    return NextResponse.json({
+      quarantinedModeled: true,
+      hasVerifiedQuotes: dataFreshness.liveCount + dataFreshness.cachedCount > 0,
+      utilityVersion: 'v3' as const,
+      truthDisclaimer:
+        'All solver outputs use quarantined calibration priors (truthLabel: "estimate"). Never treat modeled totals as live checkout fares. Hotel perks and contingent card credits are NEVER netted into BookableMoney cash totals.',
+      parsedIntent,
+      providerStatus,
+      routeMeta,
+      cardRoutingSummary,
+      preferenceSummary: elicited.summary,
+      derivedParams: {
+        lambda: config.lambdaUsdPerUtil,
+        mu: config.hopPenaltyUsd,
+        B: config.varietyB2,
+        anchorDepthWeight: config.anchorDepthWeight,
+        doorHourUsd: config.frictionUsdPerHour,
+      },
+      utilityV3Params: v3Params,
+      ...(v3Options.softBudgetCents !== undefined
+        ? { softBudgetCents: v3Options.softBudgetCents }
+        : {}),
+      utilityV3Breakdown: budgetOptimalV3.breakdown,
+      paretoFrontierV3: {
+        frontier: paretoV3Result.frontier.map(serializeParetoPoint),
+        budgetOptimal: serializeParetoPoint(budgetOptimalV3),
+        tradeOffs: paretoV3Result.tradeOffs,
+        evaluatedAlphas: paretoV3Result.evaluatedAlphas,
+      },
+      worthDeciding: [] as Array<{
+        question: string;
+        marginalCostUsd: number;
+        marginalValueUsd: number;
+        giveUp: string;
+      }>,
+      topDateRanges,
+      paretoFrontier,
+      extensionScout,
+      tripReport,
+      dataFreshness,
+      timingMs: {
+        totalMs: Math.round(performance.now() - tRouteStart),
+        intentParseMs,
+        solverMs,
+        dbCacheReadMs: reportTimingMs.dbCacheReadMs,
+        flightLookupMs: reportTimingMs.flightLookupMs,
+        liveApiMs: reportTimingMs.liveApiMs,
+        reportBuildMs: reportTimingMs.reportBuildMs,
+      },
+    });
+  }
+
   let ranked: ReturnType<typeof solveTripDP>['topItineraries'];
   let marginalsReport: ReturnType<typeof computeExtensionMarginals>;
   try {
@@ -788,94 +990,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       } catch {
         // Best-effort write-through cache
       }
-    });
-  }
-
-  if (v3Options.utilityVersion === 'v3') {
-    const tV3Start = performance.now();
-    const v3Graph = buildV3EnrichedGraph(graph);
-    const v3Params = deriveV3Params(answers, v3Options.v3ParamOverrides);
-    const paretoV3Result = solveTripParetoFrontierV3(spec, v3Graph, {
-      utilityVersion: 'v3',
-      utilityV3Params: v3Params,
-      ...(v3Options.softBudgetCents !== undefined
-        ? { softBudgetCents: v3Options.softBudgetCents }
-        : {}),
-      beamWidth: 80,
-      maxResults: 5,
-    });
-    const v3SolveMs = Math.round(performance.now() - tV3Start);
-
-    const serializeParetoPoint = (
-      pt: (typeof paretoV3Result.frontier)[number]
-    ) => ({
-      alpha: pt.alpha,
-      totalCashCostCents: pt.totalCostCents,
-      modeledTotalUsd: Math.round(pt.totalCostCents / 100),
-      enjoymentUtils: Number(pt.enjoymentUtils.toFixed(2)),
-      netUtilityDollars: Number(pt.netUtilityDollars.toFixed(2)),
-      curvedUtilityDollars: Number(
-        (pt.curvedUtilityDollars ?? pt.netUtilityDollars).toFixed(2)
-      ),
-      stops: pt.itinerary.stops.map((s) => ({
-        cityId: s.cityId,
-        city: s.cityName,
-        nights: s.nights,
-        hotelCashCostUsd: s.hotelCostUsd,
-        selectedHotelKey: s.selectedHotelKey ?? null,
-      })),
-      breakdown: pt.breakdown,
-      truthLabel: 'estimate' as const,
-      quarantinedNote:
-        'Modeled Utility v3 estimate — perks & credits are evaluated in utility only and never netted into BookableMoney cash totals.',
-    });
-
-    return NextResponse.json({
-      quarantinedModeled: true,
-      utilityVersion: 'v3' as const,
-      truthDisclaimer:
-        'All solver outputs use quarantined calibration priors (truthLabel: "estimate"). Never treat modeled totals as live checkout fares. Hotel perks and contingent card credits are NEVER netted into BookableMoney cash totals.',
-      parsedIntent,
-      providerStatus,
-      routeMeta,
-      cardRoutingSummary,
-      preferenceSummary: elicited.summary,
-      derivedParams: {
-        lambda: config.lambdaUsdPerUtil,
-        mu: config.hopPenaltyUsd,
-        B: config.varietyB2,
-        anchorDepthWeight: config.anchorDepthWeight,
-        doorHourUsd: config.frictionUsdPerHour,
-      },
-      utilityV3Params: v3Params,
-      ...(v3Options.softBudgetCents !== undefined
-        ? { softBudgetCents: v3Options.softBudgetCents }
-        : {}),
-      utilityV3Breakdown: paretoV3Result.budgetOptimal?.breakdown ?? null,
-      paretoFrontierV3: {
-        frontier: paretoV3Result.frontier.map(serializeParetoPoint),
-        budgetOptimal:
-          paretoV3Result.budgetOptimal !== null
-            ? serializeParetoPoint(paretoV3Result.budgetOptimal)
-            : null,
-        tradeOffs: paretoV3Result.tradeOffs,
-        evaluatedAlphas: paretoV3Result.evaluatedAlphas,
-      },
-      worthDeciding,
-      topDateRanges,
-      paretoFrontier,
-      extensionScout,
-      tripReport,
-      dataFreshness,
-      timingMs: {
-        totalMs: Math.round(performance.now() - tRouteStart),
-        intentParseMs,
-        solverMs: solverMs + v3SolveMs,
-        dbCacheReadMs: reportTimingMs.dbCacheReadMs,
-        flightLookupMs: reportTimingMs.flightLookupMs,
-        liveApiMs: reportTimingMs.liveApiMs,
-        reportBuildMs: reportTimingMs.reportBuildMs,
-      },
     });
   }
 

@@ -570,3 +570,26 @@ RISK: gemini-4-hydrogen times out >240s live; fallback parser active. NEXT: pick
   - Independent `/dogfood` (`dogfood-qa`) on rebuilt `http://127.0.0.1:3000/`: **`0` Critical / `0` High / `1` Open Medium (`ISSUE-002`: `#dream-nights < 7` silent clamp) / `1` Low (`ISSUE-003`: Wikimedia Waiheke "ducks crossing" upstream tile)**; **`ISSUE-001` Resolved & Verified**. Zero repeated hotel or excursion photos (`10/10` unique NZ report excursions, `5/5` Auckland & `6/6` Queenstown Explore 110 excursions), `0` console/page/HTTP errors, `0` broken images, `390 <= 390` mobile overflow across `/`, `/explore`, `/trips/lisbon-athens-summer-2027`. Report: `docs/dogfood/2026-12-16-nz-photos/report.md`.
   - Independent `code-reviewer`: **PASS** (trap excursion & cross-stop hotel dedupe hardenings applied and re-verified).
 - **ROLLBACK TAG:** `known-good-2026-12-16-fix-duplicate-photos-and-dogfood` (prior: `known-good-2026-12-16-fix-21-night-solver-and-multi-country`).
+
+---
+
+## 2026-12-16 — Dogfood ISSUE-002/003 Fixes, Utility v2 vs. v3 Bake-Off & Neon/Tier-1 Phases 1–5 (`known-good-2026-12-16-dogfood-v3-bakeoff-neon-tier1`)
+
+- **TRACK A (Dogfood Fixes `ISSUE-002` & `ISSUE-003`):**
+  - Quarantined `thumb:d096-s0.webp` (off-topic Wikimedia ducks-crossing road sign for Waiheke Island) in `src/scripts/import_explore110.mjs` (`687/1022` unique `actual: true` excursion photos, `0` duplicates across all 110 cities, `120/120` manifest hashes) + added regression test in `explore110-details.test.ts` (`ISSUE-003`).
+  - Removed silent `#dream-nights` clamping on blur in `DreamFlowWizard.tsx`, switched to strict `/^\d+$/` validation, guarded `#dream-start` date-sync clearing when nights are invalid (`ISSUE-002`), and added `norm(hit.country)` inference in `explore110-route-builder.ts` so single-city prompts (`"7 day trip to Tokyo"`) stay in-country (`Tokyo + Kyoto`).
+- **TRACK B (Utility v2 vs. v3 Bake-Off & Web Integration):**
+  - Created `src/apps/web/src/lib/v3-profile-builder.ts` to populate empirical Explore 110 `foodScore`/`sightsScore`/`beachScore`/`archetype`/`cuisineFamily` profiles, and updated `POST /api/solve` to skip the redundant v2 marginals/5-day sweep when `utilityVersion === 'v3'`.
+  - Built & executed `src/scripts/calibrate/benchmark_utility_v2_vs_v3.mjs --write-report` (`docs/UTILITY_V2_VS_V3_BENCHMARK.md`) comparing `v2`, `v3-exponential`, `v3-mdcev_log`, and `v3-weibull` across canonical Lisbon–Athens, China Ranks 1–5, and 6 Explore 110 scenarios (`v2` remains default until Jacob completes blind Bradley-Terry `collect` picks).
+- **TRACK C (Neon Free + GCP $10/mo Gemini Tier 1 Execution Plan Phases 1–5):**
+  - Added additive PG16 migrations `004_tiered_cache_v5_hardening.sql` (`refresh_inflight_lease`, `maintain_tiered_price_cache(BOOLEAN)`, role-guarded grants) and `005_multi_city_catalog.sql` (`destinations`, `airports`, `destination_airports`, `corridor_edges`, `catalog_collections`) + `.down.sql` rollbacks, verified `UP -> DOWN -> UP` on PG16 (`19` total base tables) + `seed_us_tier1_catalog.mjs` (`80` US Tier 1 cities, `100` FAA airports, `1,734` corridors <=1,200 km, `42.6 MB` DB size).
+  - Implemented `acquireRefreshLeases`, `releaseRefreshLeases`, and `upsertPriceGapsBatch` `rejectFutureSkewBeyondMs` validation in `src/packages/db/src/tiered-cache.ts`.
+  - Implemented `@tripbuilder/workers`: `LlmBudgetGuard` (`850c` soft ceiling, Priority 1 reserve, `4,500/mo` Search/Maps grounding caps), `resolveGeminiTaskRoute` (Truth-Gate rejection of pricing tasks), `evaluateNeonQuotaThresholds` (70%/85% alerts + modeled-row shedding), `runTwoStageSolveOrchestration` (arrival-aligned Stage 0 -> 2a -> 2b -> 2c with lease coalescing), plus `enrich_us_cities_grounding.mjs` (`--dry-run` 25 queued), `batch_score_utility_v3.mjs` (`--dry-run` PASS on landlocked US culinary hubs), and upgraded `prune_expired_cache.mjs` + `.github/workflows/prune-price-cache.yml` + names-only `.env.example`.
+- **VERIFICATION EVIDENCE (ALL GREEN AFTER FINAL EDIT):**
+  - `npm.cmd run build:vercel`: `exit 0` (`truth`, `solver`, `db`, `migrate`, `seed-cache`, `workers`, `ui`, `web` 13 routes).
+  - `npm.cmd run typecheck`: `exit 0` (`6/6` workspaces).
+  - `npm.cmd test`: `exit 0` (**`162` passing**: `db` 17, `solver` 58, `truth` 15, `ui` 12, `workers` 60).
+  - `python scripts/verify/run_all.py --quiet`: **`ALL VERIFICATION GATES PASSED (8/8)`**.
+  - `python scripts/calibrate/calibrate_bradley_terry.py smoke-test`: **PASS** (`n_pairs=480`, `max_relative_error=9.6%`).
+  - Independent `code-reviewer` (`Model: flash`): **PASS** after fixing all 5 Critical/Warning review items (`two-stage-orchestrator.ts` slot dedup & strict alignment, `DreamFlowWizard.tsx` strict integer guard, `enrich_us_cities_grounding.mjs` budget recording, `solve/route.ts` v3 extension delta).
+- **ROLLBACK TAG:** `known-good-2026-12-16-dogfood-v3-bakeoff-neon-tier1` (prior: `known-good-2026-12-16-fix-duplicate-photos-and-dogfood`).

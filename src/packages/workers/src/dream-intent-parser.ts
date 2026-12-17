@@ -1,5 +1,10 @@
 import { assertSafeHttpsBaseUrl, withDefaultTimeout } from './adapters/http-safety.js';
 import type { FetchLike } from './adapters/duffel-flights.js';
+import {
+  estimateGeminiFlashLiteCostCents,
+  getSharedLlmBudgetGuard,
+  type LlmBudgetGuard,
+} from './llm-budget-guard.js';
 
 export type PaceHint = 'fast_highlights' | 'balanced' | 'slow_deep';
 export type BudgetHint = 'value' | 'mid_sweet_spot' | 'luxury';
@@ -42,6 +47,7 @@ export interface DreamIntentParserOptions {
   /** Optional explicit Gemini 2.5 thinkingBudget override (defaults to 0). */
   readonly thinkingBudget?: number | undefined;
   readonly fetchFn?: FetchLike | undefined;
+  readonly budgetGuard?: LlmBudgetGuard | undefined;
 }
 
 const DEFAULT_GEMINI_BASE = 'https://generativelanguage.googleapis.com';
@@ -62,7 +68,7 @@ export function clearDreamIntentCache(): void {
   LLM_INTENT_CACHE.clear();
 }
 
-const DREAM_INTENT_RESPONSE_SCHEMA = {
+export const DREAM_INTENT_RESPONSE_SCHEMA = {
   type: 'OBJECT',
   properties: {
     originHint: { type: 'STRING', nullable: true },
@@ -433,6 +439,15 @@ export async function parseDreamIntent(
     return cachedHit.result;
   }
 
+  const budgetGuard = options.budgetGuard ?? getSharedLlmBudgetGuard();
+  const budgetDecision = budgetGuard.canExecute('live_intent_parse', 0.25, 'none');
+  if (!budgetDecision.allowed) {
+    return parseDreamIntentDeterministic(
+      prompt,
+      budgetDecision.reason ?? 'LLM monthly soft budget reached; fell back to deterministic parser.',
+    );
+  }
+
   const fetchFn: FetchLike = options.fetchFn ?? fetch;
   const timeoutMs = resolveTimeoutMs(options.timeoutMs);
 
@@ -528,6 +543,15 @@ export async function parseDreamIntent(
       .map((p) => p.text ?? '')
       .join('')
       .trim();
+
+    const promptToks = body?.usageMetadata?.promptTokenCount ?? 250;
+    const outputToks = body?.usageMetadata?.candidatesTokenCount ?? 180;
+    budgetGuard.recordUsage({
+      task: 'live_intent_parse',
+      estimatedCents: estimateGeminiFlashLiteCostCents(promptToks, outputToks, false),
+      promptTokens: promptToks,
+      outputTokens: outputToks,
+    });
 
     console.info(
       JSON.stringify({

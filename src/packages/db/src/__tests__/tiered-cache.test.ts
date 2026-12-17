@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import {
+  acquireRefreshLeases,
   buildCanonicalGapKey,
   closePool,
   createPgPool,
@@ -14,6 +15,7 @@ import {
   readFreshModeledHotels,
   readProviderCooldowns,
   readStage0CacheSnapshot,
+  releaseRefreshLeases,
   toIsoDate,
   upsertBookableExcursionsBatch,
   upsertBookableFlightsBatch,
@@ -1162,6 +1164,63 @@ describe(
       assert.ok(
         hotAfter > hotBefore,
         `Expected PG16 HOT updates n_tup_hot_upd to increase (before=${hotBefore}, after=${hotAfter})`,
+      );
+    });
+
+    it('acquires, contends, reclaims expired, and owner-releases refresh_inflight_lease + rejects future gap skew', async () => {
+      const k1 = '__test__:lease:flight:JFK:LIS';
+      const k2 = '__test__:lease:flight:JFK:ATH';
+      await adminPool.query('DELETE FROM refresh_inflight_lease WHERE lease_key = ANY($1::text[])', [[k1, k2]]);
+
+      // Owner A acquires k1, k2
+      const first = await acquireRefreshLeases(adminPool, [k1, k2], 'holder_A', 30);
+      assert.deepEqual([...first.acquiredKeys], [k2, k1].sort());
+      assert.deepEqual([...first.contendedKeys], []);
+
+      // Owner B sees contention on active leases
+      const second = await acquireRefreshLeases(adminPool, [k1, k2], 'holder_B', 30);
+      assert.deepEqual([...second.acquiredKeys], []);
+      assert.equal(second.contendedKeys.length, 2);
+
+      // Owner B cannot release Owner A's lease
+      const wrongRelease = await releaseRefreshLeases(adminPool, [k1, k2], 'holder_B');
+      assert.equal(wrongRelease, 0);
+
+      // Expire k1 cleanly -> Owner B reclaims k1 while k2 remains held by Owner A
+      await adminPool.query(
+        `UPDATE refresh_inflight_lease
+         SET acquired_at = NOW() - INTERVAL '60 seconds',
+             expires_at = NOW() - INTERVAL '5 seconds'
+         WHERE lease_key = $1`,
+        [k1],
+      );
+      const third = await acquireRefreshLeases(adminPool, [k1, k2], 'holder_B', 30);
+      assert.deepEqual([...third.acquiredKeys], [k1]);
+      assert.deepEqual([...third.contendedKeys], [k2]);
+
+      // Owner-safe cleanup
+      assert.equal(await releaseRefreshLeases(adminPool, [k1], 'holder_B'), 1);
+      assert.equal(await releaseRefreshLeases(adminPool, [k2], 'holder_A'), 1);
+
+      // Gap batch future skew rejection
+      const futureObs = new Date(Date.now() + 3_600_000);
+      await assert.rejects(
+        () =>
+          upsertPriceGapsBatch(
+            adminPool,
+            [
+              {
+                entityType: 'flight_arc',
+                lookupKey: '__test__:skew_gap',
+                source: 'test_source',
+                gapReason: 'no_coverage',
+                observedAt: futureObs,
+                expiresAt: new Date(futureObs.getTime() + 60_000),
+              },
+            ],
+            { rejectFutureSkewBeyondMs: 60_000 },
+          ),
+        RangeError,
       );
     });
   },

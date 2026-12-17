@@ -89,7 +89,16 @@ test('explore110-details.json satisfies enriched DestinationCityDetail contract 
   const doubtful = queenstownExcs.find((e) => /doubtful sound/i.test(e.name));
   assert.ok(milford?.photo, 'Milford Sound should have an actual photo');
   assert.equal(doubtful?.photo ?? null, null, 'Doubtful Sound must not reuse Milford Sound photo');
-  assert.ok((details['auckland']?.excursions.length ?? 0) > 0);
+  const aucklandExcs = details['auckland']?.excursions ?? [];
+  assert.ok(aucklandExcs.length > 0);
+  // Regression (ISSUE-003): Waiheke Island must not display quarantined ducks-crossing road sign
+  const waiheke = aucklandExcs.find((e) => /waiheke/i.test(e.name));
+  assert.ok(waiheke, 'Auckland should include Waiheke Island excursion');
+  assert.equal(
+    waiheke?.photo ?? null,
+    null,
+    'Waiheke Island must not show quarantined off-topic ducks road sign'
+  );
 
   assert.equal(citiesWithAnchor, 110);
   assert.equal(citiesWithNonhotel, 110);
